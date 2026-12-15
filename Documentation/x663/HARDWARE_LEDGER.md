@@ -31,7 +31,7 @@ SRC = candidate source at commit `70cad0c271a0b` plus the generic Kbuild fix.
 | Audio codec | CFG `SND_SOC_MT6768_MT6358=y`, `SND_SOC_MT6358=y`; BASE audio/MT6358 | Native MT6358 audio source exists | A integration pending |
 | Transsion external audio control | OV `tran_audio,audio` with raw GPIO properties; stock has no evidence of a safe generic substitute yet | Transsion board control requires source/symbol audit | U/B/C pending symbol and source match; do not infer amplifier IC from GPIO node alone |
 | Fingerprint | CFG `TRAN_FP_VENDOR="silead chipone"`, SPI mode, regulator power; OV `tran_fp`, `irq-gpio = <0x07>`, `reset-gpio = <0x06>`, `spi-max-frequency = <0x19bfcc0>`; SYM includes cdfinger functions | Transsion fingerprint framework symbols are absent | C framework; exact active vendor remains U because CFG lists two vendors |
-| Stock module set | 19 `.ko` files freshly extracted from `vendor_a:/lib/modules`; hashes and modinfo saved | Connectivity/native candidates plus Transsion-specific `memfusion`, `tran_fre`, `tran_gc_ko`, `trancare`, etc. | Audit individually; vermagic must match the final kernel ABI |
+| Stock module set | 19 `.ko` files freshly extracted from `vendor_a:/lib/modules`; stock vermagic `4.19.191-g20c2dd72f5fd-dirty`; CONFIG_MODVERSIONS=y | 12 candidate modules, 7 common names; 12 stock modules have no candidate counterpart | ABI blocked: common stock modules need 911 symbols, with 503 exact CRCs, 382 different CRCs and 26 missing exports; see `MODULE_ABI_REPORT.md` |
 
 ## Verified structural values and warnings
 

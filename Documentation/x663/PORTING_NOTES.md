@@ -274,3 +274,15 @@ modified. No hardware values or drivers have been declared verified.
   `f6b271c2e16d97624260186bb988e09bc22eab496b5957e4f95ef1baeb39134e`.
   X663 DTB SHA-256 remains
   `9729ff0fd9fb8e1afebf05c56bb8ec0e3f1b8d01ed105118227baa5b35623ca4`.
+
+## Vendor-module ABI audit
+
+- Compared every `__versions` entry in the seven stock modules that have a
+  candidate module of the same name against the clean build's `Module.symvers`.
+  Of 911 required symbols, 503 CRCs match, 382 differ and 26 exports are
+  missing. The 12 other stock modules have no candidate counterpart.
+- Stock vermagic is `4.19.191-g20c2dd72f5fd-dirty`; the candidate is 4.19.325
+  with a different local version. Both configurations enable MODVERSIONS.
+  Loading stock vendor modules is therefore unsupported and must not be
+  attempted by merely overriding vermagic. Full per-module symbol lists are in
+  `Documentation/x663/MODULE_ABI_REPORT.md`.
