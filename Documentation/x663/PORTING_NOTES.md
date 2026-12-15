@@ -172,3 +172,17 @@ modified. No hardware values or drivers have been declared verified.
 - Corrected GC02M1B's output format to `SENSOR_OUTPUT_FORMAT_RAW_Gr` after
   verifying the stock `SensorOutputDataFormat=2` value. The GC02M1B-only full
   target builds successfully with this correction.
+
+## S5KJN1 registration milestone
+
+- Recovered stock S5KJN1 ID `0x38e1` and I2C write address `0x20`. Compared the
+  existing driver's init and mode-setting functions with the stock function
+  range; all nine register arrays are byte-identical to stock, including 30
+  init pairs, eight mode arrays and the 260-pair custom2 table.
+- Added the missing sensor ID, driver name, init declaration and sensor-list
+  registration. The sensor, EEPROM and camera power-table objects compile with
+  Android Clang r383902. The full stock-configured build advances to final
+  linkage, where it stops on the separate missing fingerprint symbols
+  `spi_fingerprint`, `goodix_fp_exist` and `uuid_fp`.
+- Sensor feature behavior, camera power sequencing and runtime operation remain
+  unverified; this is not a boot or camera validation claim.

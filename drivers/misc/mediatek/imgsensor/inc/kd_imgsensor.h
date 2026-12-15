@@ -242,6 +242,7 @@
 #define S5KGM1SP_SUNNY_SENSOR_INDIA_ID 0x08d4
 #define OV05A20_SENSOR_ID	                    0x5305
 /*S5K*/
+#define S5KJN1_SENSOR_ID                        0x38E1
 #define S5KJD1_SENSOR_ID                        0x3841
 #define S5K2LQSX_SENSOR_ID                      0x2c1a
 #define S5K4H7_SENSOR_ID                        0x487B
@@ -542,6 +543,7 @@
 #define SENSOR_DRVNAME_S5KGM1SP_MIPI_RAW_FACTORY                 "s5kgm1sp_mipi_raw_factory"
 #define SENSOR_DRVNAME_S5KGM1SP_SUNNY_MIPI_RAW_FACTORY        "s5kgm1sp_sunny_mipi_raw_factory"
 /*S5K*/
+#define SENSOR_DRVNAME_S5KJN1_MIPI_RAW        "s5kjn1_mipi_raw"
 #define SENSOR_DRVNAME_S5KJD1_MIPI_RAW        "s5kjd1_mipi_raw"
 #define SENSOR_DRVNAME_S5K2LQSX_MIPI_RAW        "s5k2lqsx_mipi_raw"
 #define SENSOR_DRVNAME_S5K4H7_MIPI_RAW          "s5k4h7_mipi_raw"
