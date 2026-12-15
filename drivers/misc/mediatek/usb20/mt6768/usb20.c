@@ -1207,7 +1207,7 @@ static void uart_usb_switch_dump_register(void)
 	DBG(0, "[MUSB]GPIO_SEL=%x\n", GET_GPIO_SEL_VAL(readl(ap_gpio_base)));
 }
 
-static ssize_t mt_usb_show_portmode(struct device *dev,
+static ssize_t portmode_show(struct device *dev,
 						struct device_attribute *attr,
 						char *buf)
 {

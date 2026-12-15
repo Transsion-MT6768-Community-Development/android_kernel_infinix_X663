@@ -101,3 +101,6 @@ modified. No hardware values or drivers have been declared verified.
   The only diagnostic in this file is the pre-existing OV13B10 macro redefinition.
 - The isolated full target later stopped in unrelated USB20 code. That failure
   is not hidden and is not a GC02M1B result. No camera runtime test has occurred.
+- Renamed MT6768 `mt_usb_show_portmode()` to `portmode_show()` to match
+  `DEVICE_ATTR_RW(portmode)`. `usb20.o` now compiles successfully in the proper
+  isolated target. This is independent of the later PE50 charger API mismatch.
