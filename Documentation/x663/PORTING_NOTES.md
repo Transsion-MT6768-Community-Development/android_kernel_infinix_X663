@@ -104,3 +104,9 @@ modified. No hardware values or drivers have been declared verified.
 - Renamed MT6768 `mt_usb_show_portmode()` to `portmode_show()` to match
   `DEVICE_ATTR_RW(portmode)`. `usb20.o` now compiles successfully in the proper
   isolated target. This is independent of the later PE50 charger API mismatch.
+- Integrated the stock PE50 charging API instead of disabling it: added V1
+  compatibility includes, completed `charger_manager` PE50 fields, restored
+  stock notification values 5..11 verified by decompilation, and built
+  `mtk_intf.o` for its required VBUS/wakeup helpers. All PE50 and PCA objects
+  compile and their link references resolve. Remaining link failures are
+  unrelated display, fingerprint and PCBA symbols.

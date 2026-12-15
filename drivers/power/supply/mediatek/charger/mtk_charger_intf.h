@@ -29,6 +29,7 @@ struct charger_data;
 #include "mtk_pe_intf.h"
 #include "mtk_pe20_intf.h"
 #include "mtk_pe40_intf.h"
+#include "mtk_pe50_intf.h"
 #include "mtk_pdc_intf.h"
 #include "adapter_class.h"
 #include "mtk_smartcharging.h"
@@ -120,6 +121,13 @@ enum {
 	CHARGER_DEV_NOTIFY_EOC,
 	CHARGER_DEV_NOTIFY_RECHG,
 	CHARGER_DEV_NOTIFY_SAFETY_TIMEOUT,
+	CHARGER_DEV_NOTIFY_VBATOVP_ALARM = 5,
+	CHARGER_DEV_NOTIFY_VBUSOVP_ALARM = 6,
+	CHARGER_DEV_NOTIFY_IBATOCP = 7,
+	CHARGER_DEV_NOTIFY_IBUSOCP = 8,
+	CHARGER_DEV_NOTIFY_IBUSUCP_FALL = 9,
+	CHARGER_DEV_NOTIFY_VOUTOVP = 10,
+	CHARGER_DEV_NOTIFY_VDROVP = 11,
 };
 
 /*
@@ -387,6 +395,10 @@ struct charger_manager {
 	/* pe 4.0 */
 	bool enable_pe_4;
 	struct mtk_pe40 pe4;
+
+	/* pe 5.0 */
+	bool enable_pe_5;
+	struct mtk_pe50 pe5;
 
 	/* type-C*/
 	bool enable_type_c;
