@@ -169,3 +169,6 @@ modified. No hardware values or drivers have been declared verified.
 - `hi1631qmipiraw_Sensor.o` and the HI1631Q-only full target build successfully
   with Android Clang r383902. No sensor runtime or power-table validation has
   been performed.
+- Corrected GC02M1B's output format to `SENSOR_OUTPUT_FORMAT_RAW_Gr` after
+  verifying the stock `SensorOutputDataFormat=2` value. The GC02M1B-only full
+  target builds successfully with this correction.
