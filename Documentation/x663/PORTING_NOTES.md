@@ -186,3 +186,20 @@ modified. No hardware values or drivers have been declared verified.
   `spi_fingerprint`, `goodix_fp_exist` and `uuid_fp`.
 - Sensor feature behavior, camera power sequencing and runtime operation remain
   unverified; this is not a boot or camera validation claim.
+
+## Recovered-stock-configuration build milestone
+
+- The full candidate target now builds with Android Clang r383902 using the
+  recovered stock configuration. Removed the stale `CONFIG_FPC_FINGERPRINT=y`
+  output-tree setting, which predated the FPC opt-in fix and is absent from the
+  stock configuration. No stock Transsion fingerprint driver was disabled or
+  replaced by FPC.
+- Build products: 25,468,928-byte `Image` with SHA-256
+  `c284756d8954f3cb87d9487f56edb0fc114678bb0acee12d6cc97e1269482ec0`;
+  10,755,059-byte `Image.gz` with SHA-256
+  `a03be47c873f11dbe5689b18e95e2b12f078d8c73061030c2a484066655124a1`.
+- The build and 12 candidate modules complete, but this is not a bootable-port
+  or vendor-ABI validation claim. Stock-only options without candidate Kconfig
+  entries remain unimplemented, the stock Transsion fingerprint driver is not
+  yet present, DTS/camera power validation is incomplete, and no X663 device
+  boot has been attempted.
