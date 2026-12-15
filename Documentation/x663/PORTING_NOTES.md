@@ -143,3 +143,10 @@ modified. No hardware values or drivers have been declared verified.
   keep the stock callback layout.
 - Both panel objects, `mt65xx_lcm_list.o`, and `disp_lcm.o` compile cleanly with
   Android Clang r383902. No panel has been powered or display-tested.
+
+## GC6153 serial-YUV milestone
+
+- Reconstructed GC6153's two-register ID read/retry and all 125 inline register
+  writes from stock decompilation. Wired its ID, driver name and sensor-list
+  entry. The YUV-only full target builds successfully with Android Clang
+  r383902. No sensor runtime test has been performed.
