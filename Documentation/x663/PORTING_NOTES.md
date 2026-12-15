@@ -157,3 +157,15 @@ modified. No hardware values or drivers have been declared verified.
   writes from stock decompilation. Wired its ID, driver name and sensor-list
   entry. The YUV-only full target builds successfully with Android Clang
   r383902. No sensor runtime test has been performed.
+
+## HI1631Q camera milestone
+
+- Reconstructed the 16 MP HI1631Q driver from ten stock functions. Extracted 527
+  init pairs, 94 preview/capture30/video/high-speed/slim pairs and 117 capture15
+  pairs, plus all five exact crop-info records.
+- Matched stock `0x1631` ID and `0x40` I2C write address, RAW_MONO output,
+  four-lane MIPI, 640 MHz pclk, 30/15 fps capture and 120 fps high-speed modes,
+  shutter/gain/test-pattern/streaming behavior, and recovered feature IDs.
+- `hi1631qmipiraw_Sensor.o` and the HI1631Q-only full target build successfully
+  with Android Clang r383902. No sensor runtime or power-table validation has
+  been performed.
