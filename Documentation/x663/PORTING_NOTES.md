@@ -114,3 +114,8 @@ modified. No hardware values or drivers have been declared verified.
   products. X663 retains the charger caller and uses generic thermal tables with
   `PCBA_UNKNOW`, avoiding a fictitious Transsion PCBA provider. Its link error is
   resolved.
+- Changed optional `FPC_FINGERPRINT` from default `y` to default `n`. The stock
+  config has no FPC option and uses the Transsion fingerprint framework; the
+  candidate's default had incorrectly introduced FPC and its Goodix/TEE link
+  dependencies. All three FPC-related undefined symbols are gone. Actual
+  Transsion fingerprint support is still unresolved.

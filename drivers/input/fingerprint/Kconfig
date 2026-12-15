@@ -21,7 +21,7 @@ config MTK_FINGERPRINT_SELECT
 
 config FPC_FINGERPRINT
 	bool "FPC Fingerprint"
-	default y
+	default n
 	help
 	  FPC fingerprint FPC's 102x/104x device.
 
