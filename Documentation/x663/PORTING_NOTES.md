@@ -150,3 +150,10 @@ modified. No hardware values or drivers have been declared verified.
   writes from stock decompilation. Wired its ID, driver name and sensor-list
   entry. The YUV-only full target builds successfully with Android Clang
   r383902. No sensor runtime test has been performed.
+
+## GC6133 serial-YUV milestone
+
+- Reconstructed GC6133's single-register ID read/retry and all 98 inline register
+  writes from stock decompilation. Wired its ID, driver name and sensor-list
+  entry. The YUV-only full target builds successfully with Android Clang
+  r383902. No sensor runtime test has been performed.
