@@ -110,3 +110,7 @@ modified. No hardware values or drivers have been declared verified.
   `mtk_intf.o` for its required VBUS/wakeup helpers. All PE50 and PCA objects
   compile and their link references resolve. Remaining link failures are
   unrelated display, fingerprint and PCBA symbols.
+- Guarded Xiaomi `hqsysfs` PCBA lookup and CN thermal tables to the Xiaomi
+  products. X663 retains the charger caller and uses generic thermal tables with
+  `PCBA_UNKNOW`, avoiding a fictitious Transsion PCBA provider. Its link error is
+  resolved.

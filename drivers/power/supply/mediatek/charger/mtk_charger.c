@@ -927,6 +927,7 @@ void charger_manager_set_prop_system_temp_level(int temp_level)
 
 	if (pinfo == NULL)
 		return ;
+#if defined(TARGET_PRODUCT_LANCELOT) || defined(TARGET_PRODUCT_SHIVA) || 	defined(TARGET_PRODUCT_MERLIN)
 	pcba_to_thermal = get_huaqin_pcba_config();
 #if defined(TARGET_PRODUCT_LANCELOT) || defined(TARGET_PRODUCT_SHIVA)
 	if (pcba_to_thermal == PCBA_J19_MP_CN)
@@ -934,6 +935,9 @@ void charger_manager_set_prop_system_temp_level(int temp_level)
 #else
 	if (pcba_to_thermal == PCBA_J15S_MP_CN)
 		is_cn = true;
+#endif
+#else
+	pcba_to_thermal = PCBA_UNKNOW;
 #endif
 	pr_err("thermal_pcba is %d, is_cn:%d\n", pcba_to_thermal, is_cn);
 	if (temp_level > pinfo->system_temp_level_max)
