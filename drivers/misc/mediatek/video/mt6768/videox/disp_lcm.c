@@ -1472,6 +1472,23 @@ int disp_lcm_aod(struct disp_lcm_handle *plcm, int enter)
 	return -1;
 }
 
+int tran_disp_lcm_set_aod(struct disp_lcm_handle *plcm, void *qhandle,
+	int enter)
+{
+	if (!_is_lcm_inited(plcm) || !plcm->drv->aod_switch_cmdq)
+		return -1;
+	plcm->drv->aod_switch_cmdq(qhandle, enter);
+	return 0;
+}
+
+int tran_disp_lcm_shutdown(struct disp_lcm_handle *plcm)
+{
+	if (!_is_lcm_inited(plcm) || !plcm->drv->shutdown_power)
+		return -1;
+	plcm->drv->shutdown_power();
+	return 0;
+}
+
 int disp_lcm_is_support_adjust_fps(struct disp_lcm_handle *plcm)
 {
 	struct LCM_DRIVER *lcm_drv = NULL;

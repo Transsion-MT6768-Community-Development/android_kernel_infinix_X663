@@ -68,6 +68,9 @@ int disp_lcm_is_partial_support(struct disp_lcm_handle *plcm);
 int disp_lcm_validate_roi(struct disp_lcm_handle *plcm,
 	int *x, int *y, int *w, int *h);
 int disp_lcm_aod(struct disp_lcm_handle *plcm, int enter);
+int tran_disp_lcm_set_aod(struct disp_lcm_handle *plcm, void *qhandle,
+	int enter);
+int tran_disp_lcm_shutdown(struct disp_lcm_handle *plcm);
 
 #ifdef CONFIG_MTK_HIGH_FRAME_RATE
 /*-----------------------DynFPS start-----------------------------------*/

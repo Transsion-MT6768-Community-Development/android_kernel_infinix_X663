@@ -125,3 +125,21 @@ modified. No hardware values or drivers have been declared verified.
   not an X663 boot image and does not validate the missing X663 panels, sensors,
   touch or fingerprint drivers. Appended DTB/overlay generation is disabled,
   matching the separate-DTB stock configuration.
+
+## X663 LCM milestone
+
+- Identified the two stock LCM objects through their LCM_DRIVER name pointers:
+  RM692C9 at `0xffffff80087bde68` and ILI7835A at `0xffffff80087bf8d8`.
+- Reconstructed 1080x2400 parameters, physical dimensions, four-lane RGB888 DSI,
+  ESD items, power/GPIO sequences, and stock init/suspend/resume behavior. Native
+  porch/PLL values were not copied into unassigned stock fields.
+- Extracted exact 128-byte table entries: RM init 36/suspend 4, ILI init 24/
+  suspend 8; 3-entry backlight and 2-entry dim tables; 22-entry HBM sequences;
+  RM 3-entry AOD and ILI 8-entry AOD tables. Preserved RM's distinct AOD-exit
+  suspend path and ILI's AOD timing/HBM suspend behavior.
+- Added `aod_switch_cmdq` and `shutdown_power` callbacks and the
+  `tran_disp_lcm_set_aod`/`tran_disp_lcm_shutdown` dispatch functions, matching
+  stock struct offsets and signatures. Removed an unused check_status slot to
+  keep the stock callback layout.
+- Both panel objects, `mt65xx_lcm_list.o`, and `disp_lcm.o` compile cleanly with
+  Android Clang r383902. No panel has been powered or display-tested.

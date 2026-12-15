@@ -1047,7 +1047,6 @@ struct LCM_DRIVER {
 	/* ///////////ESD_RECOVERY////////////////////// */
 	unsigned int (*esd_check)(void);
 	unsigned int (*esd_recover)(void);
-	unsigned int (*check_status)(void);
 	unsigned int (*ata_check)(unsigned char *buffer);
 	void (*read_fb)(unsigned char *buffer);
 	int (*ioctl)(enum LCM_DRV_IOCTL_CMD cmd, unsigned int data);
@@ -1072,6 +1071,8 @@ struct LCM_DRIVER {
 		unsigned int from_level, unsigned int to_level, struct LCM_PARAMS *params);
 	bool (*dfps_need_send_cmd)(
 	unsigned int from_level, unsigned int to_level, struct LCM_PARAMS *params);
+	void (*aod_switch_cmdq)(void *qhandle, int enter);
+	void (*shutdown_power)(void);
 };
 
 /* LCM Driver Functions */

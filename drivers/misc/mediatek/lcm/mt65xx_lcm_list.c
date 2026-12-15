@@ -21,6 +21,12 @@ enum LCM_DSI_MODE_CON lcm_dsi_mode;
 #define LCD_HW_ID_STATUS_ERROR  0x03
 
 struct LCM_DRIVER *lcm_driver_list[] = {
+#if defined(RM692C9_FHDP_DSI_CMD_EDO_EDO_X663)
+	&rm692c9_fhdp_dsi_cmd_edo_edo_x663_lcm_drv,
+#endif
+#if defined(ILI7835A_FHDP_DSI_CMD_EDO_EDO_X663)
+	&ili7835a_fhdp_dsi_cmd_edo_edo_x663_lcm_drv,
+#endif
 #if defined(FT8719_FHDP_DSI_VDO_HUAXING_J19)
 	&ft8719_fhdp_dsi_vdo_huaxing_j19_lcm_drv,
 #endif
