@@ -4947,6 +4947,57 @@ static int check_switch_lcm_mode_for_debug(void)
 	return 1;
 }
 
+#ifdef CONFIG_TRAN_LCM_AOD_ENABLE
+static void tran_primary_display_setaod(int enter)
+{
+	struct cmdqRecStruct *handle = NULL;
+	int ret;
+
+	dprec_logger_pr(DPREC_LOGGER_DEBUG, "func:%s\n", __func__);
+	if (disp_helper_get_stage() != DISP_HELPER_STAGE_NORMAL) {
+		dprec_logger_pr(DPREC_LOGGER_DEBUG, "%s skip due to stage %s\n",
+			__func__, disp_helper_stage_spy());
+		return;
+	}
+
+	primary_display_idlemgr_kick(__func__, 0);
+	if (!disp_helper_get_option(DISP_OPT_USE_CMDQ))
+		return;
+
+	ret = cmdqRecCreate(CMDQ_SCENARIO_PRIMARY_DISP, &handle);
+	if (ret) {
+		DISPERR("%s fail to create primary cmdq handle\n", __func__);
+		return;
+	}
+
+	cmdqRecReset(handle);
+	if (!disp_lcm_is_video_mode(pgc->plcm)) {
+		cmdqRecWait(handle, CMDQ_SYNC_TOKEN_CABC_EOF);
+		if (!disp_lcm_is_video_mode(pgc->plcm)) {
+			dprec_logger_trigger(DPREC_LOGGER_PRIMARY_CMDQ_SET_DIRTY,
+				0, 1);
+			cmdqRecClearEventToken(handle,
+				CMDQ_SYNC_TOKEN_CONFIG_DIRTY);
+		}
+		_cmdq_insert_wait_frame_done_token_mira(handle);
+		tran_disp_lcm_set_aod(pgc->plcm, handle, enter);
+		cmdqRecSetEventToken(handle, CMDQ_SYNC_TOKEN_CONFIG_DIRTY);
+		cmdqRecSetEventToken(handle, CMDQ_SYNC_TOKEN_CABC_EOF);
+		dprec_logger_start(DPREC_LOGGER_PRIMARY_CMDQ_FLUSH, 0, 0);
+		cmdqRecFlush(handle);
+	} else {
+		_cmdq_insert_wait_frame_done_token_mira(handle);
+		tran_disp_lcm_set_aod(pgc->plcm, handle, enter);
+		dprec_logger_start(DPREC_LOGGER_PRIMARY_CMDQ_FLUSH, 0, 0);
+		cmdqRecFlushAsync(handle);
+	}
+
+	dprec_event_op(DPREC_EVENT_CMDQ_FLUSH);
+	dprec_logger_done(DPREC_LOGGER_PRIMARY_CMDQ_FLUSH, 0, 0);
+	cmdqRecDestroy(handle);
+}
+#endif
+
 int primary_display_lcm_power_on_state(int alive)
 {
 	int skip_update = 0;
@@ -4958,10 +5009,16 @@ int primary_display_lcm_power_on_state(int alive)
 		if (primary_display_get_lcm_power_state_nolock() !=
 			LCM_ON_LOW_POWER) {
 
+#ifdef CONFIG_TRAN_LCM_AOD_ENABLE
+			if (!alive)
+				disp_lcm_resume(pgc->plcm);
+			tran_primary_display_setaod(1);
+#else
 			if (pgc->plcm->drv->aod)
 				disp_lcm_aod(pgc->plcm, 1);
 			else if (!alive)
 				disp_lcm_resume(pgc->plcm);
+#endif
 
 			primary_display_set_lcm_power_state_nolock(
 				LCM_ON_LOW_POWER);
@@ -4975,7 +5032,11 @@ int primary_display_lcm_power_on_state(int alive)
 				LCM_ON_LOW_POWER) {
 				disp_lcm_resume(pgc->plcm);
 			} else {
+#ifdef CONFIG_TRAN_LCM_AOD_ENABLE
+				tran_primary_display_setaod(0);
+#else
 				disp_lcm_aod(pgc->plcm, 0);
+#endif
 				skip_update = 1;
 			}
 			DISPMSG("[POWER]lcm resume[end]\n");

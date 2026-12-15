@@ -23,3 +23,11 @@ config MTK_LCM_DEVICE_TREE_SUPPORT
 	  Please also turn on MTK_LCM_DEVICE_TREE_SUPPORT in ProjectConfig.mk.
 	  If not define MTK_LCM_DEVICE_TREE_SUPPORT
 	  there will not connect between display driver and LCM devices.
+
+config TRAN_LCM_AOD_ENABLE
+	bool "Enable Transsion LCM AOD command-queue transitions"
+	depends on MTK_LCM
+	default n
+	help
+	  Enable the Transsion AOD enter/exit path using a primary-display CMDQ
+	  handle and the LCM aod_switch_cmdq callback.

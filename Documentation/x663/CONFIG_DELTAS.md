@@ -2,8 +2,8 @@
 
 Generated from the independently extracted stock config and unmodified candidate Kconfig. An absent symbol is a porting lead, not automatic proof that a separate driver is required.
 
-- Total absent requested symbols: **233**
-- Absent symbols requested with a non-`n` value: **119**
+- Total absent requested symbols: **232**
+- Absent symbols requested with a non-`n` value: **117**
 - Full data: `logs/config-differences.tsv` and `.json`
 
 ## Enabled absent symbols by prefix
@@ -426,7 +426,6 @@ CONFIG_TRAN_IOMANAGER_SUPPORT=y
 ### TRAN_LCM (3)
 
 ```text
-CONFIG_TRAN_LCM_AOD_ENABLE=y
 CONFIG_TRAN_LCM_POWER_GPIO=y
 CONFIG_TRAN_LCM_SHUTDOWN_ENABLE=y
 ```

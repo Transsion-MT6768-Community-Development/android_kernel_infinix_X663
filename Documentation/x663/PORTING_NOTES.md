@@ -286,3 +286,14 @@ modified. No hardware values or drivers have been declared verified.
   Loading stock vendor modules is therefore unsupported and must not be
   attempted by merely overriding vermagic. Full per-module symbol lists are in
   `Documentation/x663/MODULE_ABI_REPORT.md`.
+
+## Transsion AOD command-queue integration
+
+- Recovered `tran_primary_display_setaod` and its two callers in
+  `primary_display_lcm_power_on_state`. Implemented the stock normal-stage
+  CMDQ path with CONFIG_DIRTY/CABC tokens, command/video-mode branches,
+  synchronous/asynchronous flushes, and `aod_switch_cmdq` dispatch.
+- Added `CONFIG_TRAN_LCM_AOD_ENABLE`; the recovered defconfig enables it. A
+  fresh defconfig application and the full target build pass with Android Clang
+  r383902. Disassembly confirms exactly two calls from the LCM power-state
+  function to the new helper. No AOD transition has been device-tested.
