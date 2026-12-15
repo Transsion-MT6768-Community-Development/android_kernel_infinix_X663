@@ -203,6 +203,14 @@ config MTK_FLASHLIGHT_DLPT
 	  the current of battary dynamicly. It will start by request
 	  and notice user by kernel notifier.
 
+config MTK_FLASHLIGHT_AW36515
+	tristate "Mediatek flashlight with driver IC (Awinic AW36515)"
+	depends on MTK_FLASHLIGHT
+	help
+	  This is for the flashlight driver IC (Awinic AW36515).
+
+	  Say Y here if your board has this IC. Say M to build it as a module.
+
 config MTK_FLASHLIGHT_OCP81375
 	tristate "Mediatek flashlight with driver IC (OCS OCP81375)"
 	depends on MTK_FLASHLIGHT
