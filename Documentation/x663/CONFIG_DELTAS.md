@@ -1,0 +1,535 @@
+# Stock-to-candidate configuration deltas
+
+Generated from the independently extracted stock config and unmodified candidate Kconfig. An absent symbol is a porting lead, not automatic proof that a separate driver is required.
+
+- Total absent requested symbols: **233**
+- Absent symbols requested with a non-`n` value: **119**
+- Full data: `logs/config-differences.tsv` and `.json`
+
+## Enabled absent symbols by prefix
+
+### ARCH (1)
+
+```text
+CONFIG_ARCH_SUPPORTS_SPECULATIVE_PAGE_FAULT=y
+```
+
+### ARK (1)
+
+```text
+CONFIG_ARK=y
+```
+
+### CHARGER_HL7138 (1)
+
+```text
+CONFIG_CHARGER_HL7138=y
+```
+
+### CHARGER_RT9470D (1)
+
+```text
+CONFIG_CHARGER_RT9470D=y
+```
+
+### CTP (1)
+
+```text
+CONFIG_CTP_FOD_FUNCTION=y
+```
+
+### CUSTOM_TRAN (9)
+
+```text
+CONFIG_CUSTOM_TRAN_CAM_MATERIAL_CODE="s5kjn1_17201711 hi1631q_17201701 gc02m1b_17201679 gc6153_17201708 gc6133_17201741"
+CONFIG_CUSTOM_TRAN_KERNEL_MAIN2_IMGSENSOR="gc02m1b_mipi_raw"
+CONFIG_CUSTOM_TRAN_KERNEL_MAIN3_IMGSENSOR="gc6153_serial_yuv gc6133_serial_yuv"
+CONFIG_CUSTOM_TRAN_KERNEL_MAIN4_IMGSENSOR=""
+CONFIG_CUSTOM_TRAN_KERNEL_MAIN_IMGSENSOR="s5kjn1_mipi_raw"
+CONFIG_CUSTOM_TRAN_KERNEL_SUB2_IMGSENSOR=""
+CONFIG_CUSTOM_TRAN_KERNEL_SUB_IMGSENSOR="hi1631q_mipi_raw"
+CONFIG_CUSTOM_TRAN_PCBA="tran_pcba_h6915"
+CONFIG_CUSTOM_TRAN_PROJECT="tran_x663"
+```
+
+### DEFAULT (1)
+
+```text
+CONFIG_DEFAULT_SECURITY="selinux"
+```
+
+### DEFRAG (1)
+
+```text
+CONFIG_DEFRAG_GC=y
+```
+
+### EXFAT (3)
+
+```text
+CONFIG_EXFAT_DEFAULT_CODEPAGE=437
+CONFIG_EXFAT_DISCARD=y
+CONFIG_EXFAT_DONT_MOUNT_VFAT=y
+```
+
+### F2FS (3)
+
+```text
+CONFIG_F2FS_FS_EP01=y
+CONFIG_F2FS_FS_LZ4HC=y
+CONFIG_F2FS_TRAN_GC=y
+```
+
+### MMC (2)
+
+```text
+CONFIG_MMC_BLOCK_IO_LOG=y
+CONFIG_MMC_FFU=y
+```
+
+### MMPROFILE (1)
+
+```text
+CONFIG_MMPROFILE=y
+```
+
+### MMSTAT (1)
+
+```text
+CONFIG_MMSTAT_TRACER=m
+```
+
+### MTK_AEE (4)
+
+```text
+CONFIG_MTK_AEE_AED=y
+CONFIG_MTK_AEE_FEATURE=y
+CONFIG_MTK_AEE_HANGDET=y
+CONFIG_MTK_AEE_IPANIC=y
+```
+
+### MTK_BLOCK (1)
+
+```text
+CONFIG_MTK_BLOCK_TAG=y
+```
+
+### MTK_CPU (1)
+
+```text
+CONFIG_MTK_CPU_CTRL_CFP=y
+```
+
+### MTK_FLASHLIGHT (2)
+
+```text
+CONFIG_MTK_FLASHLIGHT_AW36515=y
+CONFIG_MTK_FLASHLIGHT_SWITCH_CHANNEL=y
+```
+
+### MTK_FPSGO (1)
+
+```text
+CONFIG_MTK_FPSGO_V3=y
+```
+
+### MTK_GET (1)
+
+```text
+CONFIG_MTK_GET_BATTERY_ID_BY_AUXADC=y
+```
+
+### MTK_HANG (2)
+
+```text
+CONFIG_MTK_HANG_DETECT=y
+CONFIG_MTK_HANG_DETECT_DB=y
+```
+
+### MTK_HVDCP20 (1)
+
+```text
+CONFIG_MTK_HVDCP20_SUPPORT=y
+```
+
+### MTK_ICE (1)
+
+```text
+CONFIG_MTK_ICE_DEBUG=y
+```
+
+### MTK_IDLE (1)
+
+```text
+CONFIG_MTK_IDLE_BALANCE_ENHANCEMENT=y
+```
+
+### MTK_JEITA (1)
+
+```text
+CONFIG_MTK_JEITA_STANDARD_SUPPORT=y
+```
+
+### MTK_LM (1)
+
+```text
+CONFIG_MTK_LM_MODE=y
+```
+
+### MTK_LOAD (1)
+
+```text
+CONFIG_MTK_LOAD_TRACKER=y
+```
+
+### MTK_MM (1)
+
+```text
+CONFIG_MTK_MM_DEBUG=y
+```
+
+### MTK_MMPROFILE (1)
+
+```text
+CONFIG_MTK_MMPROFILE_SUPPORT=y
+```
+
+### MTK_PERF (3)
+
+```text
+CONFIG_MTK_PERF_COMMON=y
+CONFIG_MTK_PERF_OBSERVER=y
+CONFIG_MTK_PERF_TRACKER=y
+```
+
+### MTK_PID (1)
+
+```text
+CONFIG_MTK_PID_MAP=y
+```
+
+### MTK_RESYM (1)
+
+```text
+CONFIG_MTK_RESYM=y
+```
+
+### MTK_SCHED (3)
+
+```text
+CONFIG_MTK_SCHED_BIG_TASK_MIGRATE=y
+CONFIG_MTK_SCHED_CPU_PREFER=y
+CONFIG_MTK_SCHED_TRACERS=y
+```
+
+### MTK_SELINUX (1)
+
+```text
+CONFIG_MTK_SELINUX_AEE_WARNING=y
+```
+
+### MTK_SYSTRACKER (1)
+
+```text
+CONFIG_MTK_SYSTRACKER_V2=y
+```
+
+### MTK_TASK (1)
+
+```text
+CONFIG_MTK_TASK_TURBO=y
+```
+
+### MTK_TC30 (1)
+
+```text
+CONFIG_MTK_TC30_SUPPORT=y
+```
+
+### MTPROF (1)
+
+```text
+CONFIG_MTPROF=y
+```
+
+### PANIC (1)
+
+```text
+CONFIG_PANIC_FLUSH_ENABLE=y
+```
+
+### PRINTK (3)
+
+```text
+CONFIG_PRINTK_MTK=y
+CONFIG_PRINTK_MTK_UART_CONSOLE=y
+CONFIG_PRINTK_PREFIX_ENHANCE=y
+```
+
+### PROCESS (1)
+
+```text
+CONFIG_PROCESS_RECLAIM=y
+```
+
+### PROP (1)
+
+```text
+CONFIG_PROP_TA_CLASS=y
+```
+
+### REVERSE (1)
+
+```text
+CONFIG_REVERSE_BUDDY=y
+```
+
+### RFC (1)
+
+```text
+CONFIG_RFC_TA=y
+```
+
+### SDCARD (1)
+
+```text
+CONFIG_SDCARD_FS=y
+```
+
+### SPECULATIVE (1)
+
+```text
+CONFIG_SPECULATIVE_PAGE_FAULT=y
+```
+
+### TOUCHSCREEN_MTK (2)
+
+```text
+CONFIG_TOUCHSCREEN_MTK_FT3158_COMMON=y
+CONFIG_TOUCHSCREEN_MTK_FTS_DIRECTORY="focaltech_touch"
+```
+
+### TRAN_AFTER (1)
+
+```text
+CONFIG_TRAN_AFTER_SALE_TOOL=y
+```
+
+### TRAN_ANDROID (4)
+
+```text
+CONFIG_TRAN_ANDROID_BINDER_BLOCK_MONITOR=y
+CONFIG_TRAN_ANDROID_BINDER_BUFFER_EXHAUST_MONITOR=y
+CONFIG_TRAN_ANDROID_BINDER_DEFER_WORK_BLOCK=y
+CONFIG_TRAN_ANDROID_BINDER_SF_PROXY_MONITOR=y
+```
+
+### TRAN_BATTERY (1)
+
+```text
+CONFIG_TRAN_BATTERY_AGING=y
+```
+
+### TRAN_BORDER (1)
+
+```text
+CONFIG_TRAN_BORDER_SUPPRESSION=y
+```
+
+### TRAN_CAMERA (1)
+
+```text
+CONFIG_TRAN_CAMERA_FAKE_STEREO_MAIN3=y
+```
+
+### TRAN_CHARGER (7)
+
+```text
+CONFIG_TRAN_CHARGER_AGING_SUPPORT=y
+CONFIG_TRAN_CHARGER_DIR=y
+CONFIG_TRAN_CHARGER_EXTERN_JEITA=y
+CONFIG_TRAN_CHARGER_FUNCS_ADD=y
+CONFIG_TRAN_CHARGER_OTG_LPO_SUPPORT=y
+CONFIG_TRAN_CHARGER_SW_OTG_SUPPORT=y
+CONFIG_TRAN_CHARGER_USB_SWITCH=y
+```
+
+### TRAN_CHG (1)
+
+```text
+CONFIG_TRAN_CHG_TYPE_DETECT_RETRY=y
+```
+
+### TRAN_CHIP (1)
+
+```text
+CONFIG_TRAN_CHIP_PLAT="MTK"
+```
+
+### TRAN_CUSTOM (1)
+
+```text
+CONFIG_TRAN_CUSTOM_LPR=y
+```
+
+### TRAN_DOUBLE (1)
+
+```text
+CONFIG_TRAN_DOUBLE_KEY_TRIGGER=y
+```
+
+### TRAN_EXTENSION (1)
+
+```text
+CONFIG_TRAN_EXTENSION_WHITELIST_SUPPORT=y
+```
+
+### TRAN_F2FS (1)
+
+```text
+CONFIG_TRAN_F2FS_DEFRAGMENT=y
+```
+
+### TRAN_FINGERPRINT (1)
+
+```text
+CONFIG_TRAN_FINGERPRINT=y
+```
+
+### TRAN_FLASHLIGHT (1)
+
+```text
+CONFIG_TRAN_FLASHLIGHT_COMPT_DRIVER="flashlights-aw36515 flashlights-ocp81375"
+```
+
+### TRAN_FP (4)
+
+```text
+CONFIG_TRAN_FP_DRV_MODE_SPI=y
+CONFIG_TRAN_FP_LOG_LVL="DEBUG"
+CONFIG_TRAN_FP_POWER_CTRL_REGULATOR=y
+CONFIG_TRAN_FP_VENDOR="silead chipone"
+```
+
+### TRAN_FRE (1)
+
+```text
+CONFIG_TRAN_FRE=y
+```
+
+### TRAN_IOMANAGER (1)
+
+```text
+CONFIG_TRAN_IOMANAGER_SUPPORT=y
+```
+
+### TRAN_LCM (3)
+
+```text
+CONFIG_TRAN_LCM_AOD_ENABLE=y
+CONFIG_TRAN_LCM_POWER_GPIO=y
+CONFIG_TRAN_LCM_SHUTDOWN_ENABLE=y
+```
+
+### TRAN_MEMORY (1)
+
+```text
+CONFIG_TRAN_MEMORY_FUSION2_SUPPORT=y
+```
+
+### TRAN_MODEM (1)
+
+```text
+CONFIG_TRAN_MODEM_DUMP=y
+```
+
+### TRAN_OOM (1)
+
+```text
+CONFIG_TRAN_OOM_KILLER_OPT=y
+```
+
+### TRAN_OPEN (1)
+
+```text
+CONFIG_TRAN_OPEN_HEADSET_MIC_TEST=y
+```
+
+### TRAN_PERFLOG (1)
+
+```text
+CONFIG_TRAN_PERFLOG=y
+```
+
+### TRAN_PNP (2)
+
+```text
+CONFIG_TRAN_PNP_FPSGO_BOOST=y
+CONFIG_TRAN_PNP_GAME_CTL=y
+```
+
+### TRAN_PNPMGR (1)
+
+```text
+CONFIG_TRAN_PNPMGR=y
+```
+
+### TRAN_RHI (1)
+
+```text
+CONFIG_TRAN_RHI=y
+```
+
+### TRAN_RM (1)
+
+```text
+CONFIG_TRAN_RM_SOLUTION=y
+```
+
+### TRAN_SD (1)
+
+```text
+CONFIG_TRAN_SD_TRAY_SUPPORTED=y
+```
+
+### TRAN_SECOND (1)
+
+```text
+CONFIG_TRAN_SECOND_PA=y
+```
+
+### TRAN_SPDK (1)
+
+```text
+CONFIG_TRAN_SPDK_SUPPORT=y
+```
+
+### TRAN_TNEK (1)
+
+```text
+CONFIG_TRAN_TNEK_SUPPORT=y
+```
+
+### TRAN_TRANLOG (1)
+
+```text
+CONFIG_TRAN_TRANLOG=y
+```
+
+### ZRAMINFO (1)
+
+```text
+CONFIG_ZRAMINFO_CATCH_STATUS=y
+```
+
+## Defined but dropped symbols
+
+```text
+CONFIG_CUSTOM_BATTERY_EXTERNAL_CHANNEL=n (drivers/power/supply/Kconfig)
+CONFIG_DEVMPU_MT6779=n (drivers/soc/mediatek/devmpu/Kconfig)
+CONFIG_DEVMPU_MT6781=n (drivers/soc/mediatek/devmpu/Kconfig,drivers/misc/mediatek/devmpu/Kconfig)
+CONFIG_FORTIFY_SOURCE=n (security/Kconfig)
+CONFIG_LZ4HC_COMPRESS=y (lib/Kconfig)
+CONFIG_MFD_TI_AM335X_TSCADC=n (drivers/mfd/Kconfig)
+CONFIG_SCHED_TUNE=y (init/Kconfig)
+```

@@ -1,0 +1,87 @@
+# X663 clean port — evidence and progress notes
+
+## 2026-12-15 — fresh workspace and audit
+
+- Created `/home/ubuntu/x663-kernel-port-clean-20261215` as a new directory.
+- No prior VM project, extraction, source, output, log, or notes are inputs to
+  this workflow.
+- Inputs recorded: LineageOS `android_kernel_xiaomi_mt6768` URL and the supplied
+  Google Drive stock-firmware URL.
+- User-supplied stock configuration identifies Linux/arm64 4.19.191,
+  `CONFIG_CUSTOM_TRAN_PROJECT="tran_x663"`, and PCBA `tran_pcba_h6915`.
+  This configuration still needs independent extraction/verification from the
+  freshly downloaded stock kernel before being used as authoritative evidence.
+- Stock configuration names Android Clang 11.0.1 (r383902). The baseline should
+  use that toolchain or clearly record any deviation.
+- Clean tool audit: Python 3.12.3, DTC 1.7.0, GCC 13.3.0, Git, curl/wget,
+  unzip, 7z, and simg2img are available.
+- Missing from `PATH`: `unpack_bootimg`, `magiskboot`, `vmlinux-to-elf`,
+  AArch64 objdump/nm, Ghidra commands, Clang, and `lpunpack`.
+- GhidraMCP did not return a successful HTTP response at `127.0.0.1:8080`.
+- Upstream `HEAD` is `lineage-24.0` at
+  `85cc5350be1217aaec371f296409938e2aa8060e`; advertised heads are
+  `lineage-20`, `lineage-23.2`, and `lineage-24.0`. There is no advertised
+  `lineage-19.1` head. No branch has yet been accepted as the baseline.
+
+## Build ledger
+
+No build has been attempted in this clean workspace. No source file has been
+modified. No hardware values or drivers have been declared verified.
+
+## Fresh extraction and baseline results
+
+- Downloaded and integrity-tested the 3,627,003,140-byte stock archive; all 37
+  entries extracted successfully. SHA-256 is recorded in `logs/firmware.sha256`.
+- Installed a clean workspace Python environment with gdown 6.5.2 and
+  vmlinux-to-elf 1.4.0; cloned LineageOS boot-image tools separately because
+  PyPI has no `mkbootimg` distribution.
+- Downloaded Android Clang r383902 from the AOSP Android 11 r1 tag; its version
+  string exactly matches the stock configuration.
+- Extracted stock config independently; it is byte-identical to the supplied
+  config. Baseline details and hashes are in `BASELINE_REPORT.md`.
+- Decompiled one base FDT and one DTBO FDT from their DT-table containers.
+- Reconstructed the stock ELF with a guessed base address of
+  `0xffffff8008080000` reported by vmlinux-to-elf. This is tool-reported
+  reconstruction metadata, not a newly guessed value.
+- Stock-config build failed on missing `gc02m1b_mipi_raw/Makefile`; native
+  MT6768 build failed on malformed flashlight Kbuild flags. No kernel source
+  file was modified before either baseline completed.
+- Full history investigation timed out after repeated Git lazy-fetch/gc
+  activity. It provides no positive Selene-history evidence and will not be
+  cited as proof that Selene never existed in the repository.
+
+## First verified source fix and successful control build
+
+- Changed `drivers/misc/mediatek/flashlight/Makefile` to use
+  `$(addprefix -D,$(MTK_PLATFORM) $(MTK_PROJECT))`, eliminating a bare `-D`
+  when `CONFIG_ARCH_MTK_PROJECT` is empty.
+- Generic MT6768 build then advanced to an empty-LCM assertion, which is an
+  invalid board configuration rather than a reason to add a dummy panel.
+- Built `vendor/mt6768_defconfig` plus `lancelot.config` successfully with
+  Android Clang r383902. Exit code 0; `Image.gz-dtb` is 13,692,229 bytes with
+  SHA-256 `beb7e772fe62e263155844caee3d165da66ed4bc262bb7f0450b4198c46ce3b1`.
+  Lancelot DTBO is 129,640 bytes with SHA-256
+  `64727064e8c83c10e6b1b53c3c9334fe5663a8b8c8d8f7262eea38aedbbe8528`.
+- Committed the generic fix as `bff688530f52130ac551de860e9aebe9e2cc2d00`
+  on `lineage-19.1-fix-20261209`, author/committer ALBINsRAJ2025.
+- Created `Transsion-MT6768-Community-Development/android_kernel_infinix_X663`
+  and pushed a parentless, explicitly documented upstream snapshot plus the
+  atomic milestones. The snapshot avoids full-history and shallow-push failures.
+  Published commits include `1500a243eaa2` (generic fix) and `fdba0cd77661`
+  (AW36515). An earlier invalid credential-piping attempt was not a valid token
+  test and was not used for publication.
+- Extracted `vendor_a.img` and all 19 stock modules. Their hashes, sizes,
+  dependencies, licenses and vermagic are under `logs/stock-modules*`.
+- Applied the fresh DTBO to the fresh base DTB with `fdtoverlay` and generated
+  `extracted/dts/stock_merged.dts` (6,367 lines). DTC warnings are preserved in
+  `logs/stock-merged-dtc.stderr`; they include legacy MTK node-format and
+  phandle/gpio warnings and must not be mistaken for newly introduced changes.
+- Generated `CONFIG_DELTAS.md` from the requested/resolved Kconfig comparison.
+- Reconstructed and wired `flashlights-aw36515.c` from fresh stock evidence.
+  Its two project-current tables are decoded in
+  `extracted/decompiled/flashlight/aw36515-project-current-tables.txt`.
+  `flashlights-aw36515.o` compiles cleanly after renaming a local variable that
+  collided with the ARM64 `current` macro. This is object-level verification,
+  not a completed full build or hardware test.
+- Committed the AW36515 addition atomically; full X663 camera/panel/charger
+  work remains open.

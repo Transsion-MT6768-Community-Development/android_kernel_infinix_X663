@@ -1,0 +1,46 @@
+# X663 hardware and driver ledger
+
+Status date: 2026-12-15. This ledger uses only the fresh stock configuration,
+DTS/DTBO, recovered stock ELF/symbols, stock modules, and the candidate MT6768
+source. **Class describes source availability, not a completed or boot-tested
+port.** `U` means unresolved evidence; no class implies on-device functionality.
+
+Evidence abbreviations: CFG = `extracted/config/stock_defconfig.extracted`;
+BASE = `extracted/dts/base_00.dts`; OV = `extracted/dts/dtbo_00.dts`;
+SYM = `extracted/symbols/kallsyms.txt`; BIN = `stock_vmlinux.elf` strings;
+SRC = candidate source at commit `70cad0c271a0b` plus the generic Kbuild fix.
+
+| Component | Fresh stock evidence | Candidate-source delta | Class / next action |
+| --- | --- | --- | --- |
+| SoC / platform | CFG `CONFIG_MACH_MT6768=y`; stock 4.19.191 | MT6768 4.19.325 platform source exists; Lancelot baseline builds | A integration pending; X663 DTS/ABI not validated |
+| Main PMIC / fuel gauge | BASE `mt6358-pmic`, `mt6358_gauge`; CFG MT6358 audio/gauge options | MT6358 PMIC/gauge source exists | A integration pending; compare tables and board properties |
+| Display panel | CFG selects `rm692c9_fhdp_dsi_cmd_edo_edo_x663` and `ili7835a_fhdp_dsi_cmd_edo_edo_x663`; both names also occur in BIN | Neither selected X663 panel directory exists in SRC | C for both; recover `lcm_get_params`, init/suspend/resume and exact command tables |
+| DTBO LCM-name discrepancy | OV fragment 1 reports `hx83112b_fhdp_dsi_cmd_auo_rt5081_drv`; BIN instead contains the two configured X663 names | HX83112B variants exist in SRC but are not the configured X663 pair | U metadata only; do not substitute HX83112B or infer the active panel from this string alone |
+| Touchscreen | CFG `TOUCHSCREEN_MTK_FOCALTECH_TS=y`, `FT3158_COMMON=y`, directory `focaltech_touch`; OV `mediatek,touch` | FT3158 config symbol is absent; exact compatible implementation needs audit | C candidate; recover probe/IRQ/firmware behavior, cross-check OV pinctrl |
+| Main camera | CFG/OV `s5kjn1_mipi_raw`; SYM `S5KJN1_MIPI_RAW_SensorInit` | `mt6768/s5kjn1_mipi_raw` exists | B until register/feature tables are compared with stock |
+| Front camera | CFG/OV `hi1631q_mipi_raw`; SYM `HI1631Q_MIPI_RAW_SensorInit` | Makefile and implementation absent | C |
+| Main2 camera | CFG/OV `gc02m1b_mipi_raw`; SYM `GC02M1B_MIPI_RAW_SensorInit` | Makefile and implementation absent; first stock-build hard failure | C |
+| Main3 camera option 1 | CFG/OV `gc6153_serial_yuv`; SYM `GC6153_SERIAL_YUV_SensorInit` | Makefile and implementation absent | C |
+| Main3 camera option 2 | CFG/OV `gc6133_serial_yuv`; SYM `GC6133_SERIAL_YUV_SensorInit` | Makefile and implementation absent | C |
+| Camera I2C topology | OV has `camera_main@10`, `camera_main_two@10`, `camera_sub@36`, `camera_sub_two@40`, EEPROM `@50/@51`, AF `@0c`, CCU `@11/@12` | Board overlay not integrated | U/A integration pending; retain exact OV addresses and do not assign sensor/address pairs without more evidence |
+| Camera clocks/reset/power | OV fragments name GPIO100/99/111 MCLK, GPIO102/101/112 reset, GPIO98/97/110 PDN, and other power/switch states | X663 overlay absent | A/B integration pending; raw values remain in OV, no guessed mapping |
+| Primary charger | CFG `CHARGER_RT9470D=y` | Config symbol absent in SRC | C; locate exact DTS node and stock probe before implementation |
+| Divider charger | CFG `CHARGER_HL7138=y`; BASE has `richtek,hl7138` nodes `@5d`, `@6f`, `@55` on `i2c8@11005000`; SYM has `hl7138_i2c_probe` and register helpers | Config symbol and implementation absent | C; determine active node(s) and extract register behavior; do not assume all listed nodes are populated |
+| Flashlight AW36515 | CFG `MTK_FLASHLIGHT_AW36515=y`; BASE/OV nodes; SYM `aw36515_i2c_probe` | Stock config symbol/implementation is absent | C |
+| Flashlight OCP81375 | CFG `MTK_FLASHLIGHT_OCP81375=y`; SYM `ocp81375_i2c_probe` | Native `flashlights-ocp81375.c` and Kconfig entry exist | B until stock register/GPIO behavior is compared |
+| Audio codec | CFG `SND_SOC_MT6768_MT6358=y`, `SND_SOC_MT6358=y`; BASE audio/MT6358 | Native MT6358 audio source exists | A integration pending |
+| Transsion external audio control | OV `tran_audio,audio` with raw GPIO properties; stock has no evidence of a safe generic substitute yet | Transsion board control requires source/symbol audit | U/B/C pending symbol and source match; do not infer amplifier IC from GPIO node alone |
+| Fingerprint | CFG `TRAN_FP_VENDOR="silead chipone"`, SPI mode, regulator power; OV `tran_fp`, `irq-gpio = <0x07>`, `reset-gpio = <0x06>`, `spi-max-frequency = <0x19bfcc0>`; SYM includes cdfinger functions | Transsion fingerprint framework symbols are absent | C framework; exact active vendor remains U because CFG lists two vendors |
+| Stock module set | 19 `.ko` files freshly extracted from `vendor_a:/lib/modules`; hashes and modinfo saved | Connectivity/native candidates plus Transsion-specific `memfusion`, `tran_fre`, `tran_gc_ko`, `trancare`, etc. | Audit individually; vermagic must match the final kernel ABI |
+
+## Verified structural values and warnings
+
+- Boot DTB and DTBO each contain one FDT. Their table metadata is in
+  `extracted/dts/base_table.json` and `dtbo_table.json`.
+- HL7138 node addresses above are hexadecimal DTS values, not decimal GPIOs or
+  proof of physical presence. The full regulator/IRQ properties remain in BASE.
+- DTBO pinmux cells are preserved verbatim in the decompiled overlay. They must
+  be decoded with the matching MT6768 pinctrl binding before being rewritten.
+- `debugfs` could not chown extracted modules as an unprivileged user; extraction
+  completed, all expected files have stock sizes and SHA-256 hashes.
+- No register table or MIPI command sequence has been ported yet.
