@@ -260,3 +260,17 @@ modified. No hardware values or drivers have been declared verified.
   PDAF record occur byte-for-byte in the candidate `vmlinux`. No source change
   was required for these records. This closes the structural S5KJN1 data audit;
   sensor runtime remains unverified.
+
+## Clean X663 build and camera diagnostics
+
+- A from-scratch `x663_defconfig` build completes with Android Clang r383902.
+  Its `.config` matches `out/stock/.config`, and its DTB remains canonically
+  identical to the merged stock DTB. Before the two warning fixes below, the
+  clean `Image.gz` SHA-256 was
+  `9193b6b84e655a930660433020e0a8d117a311131706b436e0f4406a38705c14`.
+- Removed the duplicate `OV13B10_SENSOR_ID` definition and changed the MERLIN
+  sensor-list branch to use `defined(CONFIG_TARGET_PRODUCT_MERLIN)`. The full
+  build still passes and neither warning remains. Current `Image.gz` SHA-256:
+  `f6b271c2e16d97624260186bb988e09bc22eab496b5957e4f95ef1baeb39134e`.
+  X663 DTB SHA-256 remains
+  `9729ff0fd9fb8e1afebf05c56bb8ec0e3f1b8d01ed105118227baa5b35623ca4`.
