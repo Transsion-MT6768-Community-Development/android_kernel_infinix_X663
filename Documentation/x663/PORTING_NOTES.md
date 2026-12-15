@@ -85,3 +85,19 @@ modified. No hardware values or drivers have been declared verified.
   not a completed full build or hardware test.
 - Committed the AW36515 addition atomically; full X663 camera/panel/charger
   work remains open.
+
+## GC02M1B camera milestone
+
+- Decompiled all seven functions in the stock GC02M1B object range. Its 200-pair
+  init table and 16-pair gain table are byte-identical to the Merlin GC02M1
+  reference, so those values were retained without modification.
+- Applied independently verified stock deltas: I2C write address `0x20`, reported
+  RAW sensor ID `0x02e1` (chip read `0x02e0`), stock mode writes, custom2 timing
+  of 1596 lines at 24 fps, and no Merlin EEPROM object.
+- Added a distinct `GC02M1B_RAW_SENSOR_ID` rather than changing the existing
+  unrelated GC02M1B mono definition. Wired the driver name and sensor-list entry.
+- `gc02m1bmipiraw_Sensor.o` compiled successfully at 249,192 bytes, SHA-256
+  `f80af5741becce63f2bc7965ba5e6c11f3b647cb643f986704ff4d0ffeba0911`.
+  The only diagnostic in this file is the pre-existing OV13B10 macro redefinition.
+- The isolated full target later stopped in unrelated USB20 code. That failure
+  is not hidden and is not a GC02M1B result. No camera runtime test has occurred.
