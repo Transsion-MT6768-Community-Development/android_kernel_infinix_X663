@@ -252,3 +252,11 @@ modified. No hardware values or drivers have been declared verified.
   the HVDCP20/TC30 framework is absent. HL7138 stock v1.0.7 also differs from
   the available newer public Transsion implementation. No config-only aliases
   or stub drivers were added for these missing chargers.
+
+## S5KJN1 feature-record verification
+
+- Compared the linked S5KJN1 feature data with stock. All eight 32-byte crop
+  records, all three 60-byte virtual-channel records, and the complete 460-byte
+  PDAF record occur byte-for-byte in the candidate `vmlinux`. No source change
+  was required for these records. This closes the structural S5KJN1 data audit;
+  sensor runtime remains unverified.
