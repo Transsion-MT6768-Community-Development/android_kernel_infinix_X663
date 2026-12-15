@@ -119,3 +119,9 @@ modified. No hardware values or drivers have been declared verified.
   candidate's default had incorrectly introduced FPC and its Goodix/TEE link
   dependencies. All three FPC-related undefined symbols are gone. Actual
   Transsion fingerprint support is still unresolved.
+- Guarded Novatek-only ESD firmware updates with the four existing Novatek
+  driver configs. The isolated full target now links and produces a 10,744,425
+  byte Image.gz plus modules. This test uses GC02M1B and a native LCM only; it is
+  not an X663 boot image and does not validate the missing X663 panels, sensors,
+  touch or fingerprint drivers. Appended DTB/overlay generation is disabled,
+  matching the separate-DTB stock configuration.

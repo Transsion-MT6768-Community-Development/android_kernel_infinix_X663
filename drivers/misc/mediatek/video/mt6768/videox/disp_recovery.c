@@ -702,7 +702,9 @@ static int primary_display_check_recovery_worker_kthread(void *data)
 	return 0;
 }
 
+#if defined(CONFIG_TOUCHSCREEN_MTK_NT36672) || 	defined(CONFIG_TOUCHSCREEN_MTK_NT36xxx) || 	defined(CONFIG_TOUCHSCREEN_NT36xxx_HOSTDL_SPI) || 	defined(CONFIG_TOUCHSCREEN_NT36xxx)
 extern int32_t nvt_update_firmware(char *firmware_name);
+#endif
 
 /* ESD RECOVERY */
 int primary_display_esd_recovery(void)
@@ -821,6 +823,7 @@ int primary_display_esd_recovery(void)
 		bdg_tx_start(DISP_BDG_DSI0, NULL);
 	}
 
+#if defined(CONFIG_TOUCHSCREEN_MTK_NT36672) || 	defined(CONFIG_TOUCHSCREEN_MTK_NT36xxx) || 	defined(CONFIG_TOUCHSCREEN_NT36xxx_HOSTDL_SPI) || 	defined(CONFIG_TOUCHSCREEN_NT36xxx)
 	if (!(strcmp((primary_get_lcm()->drv->name), "nt36672A_fhdp_dsi_vdo_tianma_lcm_drv")))
 		nvt_update_firmware("novatek_ts_fw.bin");
 	else if (!(strcmp((primary_get_lcm()->drv->name), "nt36672A_fhdp_dsi_vdo_tianma_lcm_drv_G6")))
@@ -833,6 +836,7 @@ int primary_display_esd_recovery(void)
 		nvt_update_firmware("nvt_dj_72d_fw.bin");
 	else if (!(strcmp((primary_get_lcm()->drv->name), "nt36672D_fhdp_dsi_vdo_tianma_lcm_drv")))
 		nvt_update_firmware("novatek_ts_72d_fw.bin");
+#endif
 
 	DISPDBG("[ESD]start dpmgr path[begin]\n");
 	if (disp_partial_is_support()) {
