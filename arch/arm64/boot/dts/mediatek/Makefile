@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0
+
+# Standalone X663 DTB recovered from the stock boot DTB and DTBO.
+dtb-y += x663.dtb
 ifeq ($(strip $(CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE)), y)
 dtb-y += $(addsuffix .dtb, $(notdir $(subst $\",,$(CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE_NAMES))))
 endif

@@ -224,3 +224,31 @@ modified. No hardware values or drivers have been declared verified.
   stock. New `Image.gz` SHA-256:
   `e348df5af199773ffab6e34b6d1722b056ab93fb06b8129e71d61b5dc0f5f067`.
   Physical regulator, GPIO, clock and camera runtime behavior remains untested.
+
+## X663 DTS and defconfig milestone
+
+- Added `x663.dts` from the freshly merged stock boot DTB and DTBO without
+  changing hardware values. Added `x663_defconfig` byte-identical to the
+  independently recovered stock configuration and wired the standalone DTB
+  into the MediaTek DTS Makefile.
+- `make mediatek/x663.dtb` succeeds. DTC emits schema warnings because the
+  recovered DTS uses numeric phandles rather than labels; no numeric reference
+  was rewritten to silence those warnings.
+- Decoding both `stock_merged.dtb` and the rebuilt `x663.dtb` with the same DTC
+  produces byte-identical canonical DTS, confirming equivalent nodes and
+  properties. Rebuilt DTB size is 152,375 bytes; SHA-256 is
+  `9729ff0fd9fb8e1afebf05c56bb8ec0e3f1b8d01ed105118227baa5b35623ca4`.
+- A clean `x663_defconfig` plus `olddefconfig` run reproduces `out/stock/.config`
+  exactly. This validates source/config integration only; it is not a device
+  boot claim.
+
+## Touch and charger audit notes
+
+- Stock FT3158 has a 16-entry chip map and Transsion-specific probe, test and
+  upgrade hooks. The FHD Focaltech variant is structurally related but is not
+  an exact implementation, so it was not enabled as a substitute.
+- Stock RT9471 is v1.0.12 with custom HVDCP20, TC30 and LED-control paths. The
+  candidate's v1.0.16 and v1.0.11 implementations are not drop-in matches, and
+  the HVDCP20/TC30 framework is absent. HL7138 stock v1.0.7 also differs from
+  the available newer public Transsion implementation. No config-only aliases
+  or stub drivers were added for these missing chargers.
