@@ -203,3 +203,24 @@ modified. No hardware values or drivers have been declared verified.
   entries remain unimplemented, the stock Transsion fingerprint driver is not
   yet present, DTS/camera power validation is incomplete, and no X663 device
   boot has been attempted.
+
+## Camera power-routing milestone
+
+- Decoded stock camera power structures directly from the reconstructed ELF.
+  Recovered MCLK as pin 7, the no-MIPI-switch structure ABI, five stock I2C
+  devices, and the extended voltage table with 1.25/1.26/1.27/1.28/1.29/1.30 V
+  states. Logical high is state 17 in stock, not state 11 as in the candidate.
+- Replaced the candidate camera routing with the exact five stock entries:
+  MAIN uses GPIO AVDD/DVDD, SUB uses GPIO AVDD and regulator DVDD, MAIN2 omits
+  DVDD, SUB2 uses `kd_camera_hw_bus4`, and MAIN3 uses `kd_camera_hw_bus5`.
+  Added the recovered `camera_sub_two` and `camera_main_three` compatibles and
+  their probe instances.
+- Added exact power-on/power-off states and delays for HI1631Q, S5KJN1,
+  GC02M1B, GC6133 and GC6153, including the repeated GC02M1B PDN records and
+  GPIO-driven S5KJN1 DVDD/AVDD high states.
+- The recovered-stock-configuration full target builds with Android Clang
+  r383902. A binary comparison confirms all five custom routing entries, all
+  five sensor power records, their terminator, and all five I2C probes against
+  stock. New `Image.gz` SHA-256:
+  `e348df5af199773ffab6e34b6d1722b056ab93fb06b8129e71d61b5dc0f5f067`.
+  Physical regulator, GPIO, clock and camera runtime behavior remains untested.
