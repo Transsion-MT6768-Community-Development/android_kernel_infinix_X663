@@ -297,3 +297,15 @@ modified. No hardware values or drivers have been declared verified.
   fresh defconfig application and the full target build pass with Android Clang
   r383902. Disassembly confirms exactly two calls from the LCM power-state
   function to the new helper. No AOD transition has been device-tested.
+
+## OCP81375 structural verification
+
+- Reviewed all 17 stock OCP81375 functions against the native driver: platform
+  and I2C probe/remove, work/timer callbacks, open/release/ioctl/strobe paths,
+  driver init/uninit, pinctrl, torch/strobe brightness and channel enable.
+- Confirmed stock probe values (minimum flash duty 30, maximum torch 500 and
+  maximum flash 2000), zero-initialized project tables, 100 ms channel timers,
+  3 ms brightness delays, boost/timing writes `0x09`/`0x1f`, torch enables
+  `0x09`/`0x0a`, flash enables `0x0d`/`0x0e`, and the keep-state read/modify
+  paths. The existing source needs no change; this is structural evidence, not
+  a flashlight runtime test.
