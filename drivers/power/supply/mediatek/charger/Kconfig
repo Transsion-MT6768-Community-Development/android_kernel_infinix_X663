@@ -166,6 +166,23 @@ config CHARGER_RT9467
 	  application.
 	  It depends on config MTK_CHARGER.
 
+config CHARGER_RT9470D
+	bool "Charger Driver for Richtek RT9470D Charger IC"
+	default n
+	depends on MTK_CHARGER
+	help
+	  Say Yes to enable the stock-compatible RT9470D charger driver.
+
+config MTK_HVDCP20_SUPPORT
+	bool "Enable HVDCP 2.0 direct-control support"
+	default n
+	depends on MTK_CHARGER
+
+config MTK_TC30_SUPPORT
+	bool "Enable TC 3.0 direct-control support"
+	default n
+	depends on MTK_CHARGER
+
 config CHARGER_RT9471
 	bool "Charger Driver for Richtek RT9471 Charger IC"
 	default n

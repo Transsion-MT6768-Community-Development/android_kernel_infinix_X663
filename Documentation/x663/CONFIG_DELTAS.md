@@ -2,8 +2,8 @@
 
 Generated from the independently extracted stock config and unmodified candidate Kconfig. An absent symbol is a porting lead, not automatic proof that a separate driver is required.
 
-- Total absent requested symbols: **232**
-- Absent symbols requested with a non-`n` value: **117**
+- Total absent requested symbols: **229**
+- Absent symbols requested with a non-`n` value: **114**
 - Full data: `logs/config-differences.tsv` and `.json`
 
 ## Enabled absent symbols by prefix
@@ -29,7 +29,6 @@ CONFIG_CHARGER_HL7138=y
 ### CHARGER_RT9470D (1)
 
 ```text
-CONFIG_CHARGER_RT9470D=y
 ```
 
 ### CTP (1)
@@ -149,7 +148,6 @@ CONFIG_MTK_HANG_DETECT_DB=y
 ### MTK_HVDCP20 (1)
 
 ```text
-CONFIG_MTK_HVDCP20_SUPPORT=y
 ```
 
 ### MTK_ICE (1)
@@ -243,7 +241,6 @@ CONFIG_MTK_TASK_TURBO=y
 ### MTK_TC30 (1)
 
 ```text
-CONFIG_MTK_TC30_SUPPORT=y
 ```
 
 ### MTPROF (1)

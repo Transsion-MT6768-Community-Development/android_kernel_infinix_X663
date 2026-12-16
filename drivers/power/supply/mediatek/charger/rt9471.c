@@ -1,7 +1,7 @@
-/* SPDX-License-Identifier: GPL-2.0 */
+// SPDX-License-Identifier: GPL-2.0
 /*
- * Copyright (c) 2021 MediaTek Inc.
-*/
+ * Copyright (c) 2019 MediaTek Inc.
+ */
 
 #include <linux/module.h>
 #include <linux/kernel.h>
@@ -20,15 +20,25 @@
 #include <linux/reboot.h>
 
 #include <mt-plat/upmu_common.h>
+#include <mt6358/mtk_pmic_api.h>
 #include <mt-plat/charger_class.h>
-#include <mt-plat/charger_type.h>
+#include <mt-plat/v1/charger_type.h>
 #ifdef CONFIG_RT_REGMAP
 #include <mt-plat/rt-regmap.h>
 #endif /* CONFIG_RT_REGMAP */
 
 #include "mtk_charger_intf.h"
 #include "rt9471.h"
-#define RT9471_DRV_VERSION	"1.0.16_MTK"
+#define RT9471_DRV_VERSION	"1.0.12_MTK"
+
+#if defined(CONFIG_MTK_HVDCP20_SUPPORT) || defined(CONFIG_MTK_TC30_SUPPORT)
+static int hvdcp20_dp_gpio;
+static bool hvdcp20_dm_0_6_v;
+#endif
+#ifdef CONFIG_MTK_TC30_SUPPORT
+static int tc30_dm_gpio;
+#endif
+static int led_ctl_gpio = -1;
 
 enum rt9471_stat_idx {
 	RT9471_STATIDX_STAT0 = 0,
@@ -60,7 +70,7 @@ enum rt9471_ic_stat {
 	RT9471_ICSTAT_MAX,
 };
 
-static const char * const rt9471_ic_stat_names[RT9471_ICSTAT_MAX] = {
+static const char *rt9471_ic_stat_name[RT9471_ICSTAT_MAX] = {
 	"hz/sleep", "ready", "trickle-charge", "pre-charge",
 	"fast-charge", "ieoc-charge", "background-charge",
 	"done", "fault", "RESERVED", "RESERVED", "RESERVED",
@@ -93,22 +103,9 @@ enum rt9471_usbsw_state {
 	RT9471_USBSW_USB,
 };
 
-enum rt9471_hz_user {
-	RT9471_HZU_PP,
-	RT9471_HZU_BC12,
-	RT9471_HZU_OTG,
-	RT9471_HZU_VBUS_GD,
-	RT9471_HZU_MAX,
-};
-
-static const char * const rt9471_hz_user_names[RT9471_HZU_MAX] = {
-	"PP", "BC12", "OTG", "VBUS_GD",
-};
-
 struct rt9471_desc {
-	const char *chg_name;
 	const char *rm_name;
-	u8 rm_dev_addr;
+	u8 rm_slave_addr;
 	u32 vac_ovp;
 	u32 mivr;
 	u32 aicr;
@@ -125,13 +122,13 @@ struct rt9471_desc {
 	bool dis_i2c_tout;
 	bool en_qon_rst;
 	bool auto_aicr;
+	const char *chg_name;
 };
 
 /* These default values will be applied if there's no property in dts */
 static struct rt9471_desc rt9471_default_desc = {
-	.chg_name = "primary_chg",
 	.rm_name = "rt9471",
-	.rm_dev_addr = RT9471_DEVICE_ADDR,
+	.rm_slave_addr = RT9471_SLAVE_ADDR,
 	.vac_ovp = 6500000,
 	.mivr = 4500000,
 	.aicr = 500000,
@@ -148,6 +145,7 @@ static struct rt9471_desc rt9471_default_desc = {
 	.dis_i2c_tout = false,
 	.en_qon_rst = true,
 	.auto_aicr = true,
+	.chg_name = "primary_chg",
 };
 
 static const u8 rt9471_irq_maskall[RT9471_IRQIDX_MAX] = {
@@ -171,7 +169,7 @@ static const u8 rt9471_val_en_hidden_mode[] = {
 };
 
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
-static const char * const rt9471_port_names[RT9471_PORTSTAT_MAX] = {
+static const char *rt9471_port_name[RT9471_PORTSTAT_MAX] = {
 	"NOINFO",
 	"RESERVED", "RESERVED", "RESERVED", "RESERVED",
 	"RESERVED", "RESERVED", "RESERVED",
@@ -194,9 +192,9 @@ struct rt9471_chip {
 	struct mutex io_lock;
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
 	struct mutex bc12_lock;
+	struct mutex bc12_en_lock;
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	struct mutex hidden_mode_lock;
-	struct mutex hz_lock;
 	int hidden_mode_cnt;
 	u8 dev_id;
 	u8 dev_rev;
@@ -207,15 +205,17 @@ struct rt9471_chip {
 	int irq;
 	u8 irq_mask[RT9471_IRQIDX_MAX];
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
+	struct delayed_work psy_dwork;
 	atomic_t vbus_gd;
 	bool attach;
 	enum rt9471_port_stat port;
 	enum charger_type chg_type;
 	struct power_supply *psy;
-	struct delayed_work psy_dwork;
-	atomic_t bc12_en;
-	wait_queue_head_t bc12_en_req;
 	struct wakeup_source *bc12_en_ws;
+	int bc12_en_buf[2];
+	int bc12_en_buf_idx;
+	atomic_t bc12_en_req_cnt;
+	wait_queue_head_t bc12_en_req;
 	struct task_struct *bc12_en_kthread;
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	bool chg_done_once;
@@ -228,8 +228,6 @@ struct rt9471_chip {
 	bool enter_shipping_mode;
 	struct completion aicc_done;
 	struct completion pe_done;
-	bool is_primary;
-	bool hz_users[RT9471_HZU_MAX];
 };
 
 static const u8 rt9471_reg_addr[] = {
@@ -262,11 +260,7 @@ static const u8 rt9471_reg_addr[] = {
 
 static int rt9471_read_device(void *client, u32 addr, int len, void *dst)
 {
-	int ret = 0;
-
-	ret = i2c_smbus_read_i2c_block_data(client, addr, len, dst);
-
-	return (ret < 0) ? ret : 0;
+	return i2c_smbus_read_i2c_block_data(client, addr, len, dst);
 }
 
 static int rt9471_write_device(void *client, u32 addr, int len,
@@ -363,7 +357,7 @@ static int rt9471_register_rt_regmap(struct rt9471_chip *chip)
 	chip->rm_dev = rt_regmap_device_register_ex(chip->rm_prop,
 						    &rt9471_rm_fops, chip->dev,
 						    chip->client,
-						    chip->desc->rm_dev_addr,
+						    chip->desc->rm_slave_addr,
 						    chip);
 	if (!chip->rm_dev) {
 		dev_notice(chip->dev, "%s fail\n", __func__);
@@ -728,29 +722,23 @@ static int __rt9471_get_ieoc(struct rt9471_chip *chip, u32 *ieoc)
 	return ret;
 }
 
-static inline int __rt9471_is_hz_enabled(struct rt9471_chip *chip, bool *en)
+static int __rt9471_is_hz_enabled(struct rt9471_chip *chip, bool *en)
 {
-	if (chip->is_primary)
-		return rt9471_i2c_test_bit(chip, RT9471_REG_FUNCTION,
-					   RT9471_HZ_SHIFT, en);
-	else
-		return rt9471_i2c_test_bit(chip, RT9471_REG_HIDDEN_2,
-					   RT9471_FORCE_HZ_SHIFT, en);
+	return rt9471_i2c_test_bit(chip, RT9471_REG_HIDDEN_2,
+				   RT9471_FORCE_HZ_SHIFT, en);
 }
 
-static inline int __rt9471_is_chg_enabled(struct rt9471_chip *chip, bool *en)
+static int __rt9471_is_chg_enabled(struct rt9471_chip *chip, bool *en)
 {
 	return rt9471_i2c_test_bit(chip, RT9471_REG_FUNCTION,
 				   RT9471_CHG_EN_SHIFT, en);
 }
 
-static int __rt9471_enable_shipmode(struct rt9471_chip *chip)
+static int __rt9471_enable_shipmode(struct rt9471_chip *chip, bool en)
 {
-	const u8 mask = RT9471_BATFETDIS_MASK | RT9471_HZ_MASK;
-
-	dev_info(chip->dev, "%s\n", __func__);
-
-	return rt9471_i2c_update_bits(chip, RT9471_REG_FUNCTION, mask, mask);
+	dev_info(chip->dev, "%s en = %d\n", __func__, en);
+	return (en ? rt9471_set_bit : rt9471_clr_bit)
+		(chip, RT9471_REG_FUNCTION, RT9471_BATFETDIS_MASK);
 }
 
 static int __rt9471_enable_safe_tmr(struct rt9471_chip *chip, bool en)
@@ -801,54 +789,22 @@ static int __rt9471_enable_hz(struct rt9471_chip *chip, bool en)
 
 	dev_info(chip->dev, "%s en = %d\n", __func__, en);
 
-	if (chip->is_primary) {
-		ret = (en ? rt9471_set_bit : rt9471_clr_bit)
-			(chip, RT9471_REG_FUNCTION, RT9471_HZ_MASK);
-	} else {
-		ret = rt9471_enable_hidden_mode(chip, true);
-		if (ret < 0)
-			goto out;
+	ret = rt9471_enable_hidden_mode(chip, true);
+	if (ret < 0)
+		return ret;
 
-		ret = (en ? rt9471_set_bit : rt9471_clr_bit)
-			(chip, RT9471_REG_HIDDEN_2, RT9471_FORCE_HZ_MASK);
+	/* Use force HZ */
+	ret = (en ? rt9471_set_bit : rt9471_clr_bit)
+		(chip, RT9471_REG_HIDDEN_2, RT9471_FORCE_HZ_MASK);
 
-		rt9471_enable_hidden_mode(chip, false);
-	}
-out:
-	return ret;
-}
-
-static int rt9471_enable_hz(struct rt9471_chip *chip, bool en, u32 user)
-{
-	int ret = 0, i = 0;
-
-	if (user >= RT9471_HZU_MAX)
-		return -EINVAL;
-
-	dev_info(chip->dev, "%s en = %d, user = %s\n",
-			    __func__, en, rt9471_hz_user_names[user]);
-
-	mutex_lock(&chip->hz_lock);
-	chip->hz_users[user] = en;
-	for (i = 0, en = true; i < RT9471_HZU_MAX; i++)
-		en &= chip->hz_users[i];
-	ret = __rt9471_enable_hz(chip, en);
-	mutex_unlock(&chip->hz_lock);
+	rt9471_enable_hidden_mode(chip, false);
 
 	return ret;
 }
 
 static int __rt9471_enable_otg(struct rt9471_chip *chip, bool en)
 {
-	int ret = 0;
-
 	dev_info(chip->dev, "%s en = %d\n", __func__, en);
-
-	ret = rt9471_enable_hz(chip, !en, RT9471_HZU_OTG);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s %s hz fail(%d)\n",
-				      __func__, en ? "dis" : "en", ret);
-
 	return (en ? rt9471_set_bit : rt9471_clr_bit)
 		(chip, RT9471_REG_FUNCTION, RT9471_OTG_EN_MASK);
 }
@@ -969,13 +925,6 @@ static int __rt9471_set_ieoc(struct rt9471_chip *chip, u32 ieoc)
 				      RT9471_IEOC_MASK);
 }
 
-static int __rt9471_reset_eoc_state(struct rt9471_chip *chip)
-{
-	dev_info(chip->dev, "%s\n", __func__);
-
-	return rt9471_set_bit(chip, RT9471_REG_EOC, RT9471_EOC_RST_MASK);
-}
-
 static int __rt9471_set_safe_tmr(struct rt9471_chip *chip, u32 hr)
 {
 	u8 regval = 0;
@@ -1025,67 +974,204 @@ static int __rt9471_kick_wdt(struct rt9471_chip *chip)
 	return rt9471_set_bit(chip, RT9471_REG_TOP, RT9471_WDTCNTRST_MASK);
 }
 
-static inline int rt9471_toggle_bc12(struct rt9471_chip *chip)
+static int __rt9471_enable_dp_0_6v(struct rt9471_chip *chip, bool en)
 {
-	int ret = 0;
-	u8 regval = 0, bc12_dis[2] = {0}, bc12_en[2] = {0};
-	struct i2c_client *client = chip->client;
-	struct i2c_msg msgs[2] = {
-		{
-			.addr = client->addr,
-			.flags = 0,
-			.len = 2,
-			.buf = bc12_dis,
-		},
-		{
-			.addr = client->addr,
-			.flags = 0,
-			.len = 2,
-			.buf = bc12_en,
-		},
-	};
-
-	mutex_lock(&chip->io_lock);
-
-	ret = i2c_smbus_read_i2c_block_data(client, RT9471_REG_DPDMDET,
-					    1, &regval);
-	if (ret < 0) {
-		dev_notice(chip->dev, "%s read reg fail(%d)\n", __func__, ret);
-		goto out;
-	}
-
-	/* bc12 disable and then enable */
-	bc12_dis[0] = bc12_en[0] = RT9471_REG_DPDMDET;
-	bc12_dis[1] = regval & ~RT9471_BC12_EN_MASK;
-	bc12_en[1] = regval | RT9471_BC12_EN_MASK;
-	ret = i2c_transfer(client->adapter, msgs, 2);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s bc12 dis/en fail(%d)\n",
-				      __func__, ret);
-#ifdef CONFIG_RT_REGMAP
-	rt_regmap_cache_reload(chip->rm_dev);
-#endif /* CONFIG_RT_REGMAP */
-out:
-	mutex_unlock(&chip->io_lock);
-	return ret < 0 ? ret : 0;
+	dev_info(chip->dev, "%s en = %d\n", __func__, en);
+	return rt9471_i2c_update_bits(chip, RT9471_REG_DPDMDET,
+		en ? RT9471_DP_0_6V_MASK : 0, RT9471_DP_0_6V_MASK);
 }
 
 static int __rt9471_enable_bc12(struct rt9471_chip *chip, bool en)
 {
-	int ret = 0;
-
 	dev_info(chip->dev, "%s en = %d\n", __func__, en);
+	return (en ? rt9471_set_bit : rt9471_clr_bit)
+		(chip, RT9471_REG_DPDMDET, RT9471_BC12_EN_MASK);
+}
 
-	ret = rt9471_enable_hz(chip, !en, RT9471_HZU_BC12);
+#ifdef CONFIG_MTK_HVDCP20_SUPPORT
+static int rt9471_hvdcp20_set_dp_0_6_v(struct charger_device *chg_dev)
+{
+	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
+	int ret;
+
+	ret = __rt9471_enable_bc12(chip, false);
 	if (ret < 0)
-		dev_notice(chip->dev, "%s %s hz fail(%d)\n",
-				      __func__, en ? "dis" : "en", ret);
+		return ret;
+	msleep(500);
+	ret = __rt9471_enable_bc12(chip, true);
+	if (ret < 0)
+		return ret;
+	ret = __rt9471_enable_dp_0_6v(chip, true);
+	if (ret < 0)
+		return ret;
+	msleep(1800);
+	return 0;
+}
 
-	if (en)
-		return rt9471_toggle_bc12(chip);
-	else
-		return rt9471_clr_bit(chip, RT9471_REG_DPDMDET,
-				      RT9471_BC12_EN_MASK);
+static int rt9471_hvdcp20_set_dp_3_0_v(struct charger_device *chg_dev,
+	bool stat)
+{
+	int ret;
+
+	ret = gpiod_direction_output_raw(gpio_to_desc(hvdcp20_dp_gpio), stat);
+	return ret < 0 ? -EFAULT : 0;
+}
+
+static int rt9471_hvdcp20_set_dm_0_6_v(struct charger_device *chg_dev)
+{
+	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
+	int ret;
+
+	ret = rt9471_enable_hidden_mode(chip, true);
+	if (ret < 0)
+		return ret;
+	ret = rt9471_i2c_write_byte(chip, RT9471_REG_MANUAL_MODE, 0x01);
+	if (ret < 0)
+		return ret;
+	ret = rt9471_i2c_write_byte(chip, RT9471_REG_DM_0_6_V, 0x60);
+	if (ret < 0)
+		return ret;
+	ret = rt9471_enable_hidden_mode(chip, false);
+	if (ret < 0)
+		return ret;
+	hvdcp20_dm_0_6_v = true;
+	return 0;
+}
+
+static int rt9471_hvdcp20_set_dp_dm_recover(struct charger_device *chg_dev)
+{
+	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
+	int ret;
+
+	ret = __rt9471_enable_dp_0_6v(chip, false);
+	if (ret < 0)
+		return ret;
+	if (hvdcp20_dm_0_6_v) {
+		ret = rt9471_enable_hidden_mode(chip, true);
+		if (ret < 0)
+			return ret;
+		ret = rt9471_i2c_write_byte(chip, RT9471_REG_MANUAL_MODE, 0x01);
+		if (ret < 0)
+			return ret;
+		ret = rt9471_i2c_write_byte(chip, RT9471_REG_DM_0_6_V, 0x00);
+		if (ret < 0)
+			return ret;
+		ret = rt9471_i2c_write_byte(chip, RT9471_REG_MANUAL_MODE, 0x00);
+		if (ret < 0)
+			return ret;
+		ret = rt9471_enable_hidden_mode(chip, false);
+		if (ret < 0)
+			return ret;
+		ret = rt9471_hvdcp20_set_dp_3_0_v(chg_dev, false);
+		if (ret < 0)
+			return ret;
+		ret = mt6358_upmu_set_rg_vusb_vocal(3);
+		if (ret < 0)
+			return ret;
+		ret = mt6358_upmu_set_rg_vusb_vosel(7);
+		if (ret < 0)
+			return ret;
+		hvdcp20_dm_0_6_v = false;
+	}
+	return 0;
+}
+#endif
+
+#ifdef CONFIG_MTK_TC30_SUPPORT
+static int rt9471_tc30_gpio_enable(struct charger_device *chg_dev, bool stat)
+{
+	int ret;
+
+	ret = gpiod_direction_output_raw(gpio_to_desc(hvdcp20_dp_gpio), stat);
+	if (ret < 0)
+		return -EFAULT;
+	ret = gpiod_direction_output_raw(gpio_to_desc(tc30_dm_gpio), stat);
+	return ret < 0 ? -EFAULT : 0;
+}
+#endif
+
+static int rt9471_enable_hz(struct charger_device *chg_dev, bool en)
+{
+	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
+
+	return __rt9471_enable_hz(chip, en);
+}
+
+static const u8 rt9471_ext_chgtyp_map[16] = {
+	5, 4, 6, 4, 3, 1, 2, 4, 8, 8, 8, 8, 9, 9, 9, 9,
+};
+
+static int mtk_ext_chgdet(struct charger_device *chg_dev)
+{
+	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
+	u8 regval = 0, port = 0;
+	int ret = 0, retry = 100;
+
+	ret = rt9471_i2c_read_byte(chip, RT9471_REG_INFO, &regval);
+	if (ret < 0)
+		return ret;
+	if ((((regval & RT9471_DEVID_MASK) >> RT9471_DEVID_SHIFT) | 4) != 0x0E) {
+		dev_info(chip->dev, "%s incorrect devid 0x%X\n", __func__,
+			(regval & RT9471_DEVID_MASK) >> RT9471_DEVID_SHIFT);
+		return 0;
+	}
+
+	Charger_Detect_Init();
+	ret = __rt9471_enable_bc12(chip, false);
+	if (ret >= 0)
+		ret = __rt9471_enable_bc12(chip, true);
+	if (ret >= 0) {
+		do {
+			msleep(20);
+			ret = rt9471_i2c_read_byte(chip, RT9471_REG_STATUS, &regval);
+			if (ret < 0)
+				break;
+			port = (regval & RT9471_PORTSTAT_MASK) >>
+				RT9471_PORTSTAT_SHIFT;
+			dev_info(chip->dev, "%s port_stat = 0x%X\n", __func__, port);
+			if (port) {
+				if (regval & 0x80)
+					ret = rt9471_ext_chgtyp_map[port];
+				else
+					ret = 3;
+				break;
+			}
+			retry--;
+		} while (retry);
+		if (!port)
+			ret = 0;
+	}
+
+	dev_info(chip->dev, "%s chg_type = %d\n", __func__, ret);
+	if (ret != 4)
+		Charger_Detect_Release();
+	return ret;
+}
+
+static int rt9471_set_stat_pin_val(struct charger_device *chg_dev, bool val)
+{
+	if (led_ctl_gpio != -1)
+		gpiod_direction_output_raw(gpio_to_desc(led_ctl_gpio), !val);
+	return 0;
+}
+
+static int rt9471_get_pwr_rdy_status(struct charger_device *chg_dev)
+{
+	return 1;
+}
+
+static int rt9471_get_boost_status(struct charger_device *chg_dev)
+{
+	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
+	enum rt9471_ic_stat ic_stat = RT9471_ICSTAT_SLEEP;
+	int ret;
+
+	ret = __rt9471_get_ic_stat(chip, &ic_stat);
+	if (ret < 0)
+		return ret;
+	ret = ic_stat == RT9471_ICSTAT_OTG;
+	dev_info(chip->dev, "%s ic_stat=%d\n", __func__, ret);
+	return ret;
 }
 
 static int __rt9471_dump_registers(struct rt9471_chip *chip)
@@ -1128,7 +1214,7 @@ static int __rt9471_dump_registers(struct rt9471_chip *chip)
 		 __func__, cv / 1000, ichg / 1000, ieoc / 1000);
 
 	dev_info(chip->dev, "%s CHG_EN = %d, IC_STAT = %s\n",
-		 __func__, chg_en, rt9471_ic_stat_names[ic_stat]);
+		 __func__, chg_en, rt9471_ic_stat_name[ic_stat]);
 
 	dev_info(chip->dev, "%s STAT0 = 0x%02X, STAT1 = 0x%02X\n", __func__,
 		 stats[RT9471_STATIDX_STAT0], stats[RT9471_STATIDX_STAT1]);
@@ -1202,7 +1288,9 @@ out:
 	__pm_relax(chip->buck_dwork_ws);
 }
 
-static bool rt9471_is_vbus_gd(struct rt9471_chip *chip)
+#ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
+#ifndef CONFIG_TCPC_CLASS
+static bool rt9471_is_vbusgd(struct rt9471_chip *chip)
 {
 	int ret = 0;
 	bool vbus_gd = false;
@@ -1216,8 +1304,8 @@ static bool rt9471_is_vbus_gd(struct rt9471_chip *chip)
 
 	return vbus_gd;
 }
+#endif /* CONFIG_TCPC_CLASS */
 
-#ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
 static void rt9471_set_usbsw_state(struct rt9471_chip *chip, int state)
 {
 	dev_info(chip->dev, "%s state = %d\n", __func__, state);
@@ -1236,24 +1324,36 @@ static int rt9471_bc12_en_kthread(void *data)
 
 	dev_info(chip->dev, "%s\n", __func__);
 wait:
-	wait_event(chip->bc12_en_req, atomic_read(&chip->bc12_en) >= 0 ||
+	wait_event(chip->bc12_en_req, atomic_read(&chip->bc12_en_req_cnt) > 0 ||
 				      kthread_should_stop());
-	if (kthread_should_stop()) {
+	if (atomic_read(&chip->bc12_en_req_cnt) <= 0 &&
+	    kthread_should_stop()) {
 		dev_info(chip->dev, "%s bye bye\n", __func__);
 		return 0;
 	}
+	atomic_dec(&chip->bc12_en_req_cnt);
 
-	en = atomic_xchg(&chip->bc12_en, -1);
+	mutex_lock(&chip->bc12_en_lock);
+	en = chip->bc12_en_buf[chip->bc12_en_buf_idx];
+	chip->bc12_en_buf[chip->bc12_en_buf_idx] = -1;
+	if (en == -1) {
+		chip->bc12_en_buf_idx = 1 - chip->bc12_en_buf_idx;
+		en = chip->bc12_en_buf[chip->bc12_en_buf_idx];
+		chip->bc12_en_buf[chip->bc12_en_buf_idx] = -1;
+	}
+	mutex_unlock(&chip->bc12_en_lock);
 
 	dev_info(chip->dev, "%s en = %d\n", __func__, en);
-	if (en < 0)
+	if (en == -1)
 		goto wait;
 
 	__pm_stay_awake(chip->bc12_en_ws);
 
 	if (en) {
 		/* Workaround for CDP port */
-		for (i = 0; i < max_wait_cnt && !is_usb_rdy(); i++) {
+		for (i = 0; i < max_wait_cnt; i++) {
+			if (is_usb_rdy())
+				break;
 			dev_dbg(chip->dev, "%s CDP block\n", __func__);
 			if (!atomic_read(&chip->vbus_gd)) {
 				dev_info(chip->dev, "%s plug out\n", __func__);
@@ -1261,7 +1361,7 @@ wait:
 			}
 			msleep(100);
 		}
-		if (i >= max_wait_cnt)
+		if (i == max_wait_cnt)
 			dev_notice(chip->dev, "%s CDP timeout\n", __func__);
 		else
 			dev_info(chip->dev, "%s CDP free\n", __func__);
@@ -1281,13 +1381,25 @@ relax_and_wait:
 static void rt9471_enable_bc12(struct rt9471_chip *chip, bool en)
 {
 	dev_info(chip->dev, "%s en = %d\n", __func__, en);
-	atomic_set(&chip->bc12_en, en);
+
+	mutex_lock(&chip->bc12_en_lock);
+	chip->bc12_en_buf[chip->bc12_en_buf_idx] = en;
+	chip->bc12_en_buf_idx = 1 - chip->bc12_en_buf_idx;
+	mutex_unlock(&chip->bc12_en_lock);
+	atomic_inc(&chip->bc12_en_req_cnt);
 	wake_up(&chip->bc12_en_req);
 }
 
 static int rt9471_bc12_preprocess(struct rt9471_chip *chip)
 {
-	rt9471_enable_bc12(chip, true);
+	if (chip->dev_id != RT9470D_DEVID && chip->dev_id != RT9471D_DEVID)
+		return -ENOTSUPP;
+
+	if (atomic_read(&chip->vbus_gd)) {
+		rt9471_enable_bc12(chip, false);
+		rt9471_enable_bc12(chip, true);
+	}
+
 	return 0;
 }
 
@@ -1297,28 +1409,27 @@ static void rt9471_inform_psy_dwork_handler(struct work_struct *work)
 	union power_supply_propval propval = {.intval = 0};
 	struct rt9471_chip *chip = container_of(work, struct rt9471_chip,
 						psy_dwork.work);
-	bool attach = false;
+	bool vbus_gd = false;
 	enum charger_type chg_type = CHARGER_UNKNOWN;
 
 	mutex_lock(&chip->bc12_lock);
-	attach = chip->attach;
+	vbus_gd = atomic_read(&chip->vbus_gd);
 	chg_type = chip->chg_type;
 	mutex_unlock(&chip->bc12_lock);
 
-	dev_info(chip->dev, "%s attach = %d, type = %d\n", __func__,
-			    attach, chg_type);
+	dev_info(chip->dev, "%s vbus_gd = %d, type = %d\n", __func__,
+			    vbus_gd, chg_type);
 
 	/* Get chg type det power supply */
 	if (!chip->psy)
 		chip->psy = power_supply_get_by_name("charger");
 	if (!chip->psy) {
 		dev_notice(chip->dev, "%s get power supply fail\n", __func__);
-		mod_delayed_work(system_wq, &chip->psy_dwork,
-				 msecs_to_jiffies(1000));
+		schedule_delayed_work(&chip->psy_dwork, msecs_to_jiffies(1000));
 		return;
 	}
 
-	propval.intval = attach;
+	propval.intval = vbus_gd;
 	ret = power_supply_set_property(chip->psy, POWER_SUPPLY_PROP_ONLINE,
 					&propval);
 	if (ret < 0)
@@ -1339,6 +1450,9 @@ static int rt9471_bc12_postprocess(struct rt9471_chip *chip)
 	bool attach = false, inform_psy = true;
 	u8 port = RT9471_PORTSTAT_NOINFO;
 
+	if (chip->dev_id != RT9470D_DEVID && chip->dev_id != RT9471D_DEVID)
+		return -ENOTSUPP;
+
 	attach = atomic_read(&chip->vbus_gd);
 	if (chip->attach == attach) {
 		dev_info(chip->dev, "%s attach(%d) is the same\n",
@@ -1347,20 +1461,24 @@ static int rt9471_bc12_postprocess(struct rt9471_chip *chip)
 		goto out;
 	}
 	chip->attach = attach;
-	chip->port = RT9471_PORTSTAT_NOINFO;
-	chip->chg_type = CHARGER_UNKNOWN;
 	dev_info(chip->dev, "%s attach = %d\n", __func__, attach);
 
-	if (!attach)
+	if (!attach) {
+		chip->port = RT9471_PORTSTAT_NOINFO;
+		chip->chg_type = CHARGER_UNKNOWN;
 		goto out;
+	}
 
 	ret = rt9471_i2c_read_byte(chip, RT9471_REG_STATUS, &port);
-	if (ret >= 0)
+	if (ret < 0)
+		chip->port = RT9471_PORTSTAT_NOINFO;
+	else
 		chip->port = (port & RT9471_PORTSTAT_MASK) >>
 				     RT9471_PORTSTAT_SHIFT;
 
 	switch (chip->port) {
 	case RT9471_PORTSTAT_NOINFO:
+		chip->chg_type = CHARGER_UNKNOWN;
 		break;
 	case RT9471_PORTSTAT_SDP:
 		chip->chg_type = STANDARD_HOST;
@@ -1396,25 +1514,15 @@ out:
 
 static int rt9471_detach_irq_handler(struct rt9471_chip *chip)
 {
-	bool vbus_gd = rt9471_is_vbus_gd(chip);
-
-	dev_info(chip->dev, "%s vbus_gd = %d\n", __func__, vbus_gd);
-	if (vbus_gd)
-		goto out;
-
-	complete(&chip->aicc_done);
-	complete(&chip->pe_done);
+	dev_info(chip->dev, "%s\n", __func__);
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
 #ifndef CONFIG_TCPC_CLASS
-	if (chip->dev_id != RT9470D_DEVID && chip->dev_id != RT9471D_DEVID)
-		goto out;
 	mutex_lock(&chip->bc12_lock);
-	atomic_set(&chip->vbus_gd, false);
+	atomic_set(&chip->vbus_gd, rt9471_is_vbusgd(chip));
 	rt9471_bc12_postprocess(chip);
 	mutex_unlock(&chip->bc12_lock);
 #endif /* CONFIG_TCPC_CLASS */
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
-out:
 	return 0;
 }
 
@@ -1454,7 +1562,7 @@ static void rt9471_bc12_done_handler(struct rt9471_chip *chip)
 		mutex_lock(&chip->bc12_lock);
 		rt9471_bc12_postprocess(chip);
 		dev_info(chip->dev, "%s %d %s\n", __func__, chip->port,
-				    rt9471_port_names[chip->port]);
+				    rt9471_port_name[chip->port]);
 		mutex_unlock(&chip->bc12_lock);
 	}
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
@@ -1469,110 +1577,61 @@ static int rt9471_bc12_done_irq_handler(struct rt9471_chip *chip)
 
 static int rt9471_chg_done_irq_handler(struct rt9471_chip *chip)
 {
-	int ret = 0;
-	bool chg_done = false;
+	dev_info(chip->dev, "%s chip_rev = %d\n", __func__, chip->chip_rev);
 
-	ret = rt9471_i2c_test_bit(chip, RT9471_REG_STAT0,
-				  RT9471_ST_CHGDONE_SHIFT, &chg_done);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s check stat fail(%d)\n",
-				      __func__, ret);
-	dev_info(chip->dev, "%s chg_done = %d, chip_rev = %d\n",
-			    __func__, chg_done, chip->chip_rev);
-	if (!chg_done || chip->chip_rev > 4)
-		goto out;
-
+	if (chip->chip_rev > 4)
+		return 0;
 	cancel_delayed_work_sync(&chip->buck_dwork);
 	chip->chg_done_once = false;
 	mod_delayed_work(system_wq, &chip->buck_dwork, msecs_to_jiffies(100));
-out:
+
 	return 0;
 }
 
 static int rt9471_bg_chg_irq_handler(struct rt9471_chip *chip)
 {
-	int ret = 0;
-	bool bg_chg = false;
-
-	ret = rt9471_i2c_test_bit(chip, RT9471_REG_STAT0,
-				  RT9471_ST_BGCHG_SHIFT, &bg_chg);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s check stat fail(%d)\n",
-				      __func__, ret);
-	dev_info(chip->dev, "%s bg_chg = %d\n", __func__, bg_chg);
-
+	dev_info(chip->dev, "%s\n", __func__);
 	return 0;
 }
 
 static int rt9471_ieoc_irq_handler(struct rt9471_chip *chip)
 {
-	int ret = 0;
-	bool ieoc = false;
-
-	ret = rt9471_i2c_test_bit(chip, RT9471_REG_STAT0,
-				  RT9471_ST_IEOC_SHIFT, &ieoc);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s check stat fail(%d)\n",
-				      __func__, ret);
-	dev_info(chip->dev, "%s ieoc = %d\n", __func__, ieoc);
-	if (!ieoc)
-		goto out;
-
+	dev_info(chip->dev, "%s\n", __func__);
 	charger_dev_notify(chip->chg_dev, CHARGER_DEV_NOTIFY_EOC);
-out:
 	return 0;
 }
 
 static int rt9471_chg_rdy_irq_handler(struct rt9471_chip *chip)
 {
-	int ret = 0;
-	bool chg_rdy = false;
+	struct chgdev_notify *noti = &(chip->chg_dev->noti);
 
-	ret = rt9471_i2c_test_bit(chip, RT9471_REG_STAT0,
-				  RT9471_ST_CHGRDY_SHIFT, &chg_rdy);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s check stat fail(%d)\n",
-				      __func__, ret);
-	dev_info(chip->dev, "%s chg_rdy = %d, chip_rev = %d\n",
-			    __func__, chg_rdy, chip->chip_rev);
-	if (!chg_rdy || chip->chip_rev > 4)
-		goto out;
+	dev_info(chip->dev, "%s chip_rev = %d\n", __func__, chip->chip_rev);
+
+	noti->vbusov_stat = false;
+	charger_dev_notify(chip->chg_dev, CHARGER_DEV_NOTIFY_VBUS_OVP);
+
+	if (chip->chip_rev > 4)
+		return 0;
 
 	if (chip->chip_rev <= 3)
 		rt9471_bc12_done_handler(chip);
+
 	mod_delayed_work(system_wq, &chip->buck_dwork, msecs_to_jiffies(100));
-out:
+
 	return 0;
 }
 
 static int rt9471_vbus_gd_irq_handler(struct rt9471_chip *chip)
 {
-	int ret = 0;
-	bool vbus_gd = false;
-	struct chgdev_notify *noti = &(chip->chg_dev->noti);
-
-	ret = rt9471_enable_hz(chip, true, RT9471_HZU_VBUS_GD);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s en hz fail(%d)\n", __func__, ret);
-
-	vbus_gd = rt9471_is_vbus_gd(chip);
-	dev_info(chip->dev, "%s vbus_gd = %d\n", __func__, vbus_gd);
-	if (!vbus_gd)
-		goto out;
-
-	noti->vbusov_stat = false;
-	charger_dev_notify(chip->chg_dev, CHARGER_DEV_NOTIFY_VBUS_OVP);
+	dev_info(chip->dev, "%s\n", __func__);
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
 #ifndef CONFIG_TCPC_CLASS
-	if (chip->dev_id != RT9470D_DEVID && chip->dev_id != RT9471D_DEVID)
-		goto out;
 	mutex_lock(&chip->bc12_lock);
-	atomic_set(&chip->vbus_gd, true);
+	atomic_set(&chip->vbus_gd, rt9471_is_vbusgd(chip));
 	rt9471_bc12_preprocess(chip);
 	mutex_unlock(&chip->bc12_lock);
 #endif /* CONFIG_TCPC_CLASS */
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
-out:
 	return 0;
 }
 
@@ -1616,7 +1675,16 @@ static int rt9471_chg_aicr_irq_handler(struct rt9471_chip *chip)
 
 static int rt9471_chg_mivr_irq_handler(struct rt9471_chip *chip)
 {
-	dev_info(chip->dev, "%s\n", __func__);
+	int ret = 0;
+	bool mivr = false;
+
+	ret = rt9471_i2c_test_bit(chip, RT9471_REG_STAT1, RT9471_ST_MIVR_SHIFT,
+				  &mivr);
+	if (ret < 0)
+		return ret;
+
+	dev_info(chip->dev, "%s mivr = %d\n", __func__, mivr);
+
 	return 0;
 }
 
@@ -1703,10 +1771,9 @@ static int rt9471_vac_ov_irq_handler(struct rt9471_chip *chip)
 	ret = rt9471_i2c_test_bit(chip, RT9471_REG_STAT3, RT9471_ST_VACOV_SHIFT,
 				  &vac_ov);
 	if (ret < 0)
-		dev_notice(chip->dev, "%s check stat fail(%d)\n",
-				      __func__, ret);
-	dev_info(chip->dev, "%s vac_ov = %d\n", __func__, vac_ov);
+		return ret;
 
+	dev_info(chip->dev, "%s vac_ov = %d\n", __func__, vac_ov);
 	noti->vbusov_stat = vac_ov;
 	charger_dev_notify(chip->chg_dev, CHARGER_DEV_NOTIFY_VBUS_OVP);
 
@@ -1912,11 +1979,10 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 		np = parent_np;
 	}
 
-	desc = devm_kmemdup(chip->dev, &rt9471_default_desc,
-			    sizeof(rt9471_default_desc), GFP_KERNEL);
+	desc = devm_kzalloc(chip->dev, sizeof(*desc), GFP_KERNEL);
 	if (!desc)
 		return -ENOMEM;
-	chip->desc = desc;
+	memcpy(desc, &rt9471_default_desc, sizeof(*desc));
 
 	ret = of_property_read_string(np, "chg_name", &desc->chg_name);
 	if (ret < 0)
@@ -1932,8 +1998,8 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 	dev_info(chip->dev, "%s name = %s, alias name = %s\n", __func__,
 			    desc->chg_name, chip->chg_props.alias_name);
 
-	if (strcmp(desc->chg_name, "primary_chg") == 0)
-		chip->is_primary = true;
+	if (strcmp(desc->chg_name, "secondary_chg") == 0)
+		chip->enter_shipping_mode = true;
 
 #if !defined(CONFIG_MTK_GPIO) || defined(CONFIG_MTK_GPIOLIB_STAND)
 	ret = of_get_named_gpio(parent_np, "rt,intr_gpio", 0);
@@ -1941,8 +2007,8 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 		dev_notice(chip->dev, "%s no rt,intr_gpio(%d)\n",
 				      __func__, ret);
 		return ret;
-	} else
-		chip->intr_gpio = ret;
+	}
+	chip->intr_gpio = ret;
 
 	ret = of_get_named_gpio(parent_np, "rt,ceb_gpio", 0);
 	if (ret < 0) {
@@ -1968,6 +2034,34 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 		chip->ceb_gpio = U32_MAX;
 	}
 #endif
+	if (!strcmp(desc->chg_name, "primary_chg")) {
+		led_ctl_gpio = of_get_named_gpio(parent_np, "led_ctl_gpio", 0);
+		if (led_ctl_gpio < 0) {
+			led_ctl_gpio = -1;
+			dev_info(chip->dev, "%s led_ctl_gpio get fail\n", __func__);
+		} else {
+			if (gpio_request(led_ctl_gpio, "led_ctl_gpio") < 0)
+				dev_info(chip->dev, "led_ctl_gpio request failed\n");
+			gpiod_direction_output_raw(gpio_to_desc(led_ctl_gpio), 0);
+		}
+		hvdcp20_dp_gpio = of_get_named_gpio(parent_np,
+			"hvdcp20_dp_gpio", 0);
+		if (hvdcp20_dp_gpio < 0) {
+			hvdcp20_dp_gpio = -1;
+			dev_info(chip->dev, "%s hvdcp20_dp_gpio get fail\n",
+				__func__);
+		} else if (gpio_request(hvdcp20_dp_gpio, "hvdcp20_dp_gpio") < 0) {
+			dev_info(chip->dev, "hvdcp20_dp_gpio request failed\n");
+		}
+		tc30_dm_gpio = of_get_named_gpio(parent_np, "tc30_dm_gpio", 0);
+		if (tc30_dm_gpio < 0) {
+			tc30_dm_gpio = -1;
+			dev_info(chip->dev, "%s tc30_dm_gpio get fail\n", __func__);
+		} else if (gpio_request(tc30_dm_gpio, "tc30_dm_gpio") < 0) {
+			dev_info(chip->dev, "tc30_dm_gpio request failed\n");
+		}
+	}
+
 	dev_info(chip->dev, "%s intr_gpio = %u, ceb_gpio = %u\n",
 			    __func__, chip->intr_gpio, chip->ceb_gpio);
 
@@ -1984,9 +2078,9 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 	}
 
 	/* Register map */
-	ret = of_property_read_u8(np, "rm-dev-addr", &desc->rm_dev_addr);
+	ret = of_property_read_u8(np, "rm-slave-addr", &desc->rm_slave_addr);
 	if (ret < 0)
-		dev_info(chip->dev, "%s no rm-dev-addr(%d)\n", __func__, ret);
+		dev_info(chip->dev, "%s no rm-slave-addr(%d)\n", __func__, ret);
 	ret = of_property_read_string(np, "rm-name", &desc->rm_name);
 	if (ret < 0)
 		dev_info(chip->dev, "%s no rm-name(%d)\n", __func__, ret);
@@ -2024,6 +2118,8 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 	if (ret < 0)
 		dev_info(chip->dev, "%s no wdt(%d)\n", __func__, ret);
 
+	desc->wdt = 80;
+
 	ret = of_property_read_u32(np, "mivr_track", &desc->mivr_track);
 	if (ret < 0)
 		dev_info(chip->dev, "%s no mivr_track(%d)\n", __func__, ret);
@@ -2037,6 +2133,8 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 	desc->dis_i2c_tout = of_property_read_bool(np, "dis_i2c_tout");
 	desc->en_qon_rst = of_property_read_bool(np, "en_qon_rst");
 	desc->auto_aicr = of_property_read_bool(np, "auto_aicr");
+
+	chip->desc = desc;
 
 	memcpy(chip->irq_mask, rt9471_irq_maskall, RT9471_IRQIDX_MAX);
 	while (true) {
@@ -2111,6 +2209,7 @@ static int rt9471_init_setting(struct rt9471_chip *chip)
 
 	dev_info(chip->dev, "%s\n", __func__);
 
+	/* Disable WDT during IRQ masked period */
 	/* Mask all IRQs */
 	ret = rt9471_i2c_block_write(chip, RT9471_REG_MASK0,
 				     ARRAY_SIZE(rt9471_irq_maskall),
@@ -2126,7 +2225,7 @@ static int rt9471_init_setting(struct rt9471_chip *chip)
 
 	ret = __rt9471_set_vac_ovp(chip, desc->vac_ovp);
 	if (ret < 0)
-		dev_notice(chip->dev, "%s set vac ovp fail(%d)\n",
+		dev_notice(chip->dev, "%s set vac_ovp fail(%d)\n",
 				      __func__, ret);
 
 	ret = __rt9471_set_mivr(chip, desc->mivr);
@@ -2148,11 +2247,6 @@ static int rt9471_init_setting(struct rt9471_chip *chip)
 	ret = __rt9471_set_ieoc(chip, desc->ieoc);
 	if (ret < 0)
 		dev_notice(chip->dev, "%s set ieoc fail(%d)\n", __func__, ret);
-
-	ret = __rt9471_reset_eoc_state(chip);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s reset eoc state fail(%d)\n",
-				      __func__, ret);
 
 	ret = __rt9471_set_safe_tmr(chip, desc->safe_tmr);
 	if (ret < 0)
@@ -2201,24 +2295,37 @@ static int rt9471_init_setting(struct rt9471_chip *chip)
 	if (ret < 0)
 		dev_notice(chip->dev, "%s dis bc12 fail(%d)\n", __func__, ret);
 
+	ret = __rt9471_enable_dp_0_6v(chip, false);
+	if (ret < 0)
+		dev_notice(chip->dev, "%s disable dp 0.6v fail(%d)\n",
+			__func__, ret);
+	gpiod_direction_output_raw(gpio_to_desc(hvdcp20_dp_gpio), 0);
+	gpiod_direction_output_raw(gpio_to_desc(tc30_dm_gpio), 0);
+
 	/*
 	 * Customization for MTK platform
-	 * Primary charger: HZ controlled by sink vbus with TCPC enabled,
-	 *		    CHG_EN controlled by charging algorithm
-	 * Secondary charger: HZ=0 and CHG_EN=1 at needed,
-	 *		      e.x.: PE10, PE20, etc...
+	 * Primary charger: CHG_EN=1 at rt9471_plug_in()
+	 * Secondary charger: CHG_EN=1 at needed, e.x.: PE10, PE20, etc...
 	 */
-	if (!chip->is_primary) {
-		ret = rt9471_enable_hz(chip, true, RT9471_HZU_PP);
+	ret = __rt9471_enable_chg(chip, false);
+	if (ret < 0)
+		dev_notice(chip->dev, "%s dis chg fail(%d)\n", __func__, ret);
+
+	/*
+	 * Customization for MTK platform
+	 * Primary charger: HZ=0 at sink vbus 5V with TCPC enabled
+	 * Secondary charger: HZ=0 at needed, e.x.: PE10, PE20, etc...
+	 */
+#ifndef CONFIG_TCPC_CLASS
+	if (strcmp(desc->chg_name, "secondary_chg") == 0) {
+#endif /* CONFIG_TCPC_CLASS */
+		ret = __rt9471_enable_hz(chip, true);
 		if (ret < 0)
 			dev_notice(chip->dev, "%s en hz fail(%d)\n",
 					      __func__, ret);
-		ret = __rt9471_enable_chg(chip, false);
-		if (ret < 0)
-			dev_notice(chip->dev, "%s dis chg fail(%d)\n",
-					      __func__, ret);
-		chip->enter_shipping_mode = true;
+#ifndef CONFIG_TCPC_CLASS
 	}
+#endif /* CONFIG_TCPC_CLASS */
 
 	return 0;
 }
@@ -2229,23 +2336,20 @@ static int rt9471_reset_register(struct rt9471_chip *chip)
 
 	dev_info(chip->dev, "%s\n", __func__);
 
-	mutex_lock(&chip->hz_lock);
-	chip->hz_users[RT9471_HZU_PP] = false;
-	chip->hz_users[RT9471_HZU_BC12] = false;
-	chip->hz_users[RT9471_HZU_OTG] = true;
-	chip->hz_users[RT9471_HZU_VBUS_GD] = true;
 	ret = rt9471_set_bit(chip, RT9471_REG_INFO, RT9471_REGRST_MASK);
-	mutex_unlock(&chip->hz_lock);
 	if (ret < 0)
 		return ret;
-#ifdef CONFIG_RT_REGMAP
-	rt_regmap_cache_reload(chip->rm_dev);
-#endif /* CONFIG_RT_REGMAP */
 	ret = __rt9471_enable_autoaicr(chip, false);
 	if (ret < 0)
 		return ret;
+	ret = __rt9471_set_wdt(chip, 0);
+	if (ret < 0)
+		return ret;
+#ifdef CONFIG_RT_REGMAP
+	ret = rt_regmap_cache_reload(chip->rm_dev);
+#endif /* CONFIG_RT_REGMAP */
 
-	return __rt9471_set_wdt(chip, 0);
+	return ret;
 }
 
 static bool rt9471_check_devinfo(struct rt9471_chip *chip)
@@ -2277,38 +2381,25 @@ static bool rt9471_check_devinfo(struct rt9471_chip *chip)
 	return true;
 }
 
+static int rt9471_enable_charging(struct charger_device *chg_dev, bool en);
 static int rt9471_plug_in(struct charger_device *chg_dev)
 {
-	int ret = 0;
 	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
 
 	dev_info(chip->dev, "%s\n", __func__);
 
-	ret = __rt9471_set_wdt(chip, chip->desc->wdt);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s set wdt fail(%d)\n", __func__, ret);
-
-	return ret;
+	/* Enable charging */
+	return rt9471_enable_charging(chg_dev, true);
 }
 
 static int rt9471_plug_out(struct charger_device *chg_dev)
 {
-	int ret = 0;
 	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
 
 	dev_info(chip->dev, "%s\n", __func__);
 
-	ret = __rt9471_enable_chg(chip, true);
-	if (ret < 0) {
-		dev_notice(chip->dev, "%s en chg fail(%d)\n", __func__, ret);
-		return ret;
-	}
-
-	ret = __rt9471_set_wdt(chip, 0);
-	if (ret < 0)
-		dev_notice(chip->dev, "%s set wdt fail(%d)\n", __func__, ret);
-
-	return ret;
+	/* Disable charging */
+	return rt9471_enable_charging(chg_dev, false);
 }
 
 static int rt9471_enable_charging(struct charger_device *chg_dev, bool en)
@@ -2318,9 +2409,27 @@ static int rt9471_enable_charging(struct charger_device *chg_dev, bool en)
 
 	dev_info(chip->dev, "%s en = %d\n", __func__, en);
 
+	if (en) {
+		ret = __rt9471_set_wdt(chip, chip->desc->wdt);
+		if (ret < 0) {
+			dev_notice(chip->dev, "%s set wdt fail(%d)\n",
+					      __func__, ret);
+			return ret;
+		}
+	}
+
 	ret = __rt9471_enable_chg(chip, en);
-	if (ret < 0)
+	if (ret < 0) {
 		dev_notice(chip->dev, "%s en chg fail(%d)\n", __func__, ret);
+		return ret;
+	}
+
+	if (!en) {
+		ret = __rt9471_set_wdt(chip, 0);
+		if (ret < 0)
+			dev_notice(chip->dev, "%s set wdt fail(%d)\n",
+					      __func__, ret);
+	}
 
 	return ret;
 }
@@ -2442,7 +2551,7 @@ static int rt9471_reset_eoc_state(struct charger_device *chg_dev)
 {
 	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
 
-	return __rt9471_reset_eoc_state(chip);
+	return rt9471_set_bit(chip, RT9471_REG_EOC, RT9471_EOC_RST_MASK);
 }
 
 static int rt9471_enable_te(struct charger_device *chg_dev, bool en)
@@ -2485,7 +2594,7 @@ static int rt9471_enable_powerpath(struct charger_device *chg_dev, bool en)
 
 	dev_info(chip->dev, "%s en = %d\n", __func__, en);
 
-	return rt9471_enable_hz(chip, !en, RT9471_HZU_PP);
+	return __rt9471_enable_hz(chip, !en);
 }
 
 static int rt9471_is_powerpath_enabled(struct charger_device *chg_dev, bool *en)
@@ -2520,8 +2629,6 @@ static int rt9471_enable_otg(struct charger_device *chg_dev, bool en)
 	int ret = 0;
 	struct rt9471_chip *chip = dev_get_drvdata(&chg_dev->dev);
 
-	dev_info(chip->dev, "%s en = %d\n", __func__, en);
-
 	if (en) {
 		ret = __rt9471_set_wdt(chip, chip->desc->wdt);
 		if (ret < 0) {
@@ -2529,6 +2636,13 @@ static int rt9471_enable_otg(struct charger_device *chg_dev, bool en)
 					      __func__, ret);
 			return ret;
 		}
+
+#ifdef CONFIG_TCPC_CLASS
+		ret = __rt9471_enable_hz(chip, false);
+		if (ret < 0)
+			dev_notice(chip->dev, "%s dis hz fail(%d)\n",
+					      __func__, ret);
+#endif /* CONFIG_TCPC_CLASS */
 	}
 
 	ret = __rt9471_enable_otg(chip, en);
@@ -2538,6 +2652,13 @@ static int rt9471_enable_otg(struct charger_device *chg_dev, bool en)
 	}
 
 	if (!en) {
+#ifdef CONFIG_TCPC_CLASS
+		ret = __rt9471_enable_hz(chip, true);
+		if (ret < 0)
+			dev_notice(chip->dev, "%s en hz fail(%d)\n",
+					      __func__, ret);
+#endif /* CONFIG_TCPC_CLASS */
+
 		ret = __rt9471_set_wdt(chip, 0);
 		if (ret < 0)
 			dev_notice(chip->dev, "%s set wdt fail(%d)\n",
@@ -2586,17 +2707,12 @@ static int rt9471_enable_chg_type_det(struct charger_device *chg_dev, bool en)
 
 	dev_info(chip->dev, "%s en = %d\n", __func__, en);
 
-	if (chip->dev_id != RT9470D_DEVID && chip->dev_id != RT9471D_DEVID) {
-		dev_notice(chip->dev, "%s bc12 not supported\n", __func__);
-		goto out;
-	}
 	mutex_lock(&chip->bc12_lock);
 	atomic_set(&chip->vbus_gd, en);
 	ret = (en ? rt9471_bc12_preprocess : rt9471_bc12_postprocess)(chip);
 	mutex_unlock(&chip->bc12_lock);
 	if (ret < 0)
 		dev_notice(chip->dev, "%s en bc12 fail(%d)\n", __func__, ret);
-out:
 #endif /* CONFIG_TCPC_CLASS */
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	return ret;
@@ -2634,33 +2750,18 @@ static int rt9471_run_aicc(struct charger_device *chg_dev, u32 *uA)
 	if (ret < 0)
 		return ret;
 
-	disable_irq(chip->irq);
-
 	/* Start aicc */
 	ret = rt9471_set_bit(chip, RT9471_REG_IBUS, RT9471_AICC_EN_MASK);
 	if (ret < 0) {
-		enable_irq(chip->irq);
 		dev_notice(chip->dev, "%s aicc en fail(%d)\n", __func__, ret);
 		goto out;
 	}
-	if (!rt9471_is_vbus_gd(chip)) {
-		enable_irq(chip->irq);
-		ret = -EPERM;
-		goto out;
-	}
 	reinit_completion(&chip->aicc_done);
-
-	enable_irq(chip->irq);
-
 	ret = wait_for_completion_timeout(&chip->aicc_done,
 					  msecs_to_jiffies(1000));
 	if (ret == 0) {
 		dev_notice(chip->dev, "%s wait aicc timeout\n", __func__);
 		ret = -ETIMEDOUT;
-		goto out;
-	}
-	if (!rt9471_is_vbus_gd(chip)) {
-		ret = -EPERM;
 		goto out;
 	}
 
@@ -2685,10 +2786,6 @@ static int rt9471_enable_pump_express(struct rt9471_chip *chip, bool pe20)
 
 	dev_info(chip->dev, "%s pe20 = %d\n", __func__, pe20);
 
-	ret = (pe20 ? rt9471_set_bit : rt9471_clr_bit)
-		(chip, RT9471_REG_PUMPEXP, RT9471_PE_SEL_MASK);
-	if (ret < 0)
-		return ret;
 	/* Set MIVR/AICR/ICHG/CHG_EN */
 	ret = __rt9471_set_mivr(chip, desc->mivr);
 	if (ret < 0)
@@ -2703,32 +2800,17 @@ static int rt9471_enable_pump_express(struct rt9471_chip *chip, bool pe20)
 	if (ret < 0)
 		return ret;
 
-	disable_irq(chip->irq);
-
 	/* Start pump express */
 	ret = rt9471_set_bit(chip, RT9471_REG_PUMPEXP, RT9471_PE_EN_MASK);
 	if (ret < 0) {
-		enable_irq(chip->irq);
 		dev_notice(chip->dev, "%s pe en fail(%d)\n", __func__, ret);
 		goto out;
 	}
-	if (!rt9471_is_vbus_gd(chip)) {
-		enable_irq(chip->irq);
-		ret = -EPERM;
-		goto out;
-	}
 	reinit_completion(&chip->pe_done);
-
-	enable_irq(chip->irq);
-
 	ret = wait_for_completion_timeout(&chip->pe_done, msecs_to_jiffies(ms));
 	if (ret == 0) {
 		dev_notice(chip->dev, "%s wait pe timeout\n", __func__);
 		ret = -ETIMEDOUT;
-		goto out;
-	}
-	if (!rt9471_is_vbus_gd(chip)) {
-		ret = -EPERM;
 		goto out;
 	}
 	ret = 0;
@@ -2748,6 +2830,10 @@ static int rt9471_send_ta_current_pattern(struct charger_device *chg_dev,
 	if (chip->chip_rev < 4)
 		return -ENOTSUPP;
 
+	/* Select PE 1.0 */
+	ret = rt9471_clr_bit(chip, RT9471_REG_PUMPEXP, RT9471_PE_SEL_MASK);
+	if (ret < 0)
+		return ret;
 	ret = (is_inc ? rt9471_set_bit : rt9471_clr_bit)
 		(chip, RT9471_REG_PUMPEXP, RT9471_PE10_INC_MASK);
 	if (ret < 0)
@@ -2768,6 +2854,10 @@ static int rt9471_send_ta20_current_pattern(struct charger_device *chg_dev,
 	if (chip->chip_rev < 4)
 		return -ENOTSUPP;
 
+	/* Select PE 2.0 */
+	ret = rt9471_set_bit(chip, RT9471_REG_PUMPEXP, RT9471_PE_SEL_MASK);
+	if (ret < 0)
+		return ret;
 	regval = rt9471_closest_reg(RT9471_PE20_CODE_MIN, RT9471_PE20_CODE_MAX,
 				    RT9471_PE20_CODE_STEP, uV);
 	ret = rt9471_i2c_update_bits(chip, RT9471_REG_PUMPEXP,
@@ -2776,7 +2866,7 @@ static int rt9471_send_ta20_current_pattern(struct charger_device *chg_dev,
 	if (ret < 0)
 		return ret;
 
-	return rt9471_enable_pump_express(chip, true);
+	return rt9471_enable_pump_express(chip, false);
 }
 
 static int rt9471_reset_ta(struct charger_device *chg_dev)
@@ -2837,13 +2927,17 @@ static int rt9471_enable_cable_drop_comp(struct charger_device *chg_dev,
 	if (en)
 		return ret;
 
+	/* Select PE 2.0 */
+	ret = rt9471_set_bit(chip, RT9471_REG_PUMPEXP, RT9471_PE_SEL_MASK);
+	if (ret < 0)
+		return ret;
 	ret = rt9471_i2c_update_bits(chip, RT9471_REG_PUMPEXP,
 				     0x1F << RT9471_PE20_CODE_SHIFT,
 				     RT9471_PE20_CODE_MASK);
 	if (ret < 0)
 		return ret;
 
-	return rt9471_enable_pump_express(chip, true);
+	return rt9471_enable_pump_express(chip, false);
 }
 
 static struct charger_ops rt9471_chg_ops = {
@@ -2918,6 +3012,20 @@ static struct charger_ops rt9471_chg_ops = {
 	.reset_ta = rt9471_reset_ta,
 	.set_pe20_efficiency_table = rt9471_set_pe20_efficiency_table,
 	.enable_cable_drop_comp = rt9471_enable_cable_drop_comp,
+	.set_stat_pin_val = rt9471_set_stat_pin_val,
+	.get_pwr_rdy_status = rt9471_get_pwr_rdy_status,
+	.get_boost_status = rt9471_get_boost_status,
+	.enable_hz = rt9471_enable_hz,
+	.get_ext_chgtyp = mtk_ext_chgdet,
+#ifdef CONFIG_MTK_HVDCP20_SUPPORT
+	.set_dp_0_6_v = rt9471_hvdcp20_set_dp_0_6_v,
+	.set_dp_3_0_v = rt9471_hvdcp20_set_dp_3_0_v,
+	.set_dm_0_6_v = rt9471_hvdcp20_set_dm_0_6_v,
+	.set_dp_dm_recover = rt9471_hvdcp20_set_dp_dm_recover,
+#endif
+#ifdef CONFIG_MTK_TC30_SUPPORT
+	.set_tc30_gpio_enable = rt9471_tc30_gpio_enable,
+#endif
 };
 
 static ssize_t shipping_mode_store(struct device *dev,
@@ -2938,6 +3046,7 @@ static ssize_t shipping_mode_store(struct device *dev,
 	/*
 	 * Use kernel_halt() instead of kernel_power_off() to prevent
 	 * the system from booting again while cable still plugged-in.
+	 * But plug-out cable before AP WDT timeout, please.
 	 */
 	kernel_halt();
 
@@ -2962,21 +3071,26 @@ static int rt9471_probe(struct i2c_client *client,
 	mutex_init(&chip->io_lock);
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
 	mutex_init(&chip->bc12_lock);
+	mutex_init(&chip->bc12_en_lock);
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	mutex_init(&chip->hidden_mode_lock);
-	mutex_init(&chip->hz_lock);
 	chip->hidden_mode_cnt = 0;
+#ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
+	INIT_DELAYED_WORK(&chip->psy_dwork, rt9471_inform_psy_dwork_handler);
+	atomic_set(&chip->vbus_gd, 0);
+	chip->attach = false;
+	chip->port = RT9471_PORTSTAT_NOINFO;
+	chip->chg_type = CHARGER_UNKNOWN;
+#endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	chip->chg_done_once = false;
-	chip->buck_dwork_ws =
-		wakeup_source_register(chip->dev,
-				       devm_kasprintf(chip->dev, GFP_KERNEL,
-				       "rt9471_buck_dwork_ws.%s",
-				       dev_name(chip->dev)));
+	chip->buck_dwork_ws = wakeup_source_register(chip->dev,
+			   devm_kasprintf(chip->dev, GFP_KERNEL,
+			   "rt9471_buck_dwork_ws.%s", dev_name(chip->dev)));
 	INIT_DELAYED_WORK(&chip->buck_dwork, rt9471_buck_dwork_handler);
 	chip->enter_shipping_mode = false;
 	init_completion(&chip->aicc_done);
 	init_completion(&chip->pe_done);
-	chip->is_primary = false;
+	i2c_set_clientdata(client, chip);
 
 	if (!rt9471_check_devinfo(chip)) {
 		ret = -ENODEV;
@@ -2984,8 +3098,10 @@ static int rt9471_probe(struct i2c_client *client,
 	}
 
 	ret = rt9471_parse_dt(chip);
-	if (ret < 0)
+	if (ret < 0) {
 		dev_notice(chip->dev, "%s parse dt fail(%d)\n", __func__, ret);
+		goto err_parse_dt;
+	}
 
 #ifdef CONFIG_RT_REGMAP
 	ret = rt9471_register_rt_regmap(chip);
@@ -3009,27 +3125,19 @@ static int rt9471_probe(struct i2c_client *client,
 
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
 	if (chip->dev_id == RT9470D_DEVID || chip->dev_id == RT9471D_DEVID) {
-		atomic_set(&chip->vbus_gd, false);
-		chip->attach = false;
-		chip->port = RT9471_PORTSTAT_NOINFO;
-		chip->chg_type = CHARGER_UNKNOWN;
-		chip->psy = NULL;
-		INIT_DELAYED_WORK(&chip->psy_dwork,
-				  rt9471_inform_psy_dwork_handler);
-		atomic_set(&chip->bc12_en, -1);
+		chip->bc12_en_ws = wakeup_source_register(chip->dev, devm_kasprintf(chip->dev,
+				   GFP_KERNEL, "rt9471_bc12_en_ws.%s",
+				   dev_name(chip->dev)));
+		chip->bc12_en_buf[0] = chip->bc12_en_buf[1] = -1;
+		chip->bc12_en_buf_idx = 0;
+		atomic_set(&chip->bc12_en_req_cnt, 0);
 		init_waitqueue_head(&chip->bc12_en_req);
-		chip->bc12_en_ws =
-			wakeup_source_register(chip->dev,
-					       devm_kasprintf(chip->dev,
-					       GFP_KERNEL,
-					       "rt9471_bc12_en_ws.%s",
-					       dev_name(chip->dev)));
 		chip->bc12_en_kthread =
-			kthread_run(rt9471_bc12_en_kthread, chip, "%s",
+			kthread_run(rt9471_bc12_en_kthread, chip,
 				    devm_kasprintf(chip->dev, GFP_KERNEL,
 				    "rt9471_bc12_en_kthread.%s",
 				    dev_name(chip->dev)));
-		if (IS_ERR(chip->bc12_en_kthread)) {
+		if (IS_ERR_OR_NULL(chip->bc12_en_kthread)) {
 			ret = PTR_ERR(chip->bc12_en_kthread);
 			dev_notice(chip->dev, "%s kthread run fail(%d)\n",
 					      __func__, ret);
@@ -3038,8 +3146,7 @@ static int rt9471_probe(struct i2c_client *client,
 	}
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 
-	i2c_set_clientdata(client, chip);
-
+	/* Register charger device */
 	chip->chg_dev = charger_device_register(chip->desc->chg_name,
 			chip->dev, chip, &rt9471_chg_ops, &chip->chg_props);
 	if (IS_ERR_OR_NULL(chip->chg_dev)) {
@@ -3049,17 +3156,17 @@ static int rt9471_probe(struct i2c_client *client,
 		goto err_register_chg_dev;
 	}
 
+	ret = rt9471_check_chg(chip);
+	if (ret < 0) {
+		dev_notice(chip->dev, "%s check chg(%d)\n", __func__, ret);
+		goto err_check_chg;
+	}
+
 	ret = rt9471_register_irq(chip);
 	if (ret < 0) {
 		dev_notice(chip->dev, "%s register irq fail(%d)\n",
 				      __func__, ret);
 		goto err_register_irq;
-	}
-
-	ret = rt9471_check_chg(chip);
-	if (ret < 0) {
-		dev_notice(chip->dev, "%s check chg(%d)\n", __func__, ret);
-		goto err_check_chg;
 	}
 
 	ret = rt9471_init_irq(chip);
@@ -3080,38 +3187,34 @@ static int rt9471_probe(struct i2c_client *client,
 	return 0;
 
 err_create_file:
-	disable_irq(chip->irq);
-err_init_irq:
-err_check_chg:
-err_register_irq:
-	charger_device_unregister(chip->chg_dev);
 err_register_chg_dev:
+err_init_irq:
+err_register_irq:
+err_check_chg:
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
-	if (chip->dev_id == RT9470D_DEVID || chip->dev_id == RT9471D_DEVID) {
+	if (chip->bc12_en_kthread) {
 		kthread_stop(chip->bc12_en_kthread);
 		wakeup_source_unregister(chip->bc12_en_ws);
-		cancel_delayed_work_sync(&chip->psy_dwork);
-		if (chip->psy)
-			power_supply_put(chip->psy);
 	}
 err_kthread_run:
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
-	cancel_delayed_work_sync(&chip->buck_dwork);
 err_init:
-	rt9471_reset_register(chip);
+	if (!IS_ERR_OR_NULL(chip->chg_dev))
+		charger_device_unregister(chip->chg_dev);
 #ifdef CONFIG_RT_REGMAP
 	rt_regmap_device_unregister(chip->rm_dev);
 err_register_rm:
 #endif /* CONFIG_RT_REGMAP */
+err_parse_dt:
 err_nodev:
 	mutex_destroy(&chip->io_lock);
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
 	mutex_destroy(&chip->bc12_lock);
+	mutex_destroy(&chip->bc12_en_lock);
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	mutex_destroy(&chip->hidden_mode_lock);
-	mutex_destroy(&chip->hz_lock);
 	wakeup_source_unregister(chip->buck_dwork_ws);
-
+	devm_kfree(chip->dev, chip);
 	return ret;
 }
 
@@ -3122,49 +3225,55 @@ static int rt9471_remove(struct i2c_client *client)
 	dev_info(chip->dev, "%s\n", __func__);
 
 	device_remove_file(chip->dev, &dev_attr_shipping_mode);
-	disable_irq(chip->irq);
 	charger_device_unregister(chip->chg_dev);
+	disable_irq(chip->irq);
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
-	if (chip->dev_id == RT9470D_DEVID || chip->dev_id == RT9471D_DEVID) {
+	cancel_delayed_work_sync(&chip->psy_dwork);
+	if (chip->psy)
+		power_supply_put(chip->psy);
+	if (chip->bc12_en_kthread) {
 		kthread_stop(chip->bc12_en_kthread);
 		wakeup_source_unregister(chip->bc12_en_ws);
-		cancel_delayed_work_sync(&chip->psy_dwork);
-		if (chip->psy)
-			power_supply_put(chip->psy);
 	}
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	cancel_delayed_work_sync(&chip->buck_dwork);
-	rt9471_reset_register(chip);
 #ifdef CONFIG_RT_REGMAP
 	rt_regmap_device_unregister(chip->rm_dev);
 #endif /* CONFIG_RT_REGMAP */
+	wakeup_source_unregister(chip->buck_dwork_ws);
 	mutex_destroy(&chip->io_lock);
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
 	mutex_destroy(&chip->bc12_lock);
+	mutex_destroy(&chip->bc12_en_lock);
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	mutex_destroy(&chip->hidden_mode_lock);
-	mutex_destroy(&chip->hz_lock);
-	wakeup_source_unregister(chip->buck_dwork_ws);
 
 	return 0;
 }
 
 static void rt9471_shutdown(struct i2c_client *client)
 {
+	int ret = 0;
 	struct rt9471_chip *chip = i2c_get_clientdata(client);
 
 	dev_info(chip->dev, "%s\n", __func__);
 
-	disable_irq(chip->irq);
 	charger_device_unregister(chip->chg_dev);
+	disable_irq(chip->irq);
 #ifdef CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT
-	if (chip->dev_id == RT9470D_DEVID || chip->dev_id == RT9471D_DEVID)
+	if (chip->bc12_en_kthread)
 		kthread_stop(chip->bc12_en_kthread);
 #endif /* CONFIG_MTK_EXTERNAL_CHARGER_TYPE_DETECT */
 	cancel_delayed_work_sync(&chip->buck_dwork);
 	rt9471_reset_register(chip);
-	if (chip->enter_shipping_mode)
-		__rt9471_enable_shipmode(chip);
+
+	if (!chip->enter_shipping_mode)
+		return;
+
+	ret = __rt9471_enable_shipmode(chip, true);
+	if (ret < 0)
+		dev_notice(chip->dev, "%s enter shipping mode fail(%d)\n",
+				      __func__, ret);
 }
 
 static int rt9471_suspend(struct device *dev)
@@ -3230,27 +3339,6 @@ MODULE_VERSION(RT9471_DRV_VERSION);
 
 /*
  * Release Note
- * 1.0.16
- * (1) Rearrange the resources alloc and free in driver probing/removing
- *
- * 1.0.15
- * (1) Reset EOC state at initial setting
- * (2) Revise HZ usage
- * (3) Simplify BC12 flow
- * (4) CHG_EN=1 at plug_out
- *
- * 1.0.14
- * (1) Enable HZ before entering shipping mode
- * (2) Rearrange the resources alloc and free in driver probing/removing
- *
- * 1.0.13
- * (1) Do not wait for irqs of aicc_done and pe_done when detach
- *
- * 1.0.12
- * (1) Disable Auto AICR and WDT after register reset
- * (2) Fix PE20 chg_ops
- * (3) Do not HZ=1 and CHG_EN=0 for primary_chg when KPOC
- *
  * 1.0.11
  * (1) Add RT9471_REG_PUMPEXP to the reg lists
  * (2) Notify CHARGER_DEV_NOTIFY_EOC in rt9471_ieoc_irq_handler()

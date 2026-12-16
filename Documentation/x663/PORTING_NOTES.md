@@ -325,3 +325,21 @@ modified. No hardware values or drivers have been declared verified.
   target builds and all 16 new exports occur in `Module.symvers`. This supplies
   charger-driver prerequisites only: RT9470D, HL7138 and the HVDCP20/TC30
   algorithms are still not ported or hardware-tested.
+
+## RT9470D primary-charger milestone
+
+- Based the driver on the closer RT9471 1.0.11 implementation and recovered the
+  stock 1.0.12 behavior: reset auto-AICR/WDT order, primary DP/DM/LED GPIOs,
+  registration/error cleanup, direct-I2C DP/DM sequencing, MT6358 recovery,
+  STAT inversion, OTG status and D-variant external charger detection.
+- Added `CHARGER_RT9470D`, `MTK_HVDCP20_SUPPORT` and `MTK_TC30_SUPPORT`, plus
+  the DM/manual-mode registers. Updated the older file to stock pointer-based
+  wakeup sources and the candidate PMIC/charger APIs. The full stock-configured
+  target builds and the linked driver reports `1.0.12_MTK`.
+- Compared the linked `rt9471_chg_ops` table against stock: all 49 non-null
+  operation slots resolve to the same functions, including HZ and
+  `mtk_ext_chgdet`. This is structural verification, not physical charger or
+  algorithm validation. The HVDCP20/TC30 algorithm implementations remain
+  separate pending work; no charging test has been performed.
+- Current `Image.gz` SHA-256:
+  `cff4e140e41ded12c17c740728e833d36df7010417fa4fd4e93b69c9a47cc54f`.

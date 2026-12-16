@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
- * Copyright (c) 2021 MediaTek Inc.
-*/
+ * Copyright (c) 2019 MediaTek Inc.
+ */
 
 #ifndef __RT9471_CHARGER_H
 #define __RT9471_CHARGER_H
 
-#define RT9471_DEVICE_ADDR	0x53
+#define RT9471_SLAVE_ADDR	0x53
 #define RT9470_DEVID		0x09
 #define RT9470D_DEVID		0x0A
 #define RT9471_DEVID		0x0D
@@ -46,6 +46,8 @@ enum rt9471_reg_addr {
 	RT9471_REG_TOP_HDEN,
 	RT9471_REG_BUCK_HDEN1 = 0x45,
 	RT9471_REG_BUCK_HDEN2 = 0x46,
+	RT9471_REG_DM_0_6_V = 0x4e,
+	RT9471_REG_MANUAL_MODE = 0x4f,
 	RT9471_REG_BUCK_HDEN3 = 0x54,
 	RT9471_REG_BUCK_HDEN4,
 	RT9471_REG_OTG_HDEN2 = 0x58,
@@ -66,8 +68,6 @@ enum rt9471_reg_addr {
 /* ========== FUNCTION 0x02 ============ */
 #define RT9471_BATFETDIS_SHIFT	7
 #define RT9471_BATFETDIS_MASK	BIT(7)
-#define RT9471_HZ_SHIFT		5
-#define RT9471_HZ_MASK		BIT(5)
 #define RT9471_OTG_EN_SHIFT	1
 #define RT9471_OTG_EN_MASK	BIT(1)
 #define RT9471_CHG_EN_SHIFT	0
@@ -152,20 +152,16 @@ enum rt9471_reg_addr {
 #define RT9471_BC12_EN_MASK	BIT(7)
 
 /* ========== STATUS 0x0F ============ */
-#define RT9471_PORTSTAT_SHIFT	4
-#define RT9471_PORTSTAT_MASK	0xF0
 #define RT9471_ICSTAT_SHIFT	0
 #define RT9471_ICSTAT_MASK	0x0F
+#define RT9471_PORTSTAT_SHIFT	4
+#define RT9471_PORTSTAT_MASK	0xF0
 
 /* ========== STAT0 0x10 ============ */
 #define RT9471_ST_VBUSGD_SHIFT		7
 #define RT9471_ST_VBUSGD_MASK		BIT(7)
 #define RT9471_ST_CHGRDY_SHIFT		6
 #define RT9471_ST_CHGRDY_MASK		BIT(6)
-#define RT9471_ST_IEOC_SHIFT		5
-#define RT9471_ST_IEOC_MASK		BIT(5)
-#define RT9471_ST_BGCHG_SHIFT		4
-#define RT9471_ST_BGCHG_MASK		BIT(4)
 #define RT9471_ST_CHGDONE_SHIFT		3
 #define RT9471_ST_CHGDONE_MASK		BIT(3)
 #define RT9471_ST_BC12_DONE_SHIFT	0
@@ -201,3 +197,5 @@ enum rt9471_reg_addr {
 #define RT9471_REG_OTG_RES_COMP_MASK	0x30
 
 #endif /* __RT9471_CHARGER_H */
+
+#define RT9471_DP_0_6V_MASK BIT(0)
