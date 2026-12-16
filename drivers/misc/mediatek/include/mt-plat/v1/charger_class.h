@@ -24,6 +24,16 @@ enum adc_channel {
 	ADC_CHANNEL_MAX,
 };
 
+enum dpdm_ctrl_status {
+	DPDM_CTRL_HZ,
+	DPDM_CTRL_0V,
+	DPDM_CTRL_0_6V,
+	DPDM_CTRL_3_3V,
+	DPDM_CTRL_DP_HZ_DM_HZ,
+	DPDM_CTRL_DP_0_6_DM_HZ,
+	DPDM_CTRL_DP_3_3_DM_0_6,
+};
+
 struct charger_properties {
 	const char *alias_name;
 };
@@ -47,44 +57,26 @@ struct charger_device {
 struct charger_ops {
 	int (*suspend)(struct charger_device *dev, pm_message_t state);
 	int (*resume)(struct charger_device *dev);
-
-	/* cable plug in/out */
 	int (*plug_in)(struct charger_device *dev);
 	int (*plug_out)(struct charger_device *dev);
-
-	/* enable/disable charger */
 	int (*enable)(struct charger_device *dev, bool en);
 
 	int (*is_enabled)(struct charger_device *dev, bool *en);
-
-	/* enable/disable chip */
 	int (*enable_chip)(struct charger_device *dev, bool en);
 	int (*is_chip_enabled)(struct charger_device *dev, bool *en);
-
-	/* get/set charging current*/
 	int (*get_charging_current)(struct charger_device *dev, u32 *uA);
 	int (*set_charging_current)(struct charger_device *dev, u32 uA);
 	int (*get_min_charging_current)(struct charger_device *dev, u32 *uA);
-
-	/* set cv */
 	int (*set_constant_voltage)(struct charger_device *dev, u32 uV);
 	int (*get_constant_voltage)(struct charger_device *dev, u32 *uV);
-
-	/* set input_current */
 	int (*get_input_current)(struct charger_device *dev, u32 *uA);
 	int (*set_input_current)(struct charger_device *dev, u32 uA);
 	int (*get_min_input_current)(struct charger_device *dev, u32 *uA);
-
-	/* set termination current */
 	int (*get_eoc_current)(struct charger_device *dev, u32 *uA);
 	int (*set_eoc_current)(struct charger_device *dev, u32 uA);
-
-	/* kick wdt */
 	int (*kick_wdt)(struct charger_device *dev);
 
 	int (*event)(struct charger_device *dev, u32 event, u32 args);
-
-	/* PE+/PE+2.0 */
 	int (*send_ta_current_pattern)(struct charger_device *dev, bool is_inc);
 	int (*send_ta20_current_pattern)(struct charger_device *dev, u32 uV);
 	int (*reset_ta)(struct charger_device *dev);
@@ -93,26 +85,30 @@ struct charger_ops {
 	int (*set_mivr)(struct charger_device *dev, u32 uV);
 	int (*get_mivr)(struct charger_device *dev, u32 *uV);
 	int (*get_mivr_state)(struct charger_device *dev, bool *in_loop);
-
-	/* enable/disable powerpath */
 	int (*is_powerpath_enabled)(struct charger_device *dev, bool *en);
 	int (*enable_powerpath)(struct charger_device *dev, bool en);
-
-	/* enable/disable vbus ovp */
 	int (*enable_vbus_ovp)(struct charger_device *dev, bool en);
-
-	/* enable/disable charging safety timer */
 	int (*is_safety_timer_enabled)(struct charger_device *dev, bool *en);
 	int (*enable_safety_timer)(struct charger_device *dev, bool en);
-
-	/* enable term */
 	int (*enable_termination)(struct charger_device *dev, bool en);
-
-	/* direct charging */
 	int (*enable_direct_charging)(struct charger_device *dev, bool en);
 	int (*kick_direct_charging_wdt)(struct charger_device *dev);
 	int (*set_direct_charging_ibusoc)(struct charger_device *dev, u32 uA);
 	int (*set_direct_charging_vbusov)(struct charger_device *dev, u32 uV);
+	int (*set_direct_charging_ibatoc)(struct charger_device *dev, u32 uA);
+	int (*set_direct_charging_vbatov)(struct charger_device *dev, u32 uV);
+	int (*set_direct_charging_vbatov_alarm)(struct charger_device *dev, u32 uV);
+	int (*reset_direct_charging_vbatov_alarm)(struct charger_device *dev);
+	int (*set_direct_charging_vbusov_alarm)(struct charger_device *dev, u32 uV);
+	int (*reset_direct_charging_vbusov_alarm)(struct charger_device *dev);
+	int (*is_direct_charging_vbuslowerr)(struct charger_device *dev, bool *err);
+	int (*init_direct_charging_chip)(struct charger_device *dev);
+	int (*is_direct_charging_vbushigerr)(struct charger_device *dev, bool *err);
+	int (*set_dp_dm)(struct charger_device *dev, enum dpdm_ctrl_status dp_status, enum dpdm_ctrl_status dm_status, bool en_rfc_detect);
+	int (*get_dp_dm)(struct charger_device *dev, bool dp);
+	int (*i2c_trans)(struct charger_device *dev, bool high);
+	int (*is_vbushigerr)(struct charger_device *dev, bool *err);
+	int (*cp_rfc_detect)(struct charger_device *dev, bool *is_rfc_ta);
 
 	int (*set_ibusocp)(struct charger_device *dev, u32 uA);
 	int (*set_vbusovp)(struct charger_device *dev, u32 uV);
@@ -126,27 +122,11 @@ struct charger_ops {
 	int (*init_chip)(struct charger_device *dev);
 	int (*enable_auto_trans)(struct charger_device *dev, bool en);
 	int (*set_auto_trans)(struct charger_device *dev, u32 uV, bool en);
-
-	/* OTG */
 	int (*enable_otg)(struct charger_device *dev, bool en);
 	int (*enable_discharge)(struct charger_device *dev, bool en);
 	int (*set_boost_current_limit)(struct charger_device *dev, u32 uA);
-	int (*set_otg_current)(struct charger_device *chg_dev, u32 uA);
-	/* charger type detection */
 	int (*enable_chg_type_det)(struct charger_device *dev, bool en);
-
-	/* HVDCP type detection */
-	int (*get_hvdcp_type)(struct charger_device *dev, u32 *type);
-	int (*get_hvdcp_dpdm_status)(struct charger_device *dev, bool *status);
-	int (*set_hvdcp_dpdm)(struct charger_device *dev);
-	int (*enable_hvdcp_det)(struct charger_device *dev, bool enable);
-	int (*set_suspend)(struct charger_device *dev, bool enable);
-	int (*check_hv_charging)(struct charger_device *dev);
-	int (*get_charger_type)(struct charger_device *dev, u32 *type);
-	/* run AICL */
 	int (*run_aicl)(struct charger_device *dev, u32 *uA);
-
-	/* reset EOC state */
 	int (*reset_eoc_state)(struct charger_device *dev);
 
 	int (*safety_check)(struct charger_device *dev, u32 polling_ieoc);
@@ -157,6 +137,7 @@ struct charger_ops {
 
 	int (*get_adc)(struct charger_device *dev, enum adc_channel chan,
 		       int *min, int *max);
+	int (*init_adc)(struct charger_device *dev, bool en);
 	int (*get_adc_accuracy)(struct charger_device *dev,
 				enum adc_channel chan, int *min, int *max);
 	int (*get_vbus_adc)(struct charger_device *dev, u32 *vbus);
@@ -165,8 +146,6 @@ struct charger_ops {
 	int (*get_tchg_adc)(struct charger_device *dev, int *tchg_min,
 		int *tchg_max);
 	int (*get_zcv)(struct charger_device *dev, u32 *uV);
-
-	/* TypeC */
 	int (*enable_usbid)(struct charger_device *dev, bool en);
 	int (*set_usbid_rup)(struct charger_device *dev, u32 rup);
 	int (*set_usbid_src_ton)(struct charger_device *dev, u32 src_ton);
@@ -174,12 +153,43 @@ struct charger_ops {
 	int (*enable_force_typec_otp)(struct charger_device *dev, bool en);
 	int (*enable_hidden_mode)(struct charger_device *dev, bool en);
 	int (*get_ctd_dischg_status)(struct charger_device *dev, u8 *status);
+	int (*get_fod_status)(struct charger_device *dev, bool *status);
+	int (*enable_fod_oneshot)(struct charger_device *dev, int val);
+	int (*is_typec_ot)(struct charger_device *dev, bool *is_typec);
 	int (*enable_hz)(struct charger_device *dev, bool en);
+	int (*set_boost_voltage)(struct charger_device *dev, u32 uV);
+	int (*get_boost_status)(struct charger_device *dev);
+	int (*set_stat_pin_val)(struct charger_device *dev, bool val);
+	int (*set_comp_ir)(struct charger_device *dev, u32 ir);
+	int (*set_comp_iv)(struct charger_device *dev, u32 iv);
+	int (*get_pwr_rdy_status)(struct charger_device *dev);
+	int (*set_dp_0_6_v)(struct charger_device *dev);
+	int (*set_dp_3_0_v)(struct charger_device *dev, bool stat);
+	int (*set_dm_0_6_v)(struct charger_device *dev);
+	int (*set_dp_dm_recover)(struct charger_device *dev);
+	int (*set_tc30_gpio_enable)(struct charger_device *dev, bool stat);
+	int (*soft_reset)(struct charger_device *dev);
 
 	int (*enable_bleed_discharge)(struct charger_device *dev, bool en);
-
-	/* misc */
+	int (*get_vdpm_status)(struct charger_device *dev);
+	int (*charging_current_analyze)(struct charger_device *dev);
+	int (*input_current_analyze)(struct charger_device *dev);
 	int (*get_ext_chgtyp)(struct charger_device *);
+	int (*get_vac1)(struct charger_device *dev, bool *online);
+	int (*get_vac2)(struct charger_device *dev, bool *online);
+	int (*set_vac1)(struct charger_device *dev, bool online);
+	int (*set_vac2)(struct charger_device *dev, bool online);
+	int (*enable_wdt)(struct charger_device *dev, bool en);
+
+	/* Candidate-only hooks, kept after the stock-compatible layout. */
+	int (*set_otg_current)(struct charger_device *chg_dev, u32 uA);
+	int (*get_hvdcp_type)(struct charger_device *dev, u32 *type);
+	int (*get_hvdcp_dpdm_status)(struct charger_device *dev, bool *status);
+	int (*set_hvdcp_dpdm)(struct charger_device *dev);
+	int (*enable_hvdcp_det)(struct charger_device *dev, bool enable);
+	int (*set_suspend)(struct charger_device *dev, bool enable);
+	int (*check_hv_charging)(struct charger_device *dev);
+	int (*get_charger_type)(struct charger_device *dev, u32 *type);
 };
 
 static inline void *charger_dev_get_drvdata(
@@ -210,6 +220,26 @@ static inline void *charger_get_data(
 {
 	return dev_get_drvdata(&charger_dev->dev);
 }
+
+extern int charger_dev_set_dp_3_0_v(struct charger_device *dev, bool stat);
+extern int charger_dev_set_dp_0_6_v(struct charger_device *dev);
+extern int charger_dev_set_dm_0_6_v(struct charger_device *dev);
+extern int charger_dev_set_dp_dm_recover(struct charger_device *dev);
+extern int charger_dev_set_dp_dm(struct charger_device *dev,
+	enum dpdm_ctrl_status dp_status, enum dpdm_ctrl_status dm_status,
+	bool en_rfc_detect);
+extern int charger_dev_get_dp_dm(struct charger_device *dev, bool dp);
+extern int charger_dev_i2c_trans(struct charger_device *dev, bool high);
+extern int charger_dev_soft_reset(struct charger_device *dev);
+extern int charger_dev_set_tc30_gpio_enable(struct charger_device *dev,
+	bool stat);
+extern int charger_dev_set_boost_voltage(struct charger_device *dev, u32 uV);
+extern int charger_dev_get_boost_status(struct charger_device *dev);
+extern int charger_dev_set_stat_pin_val(struct charger_device *dev, bool val);
+extern int charger_dev_get_vdpm_status(struct charger_device *dev);
+extern int charger_dev_charging_current_analyze(struct charger_device *dev);
+extern int charger_dev_input_current_analyze(struct charger_device *dev);
+extern int charger_dev_get_pwr_rdy_status(struct charger_device *dev);
 
 extern int charger_dev_enable(struct charger_device *charger_dev, bool en);
 extern int charger_dev_is_enabled(struct charger_device *charger_dev, bool *en);

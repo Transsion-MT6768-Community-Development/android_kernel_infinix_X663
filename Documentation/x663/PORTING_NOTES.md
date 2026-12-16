@@ -309,3 +309,19 @@ modified. No hardware values or drivers have been declared verified.
   `0x09`/`0x0a`, flash enables `0x0d`/`0x0e`, and the keep-state read/modify
   paths. The existing source needs no change; this is structural evidence, not
   a flashlight runtime test.
+
+## Charger-class stock ABI milestone
+
+- Extracted callback offsets directly from 111 stock `charger_dev_*` wrappers
+  and reconstructed the 0x390-byte stock-compatible `charger_ops` region.
+  Candidate-only HVDCP hooks remain after that region rather than changing the
+  shared offsets.
+- Added the direct-charging fields, DP/DM controls, `dpdm_ctrl_status`, ADC/FOD
+  hooks, boost/status controls and VAC/WDT fields in their stock positions.
+  Implemented and exported 16 missing wrappers for DP/DM, I2C switching, TC30,
+  boost, soft reset, STAT, VDPM, current analysis and power-ready status;
+  `set_boost_current_limit` already existed and was not duplicated.
+- All 111 recovered wrapper offsets match the generated structure. The full
+  target builds and all 16 new exports occur in `Module.symvers`. This supplies
+  charger-driver prerequisites only: RT9470D, HL7138 and the HVDCP20/TC30
+  algorithms are still not ported or hardware-tested.
