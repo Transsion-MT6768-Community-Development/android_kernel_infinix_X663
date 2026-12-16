@@ -28,6 +28,8 @@ struct charger_manager;
 struct charger_data;
 #include "mtk_pe_intf.h"
 #include "mtk_pe20_intf.h"
+#include "mtk_hvdcp20_intf.h"
+#include "mtk_tc30_intf.h"
 #include "mtk_pe40_intf.h"
 #include "mtk_pe50_intf.h"
 #include "mtk_pdc_intf.h"
@@ -237,10 +239,12 @@ struct charger_custom_data {
 	bool ta_12v_support;
 	bool ta_9v_support;
 
-	/* pe2.0 */
+	/* pe2.0 and Transsion high-voltage protocols */
 	int pe20_ichg_level_threshold;	/* ma */
 	int ta_start_battery_soc;
 	int ta_stop_battery_soc;
+	int hvdcp20_ichg_level_threshold;	/* ua */
+	int tc30_ichg_level_threshold;	/* ua */
 
 	/* pe4.0 */
 	int pe40_single_charger_input_current;	/* ma */
@@ -400,6 +404,13 @@ struct charger_manager {
 	bool enable_pe_5;
 	struct mtk_pe50 pe5;
 
+	/* Transsion HVDCP 2.0 and TC 3.0 */
+	bool enable_hvdcp20;
+	struct mtk_hvdcp20 hvdcp20;
+	bool enable_tc30;
+	struct mtk_tc30 tc30;
+	bool tran_charger_full;
+
 	/* type-C*/
 	bool enable_type_c;
 
@@ -527,7 +538,10 @@ extern int mtk_linear_charging_init(struct charger_manager *info);
 extern void _wake_up_charger(struct charger_manager *info);
 extern int mtk_get_dynamic_cv(struct charger_manager *info, unsigned int *cv);
 extern bool is_dual_charger_supported(struct charger_manager *info);
-extern int charger_enable_vbus_ovp(struct charger_manager *pinfo, bool enable);
+extern int charger_enable_vbus_ovp(struct charger_manager *pinfo, bool enable,
+	bool is_tc30);
+extern int dcp_get_ta_status(void);
+extern int mtk_chgstat_pump(struct charger_manager *info);
 extern bool is_typec_adapter(struct charger_manager *info);
 
 /* pmic API */

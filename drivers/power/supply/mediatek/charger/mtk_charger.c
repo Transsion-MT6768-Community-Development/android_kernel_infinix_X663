@@ -1196,22 +1196,45 @@ bool is_dual_charger_supported(struct charger_manager *info)
 	return true;
 }
 
-int charger_enable_vbus_ovp(struct charger_manager *pinfo, bool enable)
+int dcp_get_ta_status(void)
 {
-	int ret = 0;
-	u32 sw_ovp = 0;
+	struct power_supply *psy;
+	unsigned char *data;
 
-	if (enable)
-		sw_ovp = pinfo->data.max_charger_voltage_setting;
+	psy = power_supply_get_by_name("usb_switch");
+	if (IS_ERR_OR_NULL(psy)) {
+		chr_debug("%s: usb_switch is unavailable\n", __func__);
+		return 0;
+	}
+	data = power_supply_get_drvdata(psy);
+	if (IS_ERR_OR_NULL(data))
+		return 0;
+	chr_debug("%s: TA status = %u\n", __func__, data[0x100]);
+	return data[0x100];
+}
+
+int charger_enable_vbus_ovp(struct charger_manager *pinfo, bool enable,
+	bool is_tc30)
+{
+	u32 sw_ovp;
+
+	if (dcp_get_ta_status()) {
+		sw_ovp = 11000000;
+		pinfo->data.max_charger_voltage = sw_ovp;
+		chr_err("[%s] DCP TA connected, ovp:%d\n", __func__, sw_ovp);
+		return 0;
+	}
+	if (!enable)
+		sw_ovp = 10500000;
+	else if (pinfo->chr_type == WIRELESS_CHARGER)
+		sw_ovp = 20800000;
 	else
-		sw_ovp = 15000000;
+		sw_ovp = pinfo->data.max_charger_voltage_setting;
 
-	/* Enable/Disable SW OVP status */
 	pinfo->data.max_charger_voltage = sw_ovp;
-
-	chr_err("[%s] en:%d ovp:%d\n",
-			    __func__, enable, sw_ovp);
-	return ret;
+	chr_err("[%s] en:%d ovp:%d is_tc30:%d\n",
+		__func__, enable, sw_ovp, is_tc30);
+	return 0;
 }
 
 bool is_typec_adapter(struct charger_manager *info)
@@ -1694,6 +1717,8 @@ static bool mtk_is_charger_on(struct charger_manager *info)
 			info->chr_type = chr_type;
 
 		if (info->cable_out_cnt > 0) {
+			charger_dev_set_tc30_gpio_enable(info->chg1_dev, false);
+			msleep(100);
 			mtk_charger_plug_out(info);
 			mtk_charger_plug_in(info, chr_type);
 			mutex_lock(&info->cable_out_lock);
@@ -1723,6 +1748,22 @@ static int mtk_chgstat_notify(struct charger_manager *info)
 	if (ret)
 		chr_err("%s: kobject_uevent_fail, ret=%d", __func__, ret);
 
+	return ret;
+}
+
+static bool disable_pump_uevent;
+
+int mtk_chgstat_pump(struct charger_manager *info)
+{
+	int ret = 0;
+	char *env[2] = { "PUMPSTAT=1", NULL };
+
+	if (IS_ERR_OR_NULL(info) || disable_pump_uevent)
+		return 0;
+	chr_err("%s: 0x%x\n", __func__, info->notify_code);
+	ret = kobject_uevent_env(&info->pdev->dev.kobj, KOBJ_CHANGE, env);
+	if (ret)
+		chr_err("%s: kobject_uevent_fail, ret=%d", __func__, ret);
 	return ret;
 }
 
@@ -2182,12 +2223,7 @@ static void mtk_charger_init_timer(struct charger_manager *info)
 
 static void hvdcp_vbus_check(struct charger_manager *info)
 {
-	int vbus;
-
-	vbus = battery_get_vbus();
-	// if (vbus > 7400) {
-	// 	charger_dev_set_hvdcp_dpdm(info->chg1_dev);
-	// }
+	charger_dev_kick_wdt(info->chg1_dev);
 }
 
 static int charger_routine_thread(void *arg)
@@ -2261,6 +2297,33 @@ static int charger_routine_thread(void *arg)
 	return 0;
 }
 
+static u32 mtk_tran_jeita_read_u32(struct device_node *np,
+	const char *name, u32 default_value)
+{
+	u32 val;
+
+	if (np && of_property_read_u32(np, name, &val) == 0)
+		return val;
+	return default_value;
+}
+
+static void mtk_tran_jeita_cc_parse_dt(struct charger_manager *info)
+{
+	struct device_node *np;
+
+	np = of_find_compatible_node(NULL, NULL, "tran,chg_fun");
+	info->data.jeita_temp_t3_to_t4_cc = mtk_tran_jeita_read_u32(np,
+		"jeita_t3_to_t4_chg_cur", 2000000);
+	info->data.jeita_temp_t2_to_t3_cc = mtk_tran_jeita_read_u32(np,
+		"jeita_t2_to_t3_chg_cur", 2000000);
+	info->data.jeita_temp_t1_to_t2_cc = mtk_tran_jeita_read_u32(np,
+		"jeita_t0_to_t1_chg_cur", 1000000);
+	info->data.jeita_temp_t0_to_t1_cc =
+		info->data.jeita_temp_t1_to_t2_cc;
+	if (np)
+		of_node_put(np);
+}
+
 static int mtk_charger_parse_dt(struct charger_manager *info,
 				struct device *dev)
 {
@@ -2299,6 +2362,9 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	info->enable_pe_plus = of_property_read_bool(np, "enable_pe_plus");
 	info->enable_pe_2 = of_property_read_bool(np, "enable_pe_2");
 	info->enable_pe_4 = of_property_read_bool(np, "enable_pe_4");
+	info->enable_pe_5 = of_property_read_bool(np, "enable_pe_5");
+	info->enable_hvdcp20 = of_property_read_bool(np, "enable_hvdcp20");
+	info->enable_tc30 = of_property_read_bool(np, "enable_tc30");
 	info->enable_type_c = of_property_read_bool(np, "enable_type_c");
 	info->enable_dynamic_mivr =
 			of_property_read_bool(np, "enable_dynamic_mivr");
@@ -2320,7 +2386,6 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 		chr_err("use default V_CHARGER_MAX:%d\n", V_CHARGER_MAX);
 		info->data.max_charger_voltage = V_CHARGER_MAX;
 	}
-	info->data.max_charger_voltage = 10500000;
 	info->data.max_charger_voltage_setting = info->data.max_charger_voltage;
 
 	if (of_property_read_u32(np, "min_charger_voltage", &val) >= 0)
@@ -2466,29 +2531,7 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	}
 
 	/* sw jeita */
-	if (of_property_read_u32(np, "jeita_temp_t3_to_t4_cc", &val) >= 0) {
-		info->data.jeita_temp_t3_to_t4_cc = val;
-		chr_err("use JEITA_TEMP_T3_TO_T4_CC:%d\n",
-			info->data.jeita_temp_t3_to_t4_cc);
-	}
-
-	if (of_property_read_u32(np, "jeita_temp_t2_to_t3_cc", &val) >= 0) {
-		info->data.jeita_temp_t2_to_t3_cc = val;
-		chr_err("use default JEITA_TEMP_T2_TO_T3_CC:%d\n",
-			info->data.jeita_temp_t2_to_t3_cc);
-	}
-
-	if (of_property_read_u32(np, "jeita_temp_t1_to_t2_cc", &val) >= 0) {
-		info->data.jeita_temp_t1_to_t2_cc = val;
-		chr_err("use default JEITA_TEMP_T1_TO_T2_CC:%d\n",
-			info->data.jeita_temp_t1_to_t2_cc);
-	}
-
-	if (of_property_read_u32(np, "jeita_temp_t0_to_t1_cc", &val) >= 0) {
-		info->data.jeita_temp_t0_to_t1_cc = val;
-		chr_err("use default JEITA_TEMP_T0_TO_T1_CC:%d\n",
-			info->data.jeita_temp_t0_to_t1_cc);
-	}
+	mtk_tran_jeita_cc_parse_dt(info);
 
 	if (of_property_read_u32(np, "jeita_temp_above_t4_cv", &val) >= 0)
 		info->data.jeita_temp_above_t4_cv = val;
@@ -2673,7 +2716,7 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	}
 
 	/* PE */
-	info->data.ta_12v_support = of_property_read_bool(np, "ta_12v_support");
+	info->data.ta_12v_support = false;
 	info->data.ta_9v_support = of_property_read_bool(np, "ta_9v_support");
 
 	if (of_property_read_u32(np, "pe_ichg_level_threshold", &val) >= 0)
@@ -2732,6 +2775,20 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 		chr_err("use default TA_STOP_BATTERY_SOC:%d\n",
 			TA_STOP_BATTERY_SOC);
 		info->data.ta_stop_battery_soc = TA_STOP_BATTERY_SOC;
+	}
+
+	if (of_property_read_u32(np, "hvdcp20_ichg_level_threshold", &val) >= 0)
+		info->data.hvdcp20_ichg_level_threshold = val;
+	else {
+		chr_err("use default HVDCP20 ICHG_LEAVE_THRESHOLD:1A\n");
+		info->data.hvdcp20_ichg_level_threshold = 1000000;
+	}
+
+	if (of_property_read_u32(np, "tc30_ichg_level_threshold", &val) >= 0)
+		info->data.tc30_ichg_level_threshold = val;
+	else {
+		chr_err("use default TC30 ICHG_LEAVE_THRESHOLD:1A\n");
+		info->data.tc30_ichg_level_threshold = 1000000;
 	}
 
 	/* PE 4.0 */
@@ -4312,6 +4369,15 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	if (mtk_pe40_init(info) == false)
 		info->enable_pe_4 = false;
 
+	if (mtk_hvdcp20_init(info) < 0)
+		info->enable_hvdcp20 = false;
+
+	if (mtk_tc30_init(info) < 0)
+		info->enable_tc30 = false;
+
+	if (mtk_pe50_init(info) < 0)
+		info->enable_pe_5 = false;
+
 	mtk_pdc_init(info);
 	charger_ftm_init();
 	mtk_charger_get_atm_mode(info);
@@ -4393,6 +4459,10 @@ static void mtk_charger_shutdown(struct platform_device *dev)
 		if (ret == -ENOTSUPP)
 			mtk_pe_reset_ta_vchr(info);
 		pr_debug("%s: reset TA before shutdown\n", __func__);
+	} else if (mtk_hvdcp20_get_is_connect(info)) {
+		mtk_hvdcp20_reset_ta_vchr(info);
+	} else if (mtk_tc30_get_is_connect(info)) {
+		mtk_tc30_reset_ta_vchr(info);
 	}
 }
 

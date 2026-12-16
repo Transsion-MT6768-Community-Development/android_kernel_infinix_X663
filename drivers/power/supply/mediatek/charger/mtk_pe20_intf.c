@@ -98,7 +98,7 @@ static int pe20_enable_vbus_ovp(struct charger_manager *pinfo, bool enable)
 		return ret;
 	}
 
-	charger_enable_vbus_ovp(pinfo, enable);
+	charger_enable_vbus_ovp(pinfo, enable, false);
 
 	return ret;
 }

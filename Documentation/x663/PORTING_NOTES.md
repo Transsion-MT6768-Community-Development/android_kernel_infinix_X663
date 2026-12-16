@@ -402,3 +402,36 @@ modified. No hardware values or drivers have been declared verified.
   `TRAN_LCM_SHUTDOWN_ENABLE` remain separate Kconfig-classification work.
   This is reachability/structure evidence only; shutdown and display power
   sequencing have not been tested on an X663.
+
+## HVDCP20 and TC30 algorithm-core milestone
+
+- Recovered all 44 named stock algorithm functions from Ghidra and added the
+  two stock-style state interfaces. HVDCP20 uses 9 V negotiation and TC30 uses
+  7.5 V; both preserve the original 5 V reset reference, two negotiation
+  attempts, three reset measurements, 250 ms sequencing, 2 A input limit,
+  leave thresholds, retry suppression, wake locks and cross-protocol flags.
+- Integrated stock `SwitchCharging` detection order TC30 -> HVDCP20 -> PE20 ->
+  PE and runtime start order TC30 -> PE20 -> PE -> HVDCP20. Added plug-out,
+  recharge, shutdown, low-current teardown, PE40 conflict teardown, TC30
+  cable-out recovery, watchdog kicks and protocol-specific full/reset flags.
+  Removed non-stock AICL execution/clamping from this manager variant and
+  restored stock EOC device notification and plug-out reset ordering.
+- Restored the three-argument OVP helper and stock 11/10.5/20.8 V threshold
+  choices, pump uevents, protocol DT parsing and 1 A leave-threshold defaults.
+  The `usb_switch` status read follows stock offset `0x100` and returns zero
+  when that provider is absent; it does not fabricate a connected adapter.
+- Removed the forced 10.5 V maximum, restored stock 6.5 V and PE40 11 V
+  defaults, and initialized the existing generic JEITA CC clamp from the real
+  `tran,chg_fun` battery-node values. The generic clamp is a safe intermediate
+  adaptation, not a claim of stock PCB/LCD/call-state JEITA equivalence.
+- Full build passes without new charging-source warnings. All 44 stock
+  algorithm symbols are linked and their filtered direct API-call sequences
+  have zero mismatches (`logs/x663-hvdcp-tc30-call-sequence-review.txt`).
+  RT9470D remains 49/49 and HL7138 remains 19/19 matched. Final build log:
+  `logs/x663-hvdcp-tc30-build-core-final.log`.
+- `Image.gz` SHA-256:
+  `a3ff86c77375ff017786571fff81578ba731be7e08aed75b4f454111e124627e`.
+- Still open: the DV2/RFC USB-switch provider and events 12–14, stock
+  arbitration gate, PE50-ready states, complete PCB/LCD/call-state JEITA,
+  protocol sysfs reporting and all physical adapter/charging tests. This
+  milestone is source/binary structural verification, not runtime proof.
