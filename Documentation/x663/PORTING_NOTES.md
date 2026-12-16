@@ -343,3 +343,21 @@ modified. No hardware values or drivers have been declared verified.
   separate pending work; no charging test has been performed.
 - Current `Image.gz` SHA-256:
   `cff4e140e41ded12c17c740728e833d36df7010417fa4fd4e93b69c9a47cc54f`.
+
+## RT9470D charger milestone
+
+- Rebased the driver on the closer RT9471 v1.0.11 implementation and matched
+  stock v1.0.12 behavior: reset auto-AICR/WDT order, primary DP/DM/LED GPIOs,
+  registration/error cleanup, direct I2C and wakeup-source APIs, and stock
+  80-second post-DT watchdog default.
+- Added the recovered HVDCP20/TC30 direct operations, DP 0.6 V sequencing,
+  hidden-mode register writes, MT6358 recovery values, STAT inversion, OTG
+  status, power-ready and external BC1.2 detection with the exact 16-entry
+  `TC_PORT_STAT` map. Added `CHARGER_RT9470D`, `MTK_HVDCP20_SUPPORT` and
+  `MTK_TC30_SUPPORT` to Kconfig.
+- The full target builds with Android Clang r383902. Comparing the linked
+  operation table against stock by function address finds zero mismatches in
+  all 49 non-null slots. `Image.gz` SHA-256:
+  `cff4e140e41ded12c17c740728e833d36df7010417fa4fd4e93b69c9a47cc54f`.
+- This validates structure and callback integration, not charging hardware.
+  HVDCP20/TC30 algorithms and physical charger tests remain pending.
