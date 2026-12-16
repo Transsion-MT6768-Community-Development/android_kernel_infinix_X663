@@ -2,8 +2,8 @@
 
 Generated from the independently extracted stock config and unmodified candidate Kconfig. An absent symbol is a porting lead, not automatic proof that a separate driver is required.
 
-- Total absent requested symbols: **229**
-- Absent symbols requested with a non-`n` value: **114**
+- Total absent requested symbols: **228**
+- Absent symbols requested with a non-`n` value: **113**
 - Full data: `logs/config-differences.tsv` and `.json`
 
 ## Enabled absent symbols by prefix
@@ -18,12 +18,6 @@ CONFIG_ARCH_SUPPORTS_SPECULATIVE_PAGE_FAULT=y
 
 ```text
 CONFIG_ARK=y
-```
-
-### CHARGER_HL7138 (1)
-
-```text
-CONFIG_CHARGER_HL7138=y
 ```
 
 ### CHARGER_RT9470D (1)

@@ -361,3 +361,26 @@ modified. No hardware values or drivers have been declared verified.
   `cff4e140e41ded12c17c740728e833d36df7010417fa4fd4e93b69c9a47cc54f`.
 - This validates structure and callback integration, not charging hardware.
   HVDCP20/TC30 algorithms and physical charger tests remain pending.
+
+## HL7138 divider-charger milestone
+
+- Integrated the stock-version `1.0.7_MTK` HL7138/HL7139 driver and enabled
+  `CHARGER_HL7138`. The compatible strings match the enabled stock nodes at
+  I2C addresses `0x5d`, `0x6f` and `0x55`; these nodes do not establish which
+  physical charging variant is populated.
+- Recovered the older stock behavior rather than retaining newer reference
+  additions: reset-sensitive initialization, clear-status value `0x50`,
+  unconditional level-shifter setup, 12–15 ms ADC settling, TDIE conversion,
+  conditional ADC disable, HL7138-only plug-out reset, VBUS high/low fault
+  callbacks, and stock probe cleanup without the writable register sysfs file.
+- Added stock `ADC_CHANNEL_TSBUS` mapping and registered charging enable in
+  `enable_direct_charging`, as proved by the stock operation table. Removed
+  reference-only plug-in, run-spec, UCP and individual DP/DM callbacks.
+- The full stock-configured target builds with Android Clang r383902 without
+  HL7138 warnings. The linked operation table comparison reports 19 non-null
+  slots and zero mismatches. Verification logs are
+  `logs/x663-hl7138-build-final.log` and `logs/x663-hl7138-ops-final.log`.
+- Current `Image.gz` SHA-256:
+  `4195dd544ea6f830f9572d4402b3a3dee8a5d2eca3754523c25b5edc4ac38602`.
+  This is build/structure validation only; divider charging and the active
+  hardware variant have not been tested on an X663.

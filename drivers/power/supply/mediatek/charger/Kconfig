@@ -193,6 +193,13 @@ config CHARGER_RT9471
 	  which RT9470D, RT9471D and RT9472D support BC1.2
 	  It depends on config MTK_CHARGER.
 
+config CHARGER_HL7138
+	bool "Halo Micro HL7138 Divider Charger Driver"
+	default n
+	depends on MTK_CHARGER
+	help
+	  Say Yes to enable the stock HL7138 divider charger driver.
+
 config CHARGER_RT9759
 	bool "Richtek RT9759 Divider Charger Driver"
 	depends on MTK_CHARGER

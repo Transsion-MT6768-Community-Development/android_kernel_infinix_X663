@@ -1,6 +1,6 @@
 # X663 hardware and driver ledger
 
-Status date: 2026-12-15. This ledger uses only the fresh stock configuration,
+Status date: 2026-12-16. This ledger uses only the fresh stock configuration,
 DTS/DTBO, recovered stock ELF/symbols, stock modules, and the candidate MT6768
 source. **Class describes source availability, not a completed or boot-tested
 port.** `U` means unresolved evidence; no class implies on-device functionality.
@@ -25,7 +25,7 @@ SRC = candidate source at commit `70cad0c271a0b` plus the generic Kbuild fix.
 | Camera I2C topology | OV has `camera_main@10`, `camera_main_two@10`, `camera_sub@36`, `camera_sub_two@40`, EEPROM `@50/@51`, AF `@0c`, CCU `@11/@12`; stock has five I2C driver instances | Five driver names/compatibles/probes and stock bus assignments integrated; recovered full DTS includes exact OV addresses | Candidate code and DTS verified; runtime integration pending |
 | Camera clocks/reset/power | OV fragments name GPIO100/99/111 MCLK, GPIO102/101/112 reset, GPIO98/97/110 PDN; stock power table decoded | Five routing records and five sensor power sequences match stock bytes; stock voltage states and no-MIPI-switch ABI integrated | Candidate tables and recovered pinctrl/DTS verified; runtime validation pending |
 | Primary charger | CFG `CHARGER_RT9470D=y`; stock RT9471 v1.0.12 with custom HVDCP20/TC30/LED hooks; OV `rt-swchg@53` | RT9470D/RT9471 v1.0.12 driver integrated with stock DP/DM, STAT, TC30, boost and external-detection behavior; all 49 non-null ops slots match stock | Candidate integrated; HVDCP20/TC30 algorithms and hardware runtime remain unverified |
-| Divider charger | CFG `CHARGER_HL7138=y`; BASE/OV has `richtek,hl7138` nodes `@5d`, `@6f`, `@55`; stock v1.0.7 probe/init/settings decompiled | Implementation absent; charger-class DP/DM/I2C prerequisite integrated; newer public Transsion source has behavior differences | C driver; active node and exact older behavior remain unverified |
+| Divider charger | CFG `CHARGER_HL7138=y`; stock DTS enables `richtek,hl7138` nodes `@5d`, `@6f`, `@55`; stock v1.0.7 probe/init/settings decompiled | Stock-compatible v1.0.7 driver integrated with corrected initialization, ADC, DP/DM, reset and direct-charging paths; all 19 non-null ops slots match stock | Candidate integrated; active hardware variant and charging runtime remain unverified |
 | Flashlight AW36515 | CFG `MTK_FLASHLIGHT_AW36515=y`; BASE/OV nodes; SYM `aw36515_i2c_probe`; merged DTS `strobe_main@63` | Reconstructed with exact stock tables and behavior; object compiled and DT bindings checked | Candidate integrated; runtime validation pending |
 | Flashlight OCP81375 | CFG `MTK_FLASHLIGHT_OCP81375=y`; SYM `ocp81375_i2c_probe` | Native driver matches all 17 stock functions, register writes, pinctrl and probe constants | Structurally verified and integrated; runtime validation pending |
 | Audio codec | CFG `SND_SOC_MT6768_MT6358=y`, `SND_SOC_MT6358=y`; BASE audio/MT6358 | Native MT6358 audio source exists | A integration pending |
