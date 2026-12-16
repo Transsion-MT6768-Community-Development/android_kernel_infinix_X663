@@ -384,3 +384,21 @@ modified. No hardware values or drivers have been declared verified.
   `4195dd544ea6f830f9572d4402b3a3dee8a5d2eca3754523c25b5edc4ac38602`.
   This is build/structure validation only; divider charging and the active
   hardware variant have not been tested on an X663.
+
+## LCM shutdown and power-path audit
+
+- Re-read both stock `lcm_shutdown_power` implementations. Each selects LCM
+  reset low, waits 5 ms, and selects the RW6582 reset-low state; the candidate
+  RM692C9 and ILI7835A callbacks already perform the same operations. The
+  stock init/suspend/resume power callbacks also match the corresponding DTS
+  GPIO states and 10 ms resume delay already present in the candidate.
+- Scanned every AArch64 direct branch in the stock kernel LOAD segment for
+  `tran_disp_lcm_shutdown`, checked stock-module undefined symbols, and checked
+  for an exported-symbol entry. No in-kernel caller, module dependency, or
+  export was found. The two stock LCM dispatch functions are present in
+  kallsyms, but presence alone is not evidence of a shutdown call path.
+- Kept the candidate dispatcher and panel callbacks without inventing a new
+  caller or changing GPIO timing. `TRAN_LCM_POWER_GPIO` and
+  `TRAN_LCM_SHUTDOWN_ENABLE` remain separate Kconfig-classification work.
+  This is reachability/structure evidence only; shutdown and display power
+  sequencing have not been tested on an X663.
