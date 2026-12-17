@@ -14,6 +14,8 @@ config MTK_FINGERPRINT_SUPPORT
 	  driver will support fingerprint function
 
 if MTK_FINGERPRINT_SUPPORT
+source "drivers/input/fingerprint/transsion/Kconfig"
+
 config MTK_FINGERPRINT_SELECT
 	string "sensor type"
 	default "GF3208"

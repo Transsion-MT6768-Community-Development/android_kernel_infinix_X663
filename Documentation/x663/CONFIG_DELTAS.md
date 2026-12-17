@@ -2,8 +2,8 @@
 
 Generated from the independently extracted stock config and unmodified candidate Kconfig. An absent symbol is a porting lead, not automatic proof that a separate driver is required.
 
-- Total absent requested symbols: **224**
-- Absent symbols requested with a non-`n` value: **109**
+- Total absent requested symbols: **217**
+- Absent symbols requested with a non-`n` value: **104**
 - Full data: `logs/config-differences.tsv` and `.json`
 
 ## Enabled absent symbols by prefix
@@ -362,12 +362,6 @@ CONFIG_TRAN_EXTENSION_WHITELIST_SUPPORT=y
 CONFIG_TRAN_F2FS_DEFRAGMENT=y
 ```
 
-### TRAN_FINGERPRINT (1)
-
-```text
-CONFIG_TRAN_FINGERPRINT=y
-```
-
 ### TRAN_FLASHLIGHT (1)
 
 ```text
@@ -377,10 +371,6 @@ CONFIG_TRAN_FLASHLIGHT_COMPT_DRIVER="flashlights-aw36515 flashlights-ocp81375"
 ### TRAN_FP (4)
 
 ```text
-CONFIG_TRAN_FP_DRV_MODE_SPI=y
-CONFIG_TRAN_FP_LOG_LVL="DEBUG"
-CONFIG_TRAN_FP_POWER_CTRL_REGULATOR=y
-CONFIG_TRAN_FP_VENDOR="silead chipone"
 ```
 
 ### TRAN_FRE (1)

@@ -463,3 +463,25 @@ modified. No hardware values or drivers have been declared verified.
   panel-vendor reporting, upgrade and factory test have not been exercised on
   an X663. Exact upgrade/test work and `focaltech_customize_input_init` call-path
   review remain open.
+
+## Transsion fingerprint framework milestone
+
+- Added the Transsion Kconfig contract and framework, preserving the old SPI
+  driver separately from the FT3158 touch driver. Added stock SPI mode 0,
+  4 MHz setup, power/pinctrl/DTS parsing, input registration, misc/proc/sysfs,
+  netlink, IRQ and FB notification paths.
+- Corrected the public framework to stock probe order: resource initialization
+  and power callbacks precede DTS parsing, followed by SPI clock enable and
+  mandatory chip detection. Removed later BIO-netlink, fallback-vendor and
+  optional affinity behavior rather than presenting them as stock behavior.
+- Implemented stock `cf_spi_transfer` and `sif_spi_transfer` raw-SPI ID reads.
+  Chipone uses 2 ms/5 ms reset timing and Silead uses 5 ms/3 ms. Added the two
+  X663 vendor operation tables, `chipone_tee` and `silead_tee`, plus proc and
+  vendor-specific FB callbacks. Other stock vendor families are not claimed.
+- Full build passes without fingerprint warnings. All 13 checked framework
+  symbols are linked (`logs/x663-tran-fp-symbols.log`). Final build:
+  `logs/x663-tran-fp-final-build.log`; `Image.gz` SHA-256:
+  `35cc6378f913349af757b245cee3a28ce450ec4049a0549f644156dad13d9c60`.
+- This is source/structure validation only. No physical chip was detected and
+  no TEE enrollment/authentication, IRQ, vendor proc or suspend/resume flow was
+  tested. The exact active sensor remains a runtime question.

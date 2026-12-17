@@ -1,0 +1,34 @@
+config TRAN_FINGERPRINT
+	bool "Transsion fingerprint framework"
+	depends on MTK_FINGERPRINT_SUPPORT
+	default n
+
+config TRAN_FP_DRV_MODE_SPI
+	bool "Transsion fingerprint SPI mode"
+	depends on TRAN_FINGERPRINT
+	default n
+
+config TRAN_FP_POWER_CTRL_REGULATOR
+	bool "Transsion fingerprint regulator power control"
+	depends on TRAN_FINGERPRINT
+	default n
+
+config TRAN_FP_POWER_CTRL_GPIO
+	bool "Transsion fingerprint GPIO power control"
+	depends on TRAN_FINGERPRINT
+	default n
+
+config TRAN_FP_VENDOR
+	string "Transsion fingerprint vendors"
+	depends on TRAN_FINGERPRINT
+	default ""
+
+config TRAN_FP_LOG_LVL
+	string "Transsion fingerprint log level"
+	depends on TRAN_FINGERPRINT
+	default "DEBUG"
+
+config TRAN_FP_USE_BIG_CORES
+	bool "Transsion fingerprint big-core affinity"
+	depends on TRAN_FINGERPRINT
+	default n
