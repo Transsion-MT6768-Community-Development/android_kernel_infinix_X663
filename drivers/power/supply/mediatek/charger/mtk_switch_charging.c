@@ -516,6 +516,8 @@ static int mtk_switch_charging_plug_out(struct charger_manager *info)
 	mtk_pdc_plugout(info);
 	mtk_pe40_plugout_reset(info);
 	mtk_pe50_plugout_reset(info);
+	info->hvdcp_tc30_arbitration_enabled = false;
+	dcp_rfc_reset_permit = false;
 
 	return 0;
 }
@@ -742,7 +744,8 @@ static int mtk_switch_charging_run(struct charger_manager *info)
 
 	if (!mtk_pdc_check_charger(info) &&
 	    !mtk_is_TA_support_pd_pps(info) && !info->pe5.online &&
-	    (!dcp_get_ta_status())) {
+	    (!dcp_get_ta_status() || dcp_rfc_reset_permit) &&
+	    info->hvdcp_tc30_arbitration_enabled) {
 		mtk_tc30_check_charger(info);
 		if (!mtk_tc30_get_is_connect(info)) {
 			mtk_hvdcp20_check_charger(info);
@@ -794,6 +797,18 @@ int charger_dev_event(struct notifier_block *nb, unsigned long event, void *v)
 	chr_info("%s %ld", __func__, event);
 
 	switch (event) {
+	case 12:
+		dcp_previous_ta_status = dcp_get_ta_status();
+		break;
+	case 13:
+		dcp_current_ta_status = dcp_get_ta_status();
+		if (dcp_previous_ta_status == 1 && dcp_current_ta_status == 1)
+			mtk_pe50_plugout_reset(info);
+		break;
+	case 14:
+		dcp_rfc_reset_permit = true;
+		dcp_reset_rfc();
+		break;
 	case CHARGER_DEV_NOTIFY_EOC:
 		charger_manager_notifier(info, CHARGER_NOTIFY_EOC);
 		pr_info("%s: end of charge\n", __func__);

@@ -2,8 +2,8 @@
 
 Generated from the independently extracted stock config and unmodified candidate Kconfig. An absent symbol is a porting lead, not automatic proof that a separate driver is required.
 
-- Total absent requested symbols: **217**
-- Absent symbols requested with a non-`n` value: **104**
+- Total absent requested symbols: **216**
+- Absent symbols requested with a non-`n` value: **103**
 - Full data: `logs/config-differences.tsv` and `.json`
 
 ## Enabled absent symbols by prefix
@@ -323,7 +323,6 @@ CONFIG_TRAN_CHARGER_EXTERN_JEITA=y
 CONFIG_TRAN_CHARGER_FUNCS_ADD=y
 CONFIG_TRAN_CHARGER_OTG_LPO_SUPPORT=y
 CONFIG_TRAN_CHARGER_SW_OTG_SUPPORT=y
-CONFIG_TRAN_CHARGER_USB_SWITCH=y
 ```
 
 ### TRAN_CHG (1)

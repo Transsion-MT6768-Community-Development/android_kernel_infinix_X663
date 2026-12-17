@@ -1416,29 +1416,6 @@ static irqreturn_t hl7138_irq_handler(int irq, void *data)
 
 	return IRQ_HANDLED;
 }
-static int hl7138_en_rfc_detect(struct hl7138_chip *chip)
-{
-	int ret = 0;
-	ret = hl7138_i2c_update_bits(chip, HL7138_REG_19, (HL7138_QC20_DET_DIS << HL7138_QC20_DET_EN_SHIFT),
-				      HL7138_QC20_DET_EN_MASK);
-#if IS_ENABLED(CONFIG_CHARGER_HL7138_WATCHDOG_CLOSE)
-	ret = hl7138_i2c_update_bits(chip, HL7138_REG_1A, (3 << HL7138_LT_WD_TMR_SHIFT),
-				      HL7138_LT_WD_TMR_MASK);
-#else
-	ret = hl7138_i2c_update_bits(chip, HL7138_REG_1A, (2 << HL7138_LT_WD_TMR_SHIFT),
-				      HL7138_LT_WD_TMR_MASK);
-#endif
-	ret = hl7138_i2c_update_bits(chip, HL7138_REG_16, (HL7138_PMID2OUT_OVP_900MV << HL7138_PMID2OUT_OVP_SHIFT),
-				      HL7138_PMID2OUT_OVP_MASK);
-	ret = hl7138_i2c_update_bits(chip, HL7138_REG_16, (HL7138_PMID2OUT_UVP_400MV << HL7138_PMID2OUT_UVP_SHIFT),
-				      HL7138_PMID2OUT_UVP_MASK);
-
-	ret = hl7138_i2c_update_bits(chip, HL7138_REG_19, (1 << HL7138_TECN_EN_SHIFT),
-				      HL7138_TECN_EN_MASK);
-	ret = hl7138_i2c_update_bits(chip, HL7138_REG_1A, (1 << HL7138_TECN_DET_MAN_SHIFT),
-				      HL7138_TECN_DET_MAN_MASK);
-	return ret;
-}
 static int hl7138_rfc_reset(struct charger_device *chg_dev)
 {
 	struct hl7138_chip *chip = charger_get_data(chg_dev);

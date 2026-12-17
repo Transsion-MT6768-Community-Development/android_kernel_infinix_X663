@@ -410,6 +410,7 @@ struct charger_manager {
 	bool enable_tc30;
 	struct mtk_tc30 tc30;
 	bool tran_charger_full;
+	bool hvdcp_tc30_arbitration_enabled;
 
 	/* type-C*/
 	bool enable_type_c;
@@ -542,6 +543,12 @@ extern int charger_enable_vbus_ovp(struct charger_manager *pinfo, bool enable,
 	bool is_tc30);
 extern int dcp_get_ta_status(void);
 extern int mtk_chgstat_pump(struct charger_manager *info);
+extern struct charger_manager *tran_get_pinfo(void);
+extern int dcp_reset_rfc(void);
+extern int dcp_previous_ta_status;
+extern int dcp_current_ta_status;
+extern bool dcp_rfc_reset_permit;
+
 extern bool is_typec_adapter(struct charger_manager *info);
 
 /* pmic API */

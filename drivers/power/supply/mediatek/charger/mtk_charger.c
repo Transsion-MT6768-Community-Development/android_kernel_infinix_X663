@@ -71,6 +71,14 @@
 
 bool thermal_is_500;
 static struct charger_manager *pinfo;
+int dcp_previous_ta_status;
+int dcp_current_ta_status;
+bool dcp_rfc_reset_permit;
+
+struct charger_manager *tran_get_pinfo(void)
+{
+	return pinfo;
+}
 static struct list_head consumer_head = LIST_HEAD_INIT(consumer_head);
 static DEFINE_MUTEX(consumer_mutex);
 

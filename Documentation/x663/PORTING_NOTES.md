@@ -497,3 +497,23 @@ modified. No hardware values or drivers have been declared verified.
   (19/19) operation tables remain unchanged.
 - `Image.gz` SHA-256:
   `5185da9c483e169da9a54ff47f14a4578fdef8caefd31a6ef0b53beef9ce8ddc`.
+
+## Transsion USB-switch and DCP/RFC milestone
+
+- Added `TRAN_CHARGER_USB_SWITCH` and the stock built-in-switch probe, power
+  supply, notifier and TA-status paths. Preserved the stock layout through
+  compile-time assertions for `cfg`, notifier, pinctrl, TA status and built-in
+  flag offsets, including the `0x100` status byte used by `dcp_get_ta_status`.
+- Implemented built-in DP/DM adapter detection with exact 15/19/20 ms delays,
+  reset/recovery, `dcp_reset_rfc`, and the stock `0x311` boot-mode mask.
+  External-switch pinctrl/GPIO paths are present only where recovered behavior
+  was clear; the X663 built-in node uses no external switch GPIO.
+- Added stock charger events 12–14 and the DCP/RFC arbitration gate. TC30,
+  HVDCP20, PE20 and PE detection now remains disabled until the USB-switch path
+  sets the manager arbitration flag; plug-out clears it and the RFC reset flag.
+- Full build passes without USB-switch warnings and all layout assertions hold.
+  RT9470D remains 49/49 and HL7138 remains 19/19 matched. Final build:
+  `logs/x663-usb-switch-final-build.log`; `Image.gz` SHA-256:
+  `2f8ea22dc9ae534c0316b5ce4af8901bf4f665b0785a47f1478e8a83e5aa38c9`.
+- This is structural verification only. No physical DCP/RFC adapter was tested,
+  and PE50 states, full JEITA and protocol reporting remain open.

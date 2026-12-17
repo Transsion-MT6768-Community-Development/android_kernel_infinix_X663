@@ -166,6 +166,11 @@ config CHARGER_RT9467
 	  application.
 	  It depends on config MTK_CHARGER.
 
+config TRAN_CHARGER_USB_SWITCH
+	bool "Transsion USB switch and DCP/RFC adapter support"
+	default n
+	depends on MTK_CHARGER
+
 config CHARGER_RT9470D
 	bool "Charger Driver for Richtek RT9470D Charger IC"
 	default n
