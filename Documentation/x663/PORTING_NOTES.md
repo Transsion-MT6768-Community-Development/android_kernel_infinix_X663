@@ -435,3 +435,31 @@ modified. No hardware values or drivers have been declared verified.
   arbitration gate, PE50-ready states, complete PCB/LCD/call-state JEITA,
   protocol sysfs reporting and all physical adapter/charging tests. This
   milestone is source/binary structural verification, not runtime proof.
+
+## FT3158 touch-core milestone
+
+- Preserved the old SPI driver as `focaltech_spi_touch` and built the FHD-derived
+  I2C port from `TOUCHSCREEN_MTK_FOCALTECH_TS`, with `TOUCHSCREEN_FTS=n` and the
+  stock `focaltech_touch` directory string. Added the FT3158/FOD/border config
+  symbols and removed a duplicate Kconfig source include.
+- Replaced the bus layer with stock client-based single-transfer I2C methods,
+  including register helpers and HID-to-standard recovery. Installed all 16
+  stock chip-map records, including FT3158-specific `0x89` and `0x8a`, without
+  retaining the FT3528 chip assumption.
+- Matched 2.9 V `vtouch` setup, VDD pinctrl control, 100/300 ms ID polling,
+  700 ms HID recovery delay, reset timing, charger notifier, release-all,
+  suspend/resume and doze behavior. Added stock input/FOD key handling, wakeup
+  events, the 256-bit gesture support map, ID translation, proc interfaces,
+  panel-aware vendor selection and firmware-version attributes.
+- Firmware upgrade is disabled at initialization and all common write entry
+  points because five stock upgrade routines and the exact firmware/PRAM images
+  are not yet integrated. Factory test is also deferred. No sample firmware or
+  unrelated PRAM image is used.
+- Full stock-configured build passes with no FT3158 warnings. All 35 checked
+  core symbols are linked (`logs/x663-ft3158-core-symbols.log`). Final build:
+  `logs/x663-ft3158-core-final-build.log`; `Image.gz` SHA-256:
+  `53ed4e684f50e5bd5d10e3bf56d4766a931fcec9e5bbf8ad55de5dc4db9e1e97`.
+- This is source/structure validation only. Touch input, IRQs, suspend/FOD,
+  panel-vendor reporting, upgrade and factory test have not been exercised on
+  an X663. Exact upgrade/test work and `focaltech_customize_input_init` call-path
+  review remain open.

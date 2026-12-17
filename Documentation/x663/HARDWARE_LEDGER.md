@@ -1,6 +1,6 @@
 # X663 hardware and driver ledger
 
-Status date: 2026-12-16. This ledger uses only the fresh stock configuration,
+Status date: 2026-12-17. This ledger uses only the fresh stock configuration,
 DTS/DTBO, recovered stock ELF/symbols, stock modules, and the candidate MT6768
 source. **Class describes source availability, not a completed or boot-tested
 port.** `U` means unresolved evidence; no class implies on-device functionality.
@@ -16,7 +16,7 @@ SRC = candidate source at commit `70cad0c271a0b` plus the generic Kbuild fix.
 | Main PMIC / fuel gauge | BASE `mt6358-pmic`, `mt6358_gauge`; CFG MT6358 audio/gauge options | MT6358 PMIC/gauge source exists | A integration pending; compare tables and board properties |
 | Display panel | CFG selects `rm692c9_fhdp_dsi_cmd_edo_edo_x663` and `ili7835a_fhdp_dsi_cmd_edo_edo_x663`; both names also occur in BIN and stock LCM list structs | Reconstructed with stock params, init/suspend/resume/backlight/HBM/AOD tables and callbacks; both objects and disp_lcm.o compile | Candidates, stock AOD CMDQ transitions, and shutdown/power GPIO callbacks integrated; stock shutdown dispatcher has no in-kernel caller; display runtime pending |
 | DTBO LCM-name discrepancy | OV fragment 1 reports `hx83112b_fhdp_dsi_cmd_auo_rt5081_drv`; BIN instead contains the two configured X663 names | HX83112B variants exist in SRC but are not the configured X663 pair | U metadata only; do not substitute HX83112B or infer the active panel from this string alone |
-| Touchscreen | CFG `TOUCHSCREEN_MTK_FOCALTECH_TS=y`, `FT3158_COMMON=y`, directory `focaltech_touch`; OV `mediatek,touch` | FHD variant shares the stock probe/chip-map structure but lacks Transsion probe/test hooks; no exact FT3158 source found | C pending; do not substitute FHD/FT8719 and call it FT3158 |
+| Touchscreen | CFG `TOUCHSCREEN_MTK_FOCALTECH_TS=y`, `FT3158_COMMON=y`, directory `focaltech_touch`; stock I2C address `0x38`; 16 exact chip-map records | FT3158 I2C transport, power/reset lifecycle, stock input/FOD/gesture/proc and vendor sysfs integrated; 35 core symbols verified | Core candidate integrated; firmware upgrade/factory test disabled pending exact routines/images; touch runtime untested |
 | Main camera | CFG/OV `s5kjn1_mipi_raw`; stock ID `0x38e1`, I2C write `0x20`; all nine register arrays byte-identical to stock | Existing driver and EEPROM compile; ID/name/list registration added | Candidate integrated; register/crop/PDAF/VC/power records verified; runtime validation pending |
 | Front camera | CFG/OV `hi1631q_mipi_raw`; SYM `HI1631Q_MIPI_RAW_SensorInit`; stock chip `0x1631`, I2C write `0x40`, RAW_MONO, four-lane MIPI | Reconstructed exact tables, crop records, timing and feature controls; isolated full build passes | Candidate integrated; all six power records byte-verified; runtime validation pending |
 | Main2 camera | CFG/OV `gc02m1b_mipi_raw`; SYM `GC02M1B_MIPI_RAW_SensorInit`; stock chip `0x02e0`, reported RAW ID `0x02e1`, I2C write `0x20` | Reconstructed from Merlin GC02M1 structure with stock mode/I2C/custom2 deltas; init and gain tables verified byte-identical; object compiled | Candidate integrated; all eight power records byte-verified; runtime validation pending |

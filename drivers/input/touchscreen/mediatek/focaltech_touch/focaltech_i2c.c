@@ -1,301 +1,127 @@
-/* SPDX-License-Identifier: GPL-2.0 */
-/*
- * Copyright (c) 2019 MediaTek Inc.
-*/
+// SPDX-License-Identifier: GPL-2.0
+/* Stock X663 FT3158 I2C transport. */
 
-/************************************************************************
- *
- * File Name: focaltech_i2c.c
- *
- * Author: Focaltech Driver Team
- *
- * Created: 2016-08-04
- *
- * Abstract: i2c communication with TP
- *
- * Version: v1.0
- *
- * Revision History:
- *
- ************************************************************************/
-
-/***************************************************************************
- * Included header files
- ***************************************************************************/
 #include "focaltech_core.h"
+#include <linux/delay.h>
+#include <linux/i2c.h>
+#include <linux/mutex.h>
 
-/*****************************************************************************
- * Private constant and macro definitions using #define
- *****************************************************************************/
-#define I2C_RETRY_NUMBER 3
-#define I2C_BUF_LENGTH 256
+static DEFINE_MUTEX(fts_i2c_lock);
 
-/*****************************************************************************
- * Private enumerations, structures and unions using typedef
- *****************************************************************************/
-
-/*****************************************************************************
- * Static variables
- *****************************************************************************/
-#ifdef CONFIG_MTK_I2C_EXTENSION
-u8 *g_dma_buff_va;
-dma_addr_t g_dma_buff_pa;
-#endif
-
-/*****************************************************************************
- * Global variable or extern global variabls/functions
- *****************************************************************************/
-
-/*****************************************************************************
- * Static function prototypes
- *****************************************************************************/
-
-/*****************************************************************************
- * functions body
- *****************************************************************************/
-#ifdef CONFIG_MTK_I2C_EXTENSION
-static void fts_i2c_msg_dma_alloct(void)
+int fts_i2c_read(struct i2c_client *client, u8 *writebuf, int writelen,
+	u8 *readbuf, int readlen)
 {
-	FTS_FUNC_ENTER();
-	if (g_dma_buff_va == NULL) {
-		fts_data->input_dev->dev.coherent_dma_mask = DMA_BIT_MASK(32);
-		g_dma_buff_va = (u8 *)dma_alloc_coherent(
-			&fts_data->input_dev->dev, I2C_BUF_LENGTH,
-			&g_dma_buff_pa, GFP_KERNEL);
-		if (!g_dma_buff_va)
-			FTS_ERROR("Allocate I2C DMA Buffer fail");
+	struct i2c_msg msgs[2];
+	int ret;
 
-	}
-	FTS_FUNC_EXIT();
-}
-
-static void fts_i2c_msg_dma_release(void)
-{
-	FTS_FUNC_ENTER();
-	if (g_dma_buff_va) {
-		dma_free_coherent(NULL, I2C_BUF_LENGTH, g_dma_buff_va,
-				  g_dma_buff_pa);
-		g_dma_buff_va = NULL;
-		g_dma_buff_pa = 0;
-	}
-	FTS_FUNC_EXIT();
-}
-
-int fts_read(u8 *cmd, u32 cmdlen, u8 *data, u32 datalen)
-{
-	int ret = 0;
-	int i = 0;
-	struct fts_ts_data *ts_data = fts_data;
-	struct i2c_client *client = NULL;
-
-	/* must have data when read */
-	if (!ts_data || !ts_data->client || !data || !datalen ||
-	    (datalen >= I2C_BUF_LENGTH) || (cmdlen >= I2C_BUF_LENGTH)) {
-		FTS_ERROR(
-			"fts_data/client/cmdlen(%d)/data/datalen(%d) is invalid",
-			cmdlen, datalen);
+	if (!client) {
+		FTS_ERROR("fts_i2c_read: client is null");
 		return -EINVAL;
 	}
-	client = ts_data->client;
-
-	mutex_lock(&ts_data->bus_lock);
-	memcpy(g_dma_buff_va, cmd, cmdlen);
-	client->addr = ((client->addr & I2C_MASK_FLAG) | I2C_DMA_FLAG);
-	if (cmd && (cmdlen > 0)) {
-		for (i = 0; i < I2C_RETRY_NUMBER; i++) {
-			ret = i2c_master_send(client, (u8 *)g_dma_buff_pa,
-					      cmdlen);
-			if (ret != cmdlen) {
-				FTS_ERROR("[IIC]: i2c_master_send fail,ret=%d",
-					  ret);
-			} else
-				break;
-		}
+	mutex_lock(&fts_i2c_lock);
+	if (readlen < 1) {
+		ret = 0;
+		goto out;
 	}
-
-	for (i = 0; i < I2C_RETRY_NUMBER; i++) {
-		ret = i2c_master_recv(client, (u8 *)g_dma_buff_pa, datalen);
-		if (ret != datalen)
-			FTS_ERROR("i2c_master_recv fail,ret=%d", ret);
-		else
-			break;
-	}
-	client->addr = client->addr & I2C_MASK_FLAG & (~I2C_DMA_FLAG);
-	memcpy(data, g_dma_buff_va, datalen);
-
-	mutex_unlock(&ts_data->bus_lock);
-	return ret;
-}
-
-int fts_write(u8 *writebuf, u32 writelen)
-{
-	int ret = 0;
-	int i = 0;
-	struct fts_ts_data *ts_data = fts_data;
-	struct i2c_client *client = NULL;
-
-	if (!ts_data || !ts_data->client || !writebuf || !writelen ||
-	    (writelen >= I2C_BUF_LENGTH)) {
-		FTS_ERROR("fts_data/client/data/datalen(%d) is invalid",
-			  writelen);
-		return -EINVAL;
-	}
-	client = ts_data->client;
-
-	mutex_lock(&ts_data->bus_lock);
-	memcpy(g_dma_buff_va, writebuf, writelen);
-	client->addr = ((client->addr & I2C_MASK_FLAG) | I2C_DMA_FLAG);
-	for (i = 0; i < I2C_RETRY_NUMBER; i++) {
-		ret = i2c_master_send(client, (u8 *)g_dma_buff_pa, writelen);
-		if (ret != writelen)
-			FTS_ERROR("i2c_master_send fail,ret=%d", ret);
-		else
-			break;
-	}
-	client->addr = client->addr & I2C_MASK_FLAG & (~I2C_DMA_FLAG);
-	mutex_unlock(&ts_data->bus_lock);
-
-	return ret;
-}
-#else
-int fts_read(u8 *cmd, u32 cmdlen, u8 *data, u32 datalen)
-{
-	int ret = 0;
-	int i = 0;
-	struct fts_ts_data *ts_data = fts_data;
-	struct i2c_msg msg_list[2];
-	struct i2c_msg *msg = NULL;
-	int msg_num = 0;
-
-	/* must have data when read */
-	if (!ts_data || !ts_data->client || !data || !datalen ||
-	    (datalen >= I2C_BUF_LENGTH) || (cmdlen >= I2C_BUF_LENGTH)) {
-		FTS_ERROR(
-			"fts_data/client/cmdlen(%d)/data/datalen(%d) is invalid",
-			cmdlen, datalen);
-		return -EINVAL;
-	}
-
-	mutex_lock(&ts_data->bus_lock);
-	memset(&msg_list[0], 0, sizeof(struct i2c_msg));
-	memset(&msg_list[1], 0, sizeof(struct i2c_msg));
-	memcpy(ts_data->bus_tx_buf, cmd, cmdlen);
-	msg_list[0].addr = ts_data->client->addr;
-	msg_list[0].flags = 0;
-	msg_list[0].len = cmdlen;
-	msg_list[0].buf = ts_data->bus_tx_buf;
-	msg_list[1].addr = ts_data->client->addr;
-	msg_list[1].flags = I2C_M_RD;
-	msg_list[1].len = datalen;
-	msg_list[1].buf = ts_data->bus_rx_buf;
-	if (cmd && cmdlen) {
-		msg = &msg_list[0];
-		msg_num = 2;
+	memset(msgs, 0, sizeof(msgs));
+	msgs[0].addr = client->addr;
+	if (writelen > 0) {
+		msgs[0].flags = 0;
+		msgs[0].len = writelen;
+		msgs[0].buf = writebuf;
+		msgs[1].addr = client->addr;
+		msgs[1].flags = I2C_M_RD;
+		msgs[1].len = readlen;
+		msgs[1].buf = readbuf;
+		ret = i2c_transfer(client->adapter, msgs, 2);
 	} else {
-		msg = &msg_list[1];
-		msg_num = 1;
+		msgs[0].flags = I2C_M_RD;
+		msgs[0].len = readlen;
+		msgs[0].buf = readbuf;
+		ret = i2c_transfer(client->adapter, msgs, 1);
 	}
-
-	for (i = 0; i < I2C_RETRY_NUMBER; i++) {
-		ret = i2c_transfer(ts_data->client->adapter, msg, msg_num);
-		if (ret < 0) {
-			FTS_ERROR("i2c_transfer(read) fail,ret:%d", ret);
-		} else {
-			memcpy(data, ts_data->bus_rx_buf, datalen);
-			break;
-		}
-	}
-
-	mutex_unlock(&ts_data->bus_lock);
+	if (ret < 0)
+		FTS_ERROR("i2c_transfer(read) failed: %d", ret);
+out:
+	mutex_unlock(&fts_i2c_lock);
 	return ret;
 }
 
-int fts_write(u8 *writebuf, u32 writelen)
+int fts_i2c_write(struct i2c_client *client, u8 *writebuf, int writelen)
 {
-	int ret = 0;
-	int i = 0;
-	struct fts_ts_data *ts_data = fts_data;
-	struct i2c_msg msgs;
+	struct i2c_msg msg;
+	int ret;
 
-	if (!ts_data || !ts_data->client || !writebuf || !writelen ||
-	    (writelen >= I2C_BUF_LENGTH)) {
-		FTS_ERROR("fts_data/client/data/datalen(%d) is invalid",
-			  writelen);
+	if (!client) {
+		FTS_ERROR("fts_i2c_write: client is null");
 		return -EINVAL;
 	}
-
-	mutex_lock(&ts_data->bus_lock);
-	memset(&msgs, 0, sizeof(struct i2c_msg));
-	memcpy(ts_data->bus_tx_buf, writebuf, writelen);
-	msgs.addr = ts_data->client->addr;
-	msgs.flags = 0;
-	msgs.len = writelen;
-	msgs.buf = ts_data->bus_tx_buf;
-	for (i = 0; i < I2C_RETRY_NUMBER; i++) {
-		ret = i2c_transfer(ts_data->client->adapter, &msgs, 1);
-		if (ret < 0)
-			FTS_ERROR("i2c_transfer(write) fail,ret:%d", ret);
-		else
-			break;
-
+	mutex_lock(&fts_i2c_lock);
+	if (writelen < 1) {
+		ret = 0;
+		goto out;
 	}
-	mutex_unlock(&ts_data->bus_lock);
+	memset(&msg, 0, sizeof(msg));
+	msg.addr = client->addr;
+	msg.flags = 0;
+	msg.len = writelen;
+	msg.buf = writebuf;
+	ret = i2c_transfer(client->adapter, &msg, 1);
+	if (ret < 0)
+		FTS_ERROR("i2c_transfer(write) failed: %d", ret);
+out:
+	mutex_unlock(&fts_i2c_lock);
 	return ret;
 }
-#endif
 
-int fts_read_reg(u8 addr, u8 *value)
+int fts_i2c_write_reg(struct i2c_client *client, u8 addr, u8 value)
 {
-	return fts_read(&addr, 1, value, 1);
+	u8 buf[2] = { addr, value };
+
+	return fts_i2c_write(client, buf, sizeof(buf));
 }
 
-int fts_write_reg(u8 addr, u8 value)
+int fts_i2c_read_reg(struct i2c_client *client, u8 addr, u8 *value)
 {
-	u8 buf[2] = {0};
-
-	buf[0] = addr;
-	buf[1] = value;
-	return fts_write(buf, sizeof(buf));
+	return fts_i2c_read(client, &addr, 1, value, 1);
 }
 
-int fts_bus_init(struct fts_ts_data *ts_data)
+void fts_i2c_hid2std(struct i2c_client *client)
+{
+	u8 cmd[] = { 0xeb, 0xaa, 0x09 };
+	u8 resp[3] = { 0 };
+	int ret;
+
+	if (!client) {
+		FTS_ERROR("fts_i2c_hid2std: client is null");
+		return;
+	}
+	ret = fts_i2c_write(client, cmd, sizeof(cmd));
+	if (ret < 0) {
+		FTS_ERROR("HID to standard write failed: %d", ret);
+		return;
+	}
+	msleep(10);
+	ret = fts_i2c_read(client, NULL, 0, resp, sizeof(resp));
+	if (ret < 0) {
+		FTS_ERROR("HID to standard read failed: %d", ret);
+		return;
+	}
+	if (resp[0] != 0xeb || resp[1] != 0xaa || resp[2] != 0x08)
+		FTS_ERROR("HID to standard response invalid: %02x %02x %02x",
+			resp[0], resp[1], resp[2]);
+}
+
+int fts_i2c_init(void)
 {
 	FTS_FUNC_ENTER();
-#ifdef CONFIG_MTK_I2C_EXTENSION
-	fts_i2c_msg_dma_alloct();
-#endif
-
-	ts_data->bus_tx_buf = kzalloc(I2C_BUF_LENGTH, GFP_KERNEL);
-	if (ts_data->bus_tx_buf == NULL) {
-		FTS_ERROR("failed to allocate memory for bus_tx_buf");
-		return -ENOMEM;
-	}
-
-	ts_data->bus_rx_buf = kzalloc(I2C_BUF_LENGTH, GFP_KERNEL);
-	if (ts_data->bus_rx_buf == NULL) {
-		FTS_ERROR("failed to allocate memory for bus_rx_buf");
-		return -ENOMEM;
-	}
 	FTS_FUNC_EXIT();
 	return 0;
 }
 
-int fts_bus_exit(struct fts_ts_data *ts_data)
+int fts_i2c_exit(void)
 {
 	FTS_FUNC_ENTER();
-#ifdef CONFIG_MTK_I2C_EXTENSION
-	fts_i2c_msg_dma_release();
-#endif
-
-	if (ts_data && ts_data->bus_tx_buf) {
-		kfree(ts_data->bus_tx_buf);
-		ts_data->bus_tx_buf = NULL;
-	}
-
-	if (ts_data && ts_data->bus_rx_buf) {
-		kfree(ts_data->bus_rx_buf);
-		ts_data->bus_rx_buf = NULL;
-	}
 	FTS_FUNC_EXIT();
 	return 0;
 }

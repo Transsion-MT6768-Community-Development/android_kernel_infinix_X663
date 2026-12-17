@@ -1,14 +1,21 @@
-#
-# Focaltech Touchscreen driver configuration
-#
+# FT3158 Focaltech touchscreen configuration
 
-config TOUCHSCREEN_FTS
-    bool "Focaltech Touchscreen"
-    default n
-    help
-      Say Y here if you have Focaltech touch panel.
-      If unsure, say N.
-config TOUCHSCREEN_FTS_DIRECTORY
-    string "Focaltech ts directory name"
-    default "focaltech_touch"
-    depends on TOUCHSCREEN_FTS
+config TOUCHSCREEN_MTK_FT3158_COMMON
+	bool "Focaltech FT3158 common touchscreen support"
+	depends on TOUCHSCREEN_MTK_FOCALTECH_TS
+	default n
+
+config TOUCHSCREEN_MTK_FTS_DIRECTORY
+	string "Focaltech touchscreen directory name"
+	depends on TOUCHSCREEN_MTK_FOCALTECH_TS
+	default "focaltech_touch"
+
+config CTP_FOD_FUNCTION
+	bool "Focaltech fingerprint-on-display touch support"
+	depends on TOUCHSCREEN_MTK_FOCALTECH_TS
+	default n
+
+config TRAN_BORDER_SUPPRESSION
+	bool "Transsion touch border suppression"
+	depends on TOUCHSCREEN_MTK_FOCALTECH_TS
+	default n

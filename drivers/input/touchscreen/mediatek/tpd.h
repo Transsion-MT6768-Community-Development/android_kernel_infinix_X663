@@ -164,6 +164,7 @@ extern void tpd_get_dts_info(void);
 #endif
 extern void tpd_gpio_as_int(int pin);
 extern void tpd_gpio_output(int pin, int level);
+extern void tpd_power_status(int status);
 extern const struct of_device_id touch_of_match[];
 #ifdef TPD_DEBUG_CODE
 #include "tpd_debug.h"

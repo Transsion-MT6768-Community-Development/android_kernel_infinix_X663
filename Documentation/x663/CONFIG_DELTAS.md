@@ -2,8 +2,8 @@
 
 Generated from the independently extracted stock config and unmodified candidate Kconfig. An absent symbol is a porting lead, not automatic proof that a separate driver is required.
 
-- Total absent requested symbols: **228**
-- Absent symbols requested with a non-`n` value: **113**
+- Total absent requested symbols: **224**
+- Absent symbols requested with a non-`n` value: **109**
 - Full data: `logs/config-differences.tsv` and `.json`
 
 ## Enabled absent symbols by prefix
@@ -23,12 +23,6 @@ CONFIG_ARK=y
 ### CHARGER_RT9470D (1)
 
 ```text
-```
-
-### CTP (1)
-
-```text
-CONFIG_CTP_FOD_FUNCTION=y
 ```
 
 ### CUSTOM_TRAN (9)
@@ -293,13 +287,6 @@ CONFIG_SDCARD_FS=y
 CONFIG_SPECULATIVE_PAGE_FAULT=y
 ```
 
-### TOUCHSCREEN_MTK (2)
-
-```text
-CONFIG_TOUCHSCREEN_MTK_FT3158_COMMON=y
-CONFIG_TOUCHSCREEN_MTK_FTS_DIRECTORY="focaltech_touch"
-```
-
 ### TRAN_AFTER (1)
 
 ```text
@@ -319,12 +306,6 @@ CONFIG_TRAN_ANDROID_BINDER_SF_PROXY_MONITOR=y
 
 ```text
 CONFIG_TRAN_BATTERY_AGING=y
-```
-
-### TRAN_BORDER (1)
-
-```text
-CONFIG_TRAN_BORDER_SUPPRESSION=y
 ```
 
 ### TRAN_CAMERA (1)

@@ -41,6 +41,7 @@ struct pinctrl *pinctrl1;
 struct pinctrl_state *pins_default;
 struct pinctrl_state *eint_as_int, *eint_output0,
 		*eint_output1, *rst_output0, *rst_output1;
+struct pinctrl_state *vdd_enable, *vdd_disable;
 const struct of_device_id touch_of_match[] = {
 	{ .compatible = "mediatek,touch", },
 	{ .compatible = "mediatek,mt8167-touch", },
@@ -175,6 +176,20 @@ void tpd_gpio_output(int pin, int level)
 	}
 	mutex_unlock(&tpd_set_gpio_mutex);
 }
+void tpd_power_status(int status)
+{
+	struct pinctrl_state *state;
+
+	mutex_lock(&tpd_set_gpio_mutex);
+	if (!IS_ERR_OR_NULL(vdd_enable)) {
+		state = status ? vdd_enable : vdd_disable;
+		pinctrl_select_state(pinctrl1, state);
+	} else {
+		TPD_DMESG("tpd power pinctrl is unavailable\n");
+	}
+	mutex_unlock(&tpd_set_gpio_mutex);
+}
+
 int tpd_get_gpio_info(struct platform_device *pdev)
 {
 	int ret;
@@ -228,6 +243,13 @@ int tpd_get_gpio_info(struct platform_device *pdev)
 		}
 	}
 	TPD_DEBUG("[tpd%d] mt_tpd_pinctrl----------\n", pdev->id);
+	vdd_enable = pinctrl_lookup_state(pinctrl1, "state_vdd_enable");
+	if (IS_ERR(vdd_enable))
+		TPD_DMESG("Cannot find pinctrl state_vdd_enable!\n");
+	vdd_disable = pinctrl_lookup_state(pinctrl1, "state_vdd_disable");
+	if (IS_ERR(vdd_disable))
+		TPD_DMESG("Cannot find pinctrl state_vdd_disable!\n");
+
 	return 0;
 }
 
