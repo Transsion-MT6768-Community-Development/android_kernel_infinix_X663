@@ -293,6 +293,23 @@ struct charger_custom_data {
 
 	int bc12_charger;
 
+	/* Transsion IR compensation and PE50/DV2 parameters */
+	bool enable_ir_comp;
+	int r_bat_comp;
+	int v_comp_max;
+	int termination_current;
+	int dv2_chg_cv;
+	int dv2_chg_eoc;
+	int dv2_chg_mid_cv;
+	int dv2_chg_mid_eoc;
+	int comp_ir;
+	int comp_iv;
+	bool enable_18w_flash;
+	u32 wireless_input_current;
+	u32 wireless_charger_current;
+	u32 wireless_input_current_epp;
+	u32 wireless_charger_current_epp;
+
 	/* pd */
 	int pd_vbus_upper_bound;
 	int pd_vbus_low_bound;

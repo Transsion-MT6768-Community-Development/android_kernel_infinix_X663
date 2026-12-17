@@ -517,3 +517,22 @@ modified. No hardware values or drivers have been declared verified.
   `2f8ea22dc9ae534c0316b5ce4af8901bf4f665b0785a47f1478e8a83e5aa38c9`.
 - This is structural verification only. No physical DCP/RFC adapter was tested,
   and PE50 states, full JEITA and protocol reporting remain open.
+
+## PE50 charging-state milestone
+
+- Added stock PE50 ready/start/running states 14 and 15. PE50 readiness takes
+  precedence over PE40 and disables PE20, PE, HVDCP20 and TC30 before starting
+  the algorithm. Start failure restores `CHR_CC`; stopped/running completion
+  restores ordinary charger-current programming and `pe5.online = false`.
+- Implemented `pe50_set_chg_para`: normal starts use `battery_cv` and
+  `termination_current`; running DV2 sessions use `dv2_chg_cv` and
+  `dv2_chg_eoc`. Added stock IR/compensation, termination, DV2 and wireless DT
+  fields and their recovered defaults, plus `charger_dev_set_comp_ir/iv`.
+- Added PE50 thermal and SW-JEITA CV updates, capacity-test gating, and the
+  stock `PUMPSTAT=1` notification for non-wireless entry. Existing direct
+  protocol callbacks remain unchanged at 49/49 and 19/19.
+- Full build passes without PE50 warnings. Final build:
+  `logs/x663-pe50-build.log`; `Image.gz` SHA-256:
+  `c1f933fd6b776c9e6891a8229d0fa1c85a99f6485f437f8e2bef0fd24217e6d7`.
+- This is structural validation only. PE50 hardware negotiation, complete
+  JEITA behavior and protocol reporting remain unverified.

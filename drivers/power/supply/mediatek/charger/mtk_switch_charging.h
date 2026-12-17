@@ -10,6 +10,11 @@
  *  Switch Charging State
  ****************************************************************************/
 
+enum {
+	CHR_PE50_INIT = 14,
+	CHR_PE50_RUNNING = 15,
+};
+
 struct switch_charging_alg_data {
 	int state;
 	bool disable_charging;

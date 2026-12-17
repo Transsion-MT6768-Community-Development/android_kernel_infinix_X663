@@ -2373,6 +2373,8 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	info->enable_pe_5 = of_property_read_bool(np, "enable_pe_5");
 	info->enable_hvdcp20 = of_property_read_bool(np, "enable_hvdcp20");
 	info->enable_tc30 = of_property_read_bool(np, "enable_tc30");
+	info->data.enable_ir_comp = of_property_read_bool(np, "enable_ir_comp");
+	info->data.enable_18w_flash = of_property_read_bool(np, "enable_18w_flash");
 	info->enable_type_c = of_property_read_bool(np, "enable_type_c");
 	info->enable_dynamic_mivr =
 			of_property_read_bool(np, "enable_dynamic_mivr");
@@ -2387,6 +2389,59 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 		chr_err("use default BATTERY_CV:%d\n", BATTERY_CV);
 		info->data.battery_cv = BATTERY_CV;
 	}
+
+	if (of_property_read_u32(np, "r_bat_comp", &val) >= 0)
+		info->data.r_bat_comp = val;
+	else
+		info->data.r_bat_comp = 40;
+	if (of_property_read_u32(np, "v_comp_max", &val) >= 0)
+		info->data.v_comp_max = val;
+	else
+		info->data.v_comp_max = 100000;
+	if (of_property_read_u32(np, "termination_current", &val) >= 0)
+		info->data.termination_current = val;
+	else
+		info->data.termination_current = 200000;
+	if (of_property_read_u32(np, "dv2_chg_cv", &val) >= 0)
+		info->data.dv2_chg_cv = val;
+	else
+		info->data.dv2_chg_cv = 4400000;
+	if (of_property_read_u32(np, "dv2_chg_eoc", &val) >= 0)
+		info->data.dv2_chg_eoc = val;
+	else
+		info->data.dv2_chg_eoc = 500000;
+	if (of_property_read_u32(np, "dv2_chg_mid_cv", &val) >= 0)
+		info->data.dv2_chg_mid_cv = val;
+	else
+		info->data.dv2_chg_mid_cv = 4400000;
+	if (of_property_read_u32(np, "dv2_chg_mid_eoc", &val) >= 0)
+		info->data.dv2_chg_mid_eoc = val;
+	else
+		info->data.dv2_chg_mid_eoc = 500000;
+	if (of_property_read_u32(np, "comp_ir", &val) >= 0)
+		info->data.comp_ir = val;
+	else
+		info->data.comp_ir = 25000;
+	if (of_property_read_u32(np, "comp_iv", &val) >= 0)
+		info->data.comp_iv = val;
+	else
+		info->data.comp_iv = 64000;
+	if (of_property_read_u32(np, "wireless_input_current", &val) >= 0)
+		info->data.wireless_input_current = val;
+	else
+		info->data.wireless_input_current = 500000;
+	if (of_property_read_u32(np, "wireless_charger_current", &val) >= 0)
+		info->data.wireless_charger_current = val;
+	else
+		info->data.wireless_charger_current = 500000;
+	if (of_property_read_u32(np, "wireless_input_current_epp", &val) >= 0)
+		info->data.wireless_input_current_epp = val;
+	else
+		info->data.wireless_input_current_epp = 1500000;
+	if (of_property_read_u32(np, "wireless_charger_current_epp", &val) >= 0)
+		info->data.wireless_charger_current_epp = val;
+	else
+		info->data.wireless_charger_current_epp = 2500000;
 
 	if (of_property_read_u32(np, "max_charger_voltage", &val) >= 0)
 		info->data.max_charger_voltage = val;

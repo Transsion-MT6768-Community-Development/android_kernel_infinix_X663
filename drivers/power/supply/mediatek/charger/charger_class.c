@@ -899,6 +899,26 @@ int charger_dev_set_dp_3_0_v(struct charger_device *chg_dev, bool stat)
 }
 EXPORT_SYMBOL(charger_dev_set_dp_3_0_v);
 
+int charger_dev_set_comp_ir(struct charger_device *chg_dev, u32 ir)
+{
+	if (chg_dev != NULL && chg_dev->ops != NULL &&
+	    chg_dev->ops->set_comp_ir)
+		return chg_dev->ops->set_comp_ir(chg_dev, ir);
+
+	return -ENOTSUPP;
+}
+EXPORT_SYMBOL(charger_dev_set_comp_ir);
+
+int charger_dev_set_comp_iv(struct charger_device *chg_dev, u32 iv)
+{
+	if (chg_dev != NULL && chg_dev->ops != NULL &&
+	    chg_dev->ops->set_comp_iv)
+		return chg_dev->ops->set_comp_iv(chg_dev, iv);
+
+	return -ENOTSUPP;
+}
+EXPORT_SYMBOL(charger_dev_set_comp_iv);
+
 int charger_dev_set_dp_0_6_v(struct charger_device *chg_dev)
 {
 	if (chg_dev != NULL && chg_dev->ops != NULL &&

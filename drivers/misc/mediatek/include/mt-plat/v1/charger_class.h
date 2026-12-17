@@ -223,6 +223,8 @@ static inline void *charger_get_data(
 }
 
 extern int charger_dev_set_dp_3_0_v(struct charger_device *dev, bool stat);
+extern int charger_dev_set_comp_ir(struct charger_device *dev, u32 ir);
+extern int charger_dev_set_comp_iv(struct charger_device *dev, u32 iv);
 extern int charger_dev_set_dp_0_6_v(struct charger_device *dev);
 extern int charger_dev_set_dm_0_6_v(struct charger_device *dev);
 extern int charger_dev_set_dp_dm_recover(struct charger_device *dev);

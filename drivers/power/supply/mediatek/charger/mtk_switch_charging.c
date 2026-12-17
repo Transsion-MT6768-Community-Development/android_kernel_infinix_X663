@@ -76,6 +76,75 @@ static int _uA_to_mA(int uA)
 		return uA / 1000;
 }
 
+static bool pe50_rerun;
+static bool pe50_stop;
+static int chg_capacity_test_mode;
+
+int pe50_set_chg_para(struct charger_manager *info)
+{
+	struct switch_charging_alg_data *swchgalg = info->algorithm_data;
+	u32 cv, eoc;
+
+	if (!info->enable_pe_5)
+		return 0;
+	if (!pe50_rerun || swchgalg->state == CHR_BATFULL || pe50_stop) {
+		cv = info->data.battery_cv;
+		eoc = info->data.termination_current;
+	} else {
+		cv = info->data.dv2_chg_cv;
+		eoc = info->data.dv2_chg_eoc;
+	}
+	chr_info("%s: rerun=%d stop=%d cv=%d eoc=%d comp_ir=%d comp_iv=%d\n",
+		__func__, pe50_rerun, pe50_stop, cv, eoc,
+		info->data.comp_ir, info->data.comp_iv);
+	charger_dev_set_comp_ir(info->chg1_dev, info->data.comp_ir);
+	charger_dev_set_comp_iv(info->chg1_dev, info->data.comp_iv);
+	charger_dev_set_eoc_current(info->chg1_dev, eoc);
+	charger_dev_set_constant_voltage(info->chg1_dev, cv);
+	return 1;
+}
+
+static int mtk_switch_chr_pe50_init(struct charger_manager *info)
+{
+	struct switch_charging_alg_data *swchgalg = info->algorithm_data;
+	int ret;
+
+	ret = mtk_pe50_start(info);
+	if (ret < 0) {
+		info->pe5.online = false;
+		swchgalg->state = CHR_CC;
+	} else {
+		swchgalg->state = CHR_PE50_RUNNING;
+	}
+	return 0;
+}
+
+static int mtk_switch_chr_pe50_running(struct charger_manager *info)
+{
+	struct switch_charging_alg_data *swchgalg = info->algorithm_data;
+
+	if (mtk_pe50_is_running(info)) {
+		if (info->enable_hv_charging &&
+		    (chg_capacity_test_mode == 6 || chg_capacity_test_mode == 0)) {
+			pe50_rerun = true;
+			pe50_set_chg_para(info);
+			mtk_pe50_thermal_throttling(info,
+				info->chg1_data.thermal_input_current_limit);
+			if (info->enable_sw_jeita)
+				mtk_pe50_set_jeita_vbat_cv(info, info->sw_jeita.cv);
+			return 0;
+		}
+		mtk_pe50_stop_algo(info, true);
+	}
+	charger_dev_set_input_current(info->chg1_dev,
+		info->chg1_data.input_current_limit);
+	charger_dev_set_charging_current(info->chg1_dev,
+		info->chg1_data.charging_current_limit);
+	info->pe5.online = false;
+	swchgalg->state = CHR_CC;
+	return -EINVAL;
+}
+
 static void _disable_all_charging(struct charger_manager *info)
 {
 	charger_dev_enable(info->chg1_dev, false);
@@ -602,6 +671,37 @@ static int mtk_switch_chr_cc(struct charger_manager *info)
 
 	swchgalg->total_charging_time = charging_time.tv_sec;
 
+	if (mtk_pe50_is_ready(info) &&
+	    (chg_capacity_test_mode == 6 || chg_capacity_test_mode == 0)) {
+		chr_err("enter PE5.0!\n");
+		if (info->chr_type != WIRELESS_CHARGER)
+			mtk_chgstat_pump(info);
+		swchgalg->state = CHR_PE50_INIT;
+		info->pe5.online = true;
+		if (mtk_pe20_get_is_enable(info)) {
+			mtk_pe20_set_is_enable(info, false);
+			if (mtk_pe20_get_is_connect(info))
+				mtk_pe20_reset_ta_vchr(info);
+		}
+		if (mtk_pe_get_is_enable(info)) {
+			mtk_pe_set_is_enable(info, false);
+			if (mtk_pe_get_is_connect(info))
+				mtk_pe_reset_ta_vchr(info);
+		}
+		if (mtk_hvdcp20_get_is_enable(info)) {
+			mtk_hvdcp20_set_is_enable(info, false);
+			if (mtk_hvdcp20_get_is_connect(info))
+				mtk_hvdcp20_reset_ta_vchr(info);
+		}
+		if (mtk_tc30_get_is_enable(info)) {
+			if (mtk_tc30_get_is_connect(info))
+				mtk_tc30_reset_ta_vchr(info);
+			msleep(250);
+			mtk_tc30_set_is_enable(info, false);
+		}
+		return 1;
+	}
+
 	if (mtk_pe40_is_ready(info)) {
 		chr_err("enter PE4.0!\n");
 		swchgalg->state = CHR_PE40_INIT;
@@ -771,6 +871,14 @@ static int mtk_switch_charging_run(struct charger_manager *info)
 
 		case CHR_PE40_CC:
 			ret = mtk_switch_chr_pe40_cc(info);
+			break;
+
+		case CHR_PE50_INIT:
+			ret = mtk_switch_chr_pe50_init(info);
+			break;
+
+		case CHR_PE50_RUNNING:
+			ret = mtk_switch_chr_pe50_running(info);
 			break;
 
 		case CHR_BATFULL:
