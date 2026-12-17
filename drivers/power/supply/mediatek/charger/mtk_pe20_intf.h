@@ -47,6 +47,7 @@ extern void mtk_pe20_set_is_cable_out_occur(struct charger_manager *pinfo,
 
 extern bool mtk_pe20_get_to_check_chr_type(struct charger_manager *pinfo);
 extern bool mtk_pe20_get_is_connect(struct charger_manager *pinfo);
+extern bool mtk_pe20_get_fast_status(struct charger_manager *pinfo);
 extern bool mtk_pe20_get_is_enable(struct charger_manager *pinfo);
 
 #else /* NOT CONFIG_MTK_PUMP_EXPRESS_PLUS_20_SUPPORT */
@@ -99,6 +100,11 @@ static inline bool mtk_pe20_get_to_check_chr_type(struct charger_manager *pinfo)
 }
 
 static inline bool mtk_pe20_get_is_connect(struct charger_manager *pinfo)
+{
+	return false;
+}
+
+static inline bool mtk_pe20_get_fast_status(struct charger_manager *pinfo)
 {
 	return false;
 }

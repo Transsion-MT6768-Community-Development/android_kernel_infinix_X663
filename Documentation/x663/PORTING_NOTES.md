@@ -536,3 +536,18 @@ modified. No hardware values or drivers have been declared verified.
   `c1f933fd6b776c9e6891a8229d0fa1c85a99f6485f437f8e2bef0fd24217e6d7`.
 - This is structural validation only. PE50 hardware negotiation, complete
   JEITA behavior and protocol reporting remain unverified.
+
+## Charger protocol-reporting milestone
+
+- `Pump_Express` now returns stock values: DCP/RFC TA 2, direct-protocol fast
+  status 2, PE40/PE50/PDC 1, or the cached default. Wireless fast-charge result
+  3 remains inactive because no provider is present.
+- Added `Charger_Type`: DCP/RFC 9, direct fast status 10, otherwise the BC1.2
+  charger type. Added `tran_charger_full` with stock no-op store behavior.
+- Recovered `mtk_pe20_get_fast_status` and `mtk_pe_get_fast_status` as the
+  protocol-enabled flag and exposed PDC readiness through the existing class.
+- Full build passes without reporting warnings. Final build:
+  `logs/x663-charger-reporting-build.log`; `Image.gz` SHA-256:
+  `2a4b96945e0bf12a690572020f9e3b79d1f582d34823d965b61549fce381c045`.
+- Reporting is structurally verified only. Complete JEITA and physical adapter
+  behavior remain unverified.

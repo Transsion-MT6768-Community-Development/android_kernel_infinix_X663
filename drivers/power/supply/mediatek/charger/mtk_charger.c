@@ -3167,35 +3167,70 @@ static ssize_t show_Pump_Express(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
 	struct charger_manager *pinfo = dev->driver_data;
-	int is_ta_detected = 0;
+	unsigned int pump = 0;
+	bool fast;
 
-	pr_debug("[%s] chr_type:%d UISOC:%d startsoc:%d stopsoc:%d\n", __func__,
-		mt_get_charger_type(), battery_get_uisoc(),
-		pinfo->data.ta_start_battery_soc,
-		pinfo->data.ta_stop_battery_soc);
+	if (pinfo->enable_pe_2 && mtk_pe20_get_is_connect(pinfo))
+		pump = 1;
+	if (pinfo->enable_pe_plus && mtk_pe_get_is_connect(pinfo))
+		pump = 1;
+	if (mtk_is_TA_support_pd_pps(pinfo) || pinfo->is_pdc_run)
+		pump = 1;
 
-	if (IS_ENABLED(CONFIG_MTK_PUMP_EXPRESS_PLUS_20_SUPPORT)) {
-		/* Is PE+20 connect */
-		if (mtk_pe20_get_is_connect(pinfo))
-			is_ta_detected = 1;
-	}
-
-	if (IS_ENABLED(CONFIG_MTK_PUMP_EXPRESS_PLUS_SUPPORT)) {
-		/* Is PE+ connect */
-		if (mtk_pe_get_is_connect(pinfo))
-			is_ta_detected = 1;
-	}
-
-	if (mtk_is_TA_support_pd_pps(pinfo) == true || pinfo->is_pdc_run == true)
-		is_ta_detected = 1;
-
-	pr_debug("%s: detected = %d, pe20_connect = %d, pe_connect = %d\n",
-		__func__, is_ta_detected,
-		mtk_pe20_get_is_connect(pinfo),
-		mtk_pe_get_is_connect(pinfo));
-
-	return sprintf(buf, "%u\n", is_ta_detected);
+	if (!disable_pump_uevent &&
+	    prop_chgalgo_is_algo_ready(pinfo->pe5.pca_algo) &&
+	    dcp_get_ta_status())
+		return sprintf(buf, "2\n");
+	/* No wireless fast-charge provider is present in the X663 candidate. */
+	fast = mtk_pe20_get_fast_status(pinfo) |
+		mtk_pe_get_fast_status(pinfo) |
+		mtk_hvdcp20_get_fast_status(pinfo) |
+		mtk_tc30_get_fast_status(pinfo);
+	if (fast)
+		return sprintf(buf, "2\n");
+	if ((pinfo->enable_pe_4 || pinfo->enable_pe_5) &&
+	    pinfo->chr_type == STANDARD_CHARGER)
+		pump = 1;
+	if (mtk_is_pdc_ready(pinfo))
+		pump = 1;
+	return sprintf(buf, "%u\n", pump);
 }
+
+static ssize_t show_Charger_Type(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct charger_manager *pinfo = dev->driver_data;
+	unsigned int type;
+	bool fast;
+
+	if (prop_chgalgo_is_algo_ready(pinfo->pe5.pca_algo) &&
+	    dcp_get_ta_status())
+		return sprintf(buf, "9\n");
+	fast = mtk_pe20_get_fast_status(pinfo) |
+		mtk_pe_get_fast_status(pinfo) |
+		mtk_hvdcp20_get_fast_status(pinfo) |
+		mtk_tc30_get_fast_status(pinfo);
+	type = fast ? 10 : mt_get_charger_type();
+	return sprintf(buf, "%u\n", type);
+}
+
+static ssize_t show_tran_charger_full(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct charger_manager *pinfo = dev->driver_data;
+
+	return sprintf(buf, "%u\n", pinfo->tran_charger_full);
+}
+
+static ssize_t store_tran_charger_full(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	return count;
+}
+
+static DEVICE_ATTR(Charger_Type, 0444, show_Charger_Type, NULL);
+static DEVICE_ATTR(tran_charger_full, 0644, show_tran_charger_full,
+	store_tran_charger_full);
 
 static DEVICE_ATTR(Pump_Express, 0444, show_Pump_Express, NULL);
 
@@ -3538,6 +3573,12 @@ static int mtk_charger_setup_files(struct platform_device *pdev)
 		goto _out;
 	/* Pump express */
 	ret = device_create_file(&(pdev->dev), &dev_attr_Pump_Express);
+	if (ret)
+		goto _out;
+	ret = device_create_file(&(pdev->dev), &dev_attr_Charger_Type);
+	if (ret)
+		goto _out;
+	ret = device_create_file(&(pdev->dev), &dev_attr_tran_charger_full);
 	if (ret)
 		goto _out;
 

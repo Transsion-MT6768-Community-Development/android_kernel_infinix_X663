@@ -635,6 +635,11 @@ bool mtk_pe_get_is_connect(struct charger_manager *pinfo)
 	return pinfo->pe.is_connect;
 }
 
+bool mtk_pe_get_fast_status(struct charger_manager *pinfo)
+{
+	return pinfo->pe.is_enabled;
+}
+
 bool mtk_pe_get_is_enable(struct charger_manager *pinfo)
 {
 	return pinfo->pe.is_enabled;

@@ -112,7 +112,7 @@ end:
 }
 
 
-static bool mtk_is_pdc_ready(struct charger_manager *info)
+bool mtk_is_pdc_ready(struct charger_manager *info)
 {
 	if (info->pd_type == MTK_PD_CONNECT_PE_READY_SNK ||
 		info->pd_type == MTK_PD_CONNECT_PE_READY_SNK_PD30)
