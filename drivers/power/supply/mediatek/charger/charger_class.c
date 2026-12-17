@@ -930,13 +930,11 @@ int charger_dev_set_dp_dm_recover(struct charger_device *chg_dev)
 EXPORT_SYMBOL(charger_dev_set_dp_dm_recover);
 
 int charger_dev_set_dp_dm(struct charger_device *chg_dev,
-	enum dpdm_ctrl_status dp_status, enum dpdm_ctrl_status dm_status,
-	bool en_rfc_detect)
+	enum dpdm_ctrl_status dp_status, enum dpdm_ctrl_status dm_status)
 {
 	if (chg_dev != NULL && chg_dev->ops != NULL &&
 	    chg_dev->ops->set_dp_dm)
-		return chg_dev->ops->set_dp_dm(chg_dev, dp_status, dm_status,
-			en_rfc_detect);
+		return chg_dev->ops->set_dp_dm(chg_dev, dp_status, dm_status);
 
 	return -ENOTSUPP;
 }

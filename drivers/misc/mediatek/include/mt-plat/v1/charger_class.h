@@ -105,7 +105,7 @@ struct charger_ops {
 	int (*is_direct_charging_vbuslowerr)(struct charger_device *dev, bool *err);
 	int (*init_direct_charging_chip)(struct charger_device *dev);
 	int (*is_direct_charging_vbushigerr)(struct charger_device *dev, bool *err);
-	int (*set_dp_dm)(struct charger_device *dev, enum dpdm_ctrl_status dp_status, enum dpdm_ctrl_status dm_status, bool en_rfc_detect);
+	int (*set_dp_dm)(struct charger_device *dev, enum dpdm_ctrl_status dp_status, enum dpdm_ctrl_status dm_status);
 	int (*get_dp_dm)(struct charger_device *dev, bool dp);
 	int (*i2c_trans)(struct charger_device *dev, bool high);
 	int (*is_vbushigerr)(struct charger_device *dev, bool *err);
@@ -227,8 +227,7 @@ extern int charger_dev_set_dp_0_6_v(struct charger_device *dev);
 extern int charger_dev_set_dm_0_6_v(struct charger_device *dev);
 extern int charger_dev_set_dp_dm_recover(struct charger_device *dev);
 extern int charger_dev_set_dp_dm(struct charger_device *dev,
-	enum dpdm_ctrl_status dp_status, enum dpdm_ctrl_status dm_status,
-	bool en_rfc_detect);
+	enum dpdm_ctrl_status dp_status, enum dpdm_ctrl_status dm_status);
 extern int charger_dev_get_dp_dm(struct charger_device *dev, bool dp);
 extern int charger_dev_i2c_trans(struct charger_device *dev, bool high);
 extern int charger_dev_soft_reset(struct charger_device *dev);

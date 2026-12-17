@@ -485,3 +485,15 @@ modified. No hardware values or drivers have been declared verified.
 - This is source/structure validation only. No physical chip was detected and
   no TEE enrollment/authentication, IRQ, vendor proc or suspend/resume flow was
   tested. The exact active sensor remains a runtime question.
+
+## DP/DM stock API correction
+
+- Confirmed from stock instructions that `charger_dev_set_dp_dm` takes only DP
+  and DM status arguments; removed the invented `en_rfc_detect` parameter from
+  the class wrapper and HL7138 implementation.
+- Restored the stock helper's initial writes: `0x19=0/1`, `0x1a=0x80/0xc0`,
+  `0x16=0x38/0x38`, `0x16=7/7`, `0x19=0x80/0x80`, and `0x1a=0x20/0x20` before
+  DP/DM selection. Full build passes and both RT9470D (49/49) and HL7138
+  (19/19) operation tables remain unchanged.
+- `Image.gz` SHA-256:
+  `5185da9c483e169da9a54ff47f14a4578fdef8caefd31a6ef0b53beef9ce8ddc`.

@@ -1475,7 +1475,7 @@ static int hl7138_rfc_reset(struct charger_device *chg_dev)
 	return ret;
 }
 static int __hl7138_set_dp_dm(struct hl7138_chip *chip, enum dpdm_ctrl_status dp_status,
-	enum dpdm_ctrl_status dm_status, bool en_rfc_detect)
+	enum dpdm_ctrl_status dm_status)
 {
 	int ret = 0;
 
@@ -1484,9 +1484,12 @@ static int __hl7138_set_dp_dm(struct hl7138_chip *chip, enum dpdm_ctrl_status dp
 		return ret;
 	}
 
-	if (en_rfc_detect) {
-		hl7138_en_rfc_detect(chip);
-	}
+	hl7138_i2c_update_bits(chip, HL7138_REG_19, 0, 1);
+	hl7138_i2c_update_bits(chip, HL7138_REG_1A, 0x80, 0xc0);
+	hl7138_i2c_update_bits(chip, HL7138_REG_16, 0x38, 0x38);
+	hl7138_i2c_update_bits(chip, HL7138_REG_16, 7, 7);
+	hl7138_i2c_update_bits(chip, HL7138_REG_19, 0x80, 0x80);
+	hl7138_i2c_update_bits(chip, HL7138_REG_1A, 0x20, 0x20);
 
 #if IS_ENABLED(CONFIG_TRAN_USB_CONTROL)
 	if (chip->rfc_control_type == 3) {
@@ -1544,11 +1547,11 @@ static int __hl7138_set_dp_dm(struct hl7138_chip *chip, enum dpdm_ctrl_status dp
 }
 
 static int hl7138_set_dp_dm(struct charger_device *chg_dev, enum dpdm_ctrl_status dp_status,
-	enum dpdm_ctrl_status dm_status, bool en_rfc_detect)
+	enum dpdm_ctrl_status dm_status)
 {
 	struct hl7138_chip *chip = charger_get_data(chg_dev);
 	int ret = 0;
-	__hl7138_set_dp_dm(chip, dp_status, dm_status, en_rfc_detect);
+	__hl7138_set_dp_dm(chip, dp_status, dm_status);
 
 	dev_info(chip->dev, "%s %d/%d\n", __func__, dp_status, dm_status);
 	return ret;
@@ -2124,7 +2127,7 @@ static void hl7138_i2c_shutdown(struct i2c_client *client)
 		return;
 	dev_info(&client->dev, "%s\n", __func__);
 	disable_irq(chip->irq);
-	__hl7138_set_dp_dm(chip, DPDM_CTRL_HZ, DPDM_CTRL_HZ, true);
+	__hl7138_set_dp_dm(chip, DPDM_CTRL_HZ, DPDM_CTRL_HZ);
 }
 
 static int hl7138_i2c_remove(struct i2c_client *client)
