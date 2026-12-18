@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 214 | Includes 112 stock-`n` entries and 103 non-`n` entries |
-| Non-`n` absent symbols | 102 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 212 | Includes 112 stock-`n` entries and 103 non-`n` entries |
+| Non-`n` absent symbols | 100 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -21,7 +21,7 @@ A symbol in `x663_defconfig` is not proof that code exists or that the final
 `.config` enables it. Conversely, an absent Kconfig symbol is not proof that a
 feature is missing when the ported implementation is active unconditionally.
 
-## 1. Ported behavior; no alias required (16)
+## 1. Ported behavior; no alias required (15)
 
 These values have no candidate `CONFIG_*` consumer, but their relevant behavior
 is already implemented by the X663 source path. Defining empty Kconfig symbols
@@ -32,15 +32,16 @@ would change only config text, not the image.
 | `CUSTOM_TRAN_KERNEL_MAIN_IMGSENSOR`, `MAIN2`, `MAIN3`, `MAIN4`, `SUB`, `SUB2` | Exact camera routing and empty optional slots are encoded by the verified sensor lists, drivers and Makefiles |
 | `MTK_FLASHLIGHT_SWITCH_CHANNEL`, `TRAN_FLASHLIGHT_COMPT_DRIVER` | AW36515/OCP81375 channel and compatibility behavior is integrated by their native driver symbols |
 | `PROP_TA_CLASS`, `RFC_TA` | Charger class, proprietary TA and RFC detection paths are built by the charger port |
-| `TRAN_CHARGER_DIR`, `TRAN_CHARGER_EXTERN_JEITA`, `TRAN_CHARGER_FUNCS_ADD` | Transsion charger helpers and full external JEITA are linked unconditionally |
+| `TRAN_CHARGER_EXTERN_JEITA`, `TRAN_CHARGER_FUNCS_ADD` | Transsion charger helpers and full external JEITA are linked unconditionally |
 | `TRAN_LCM_POWER_GPIO`, `TRAN_LCM_SHUTDOWN_ENABLE` | Recovered LCM power and shutdown callbacks are linked unconditionally |
 | `TRAN_SECOND_PA` | DT-controlled `dual_speaker_gpio` support is implemented by the MT6768 Transsion audio path |
 
-`TRAN_BATTERY_AGING` has since moved out of this absent-symbol section: it now
-has a real Kconfig definition, driver, gauge caller and charger-state consumer,
-and resolves to `y`. It is not counted as another no-alias entry.
+`TRAN_BATTERY_AGING` and `TRAN_CHARGER_DIR` have since moved out of this
+absent-symbol section: they now have real Kconfig definitions and consumers and
+resolve to `y`. `TRAN_CHARGER_AGING_SUPPORT` likewise moved out of the
+no-consumer section. They are not counted as additional no-alias entries.
 
-The 16 underlying symbol names, including the exact string-valued camera
+The 15 underlying symbol names, including the exact string-valued camera
 records, are retained in `x663_defconfig` as firmware evidence:
 
 ```text
@@ -53,7 +54,6 @@ CONFIG_CUSTOM_TRAN_KERNEL_SUB_IMGSENSOR
 CONFIG_MTK_FLASHLIGHT_SWITCH_CHANNEL
 CONFIG_PROP_TA_CLASS
 CONFIG_RFC_TA
-CONFIG_TRAN_CHARGER_DIR
 CONFIG_TRAN_CHARGER_EXTERN_JEITA
 CONFIG_TRAN_CHARGER_FUNCS_ADD
 CONFIG_TRAN_FLASHLIGHT_COMPT_DRIVER
@@ -96,7 +96,7 @@ provider would either be ineffective or cause compile/link failures.
 | `MTK_SELINUX_AEE_WARNING` | Located in MT6357 throttling code, not evidence of an active MT6768 path; verify the built consumer before adding it |
 | `MTPROF` | TEE 400 and USB meta guards exist; X663 uses TEE 500, so audit the actual built consumers and profiling provider |
 
-## 5. No candidate consumer (71)
+## 5. No candidate consumer (70)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -154,7 +154,7 @@ CONFIG_PRINTK_MTK_UART_CONSOLE
 CONFIG_PRINTK_PREFIX_ENHANCE
 ```
 
-### Transsion frameworks and optional behavior (28)
+### Transsion frameworks and optional behavior (27)
 
 ```text
 CONFIG_TRAN_AFTER_SALE_TOOL
@@ -163,7 +163,6 @@ CONFIG_TRAN_ANDROID_BINDER_BUFFER_EXHAUST_MONITOR
 CONFIG_TRAN_ANDROID_BINDER_DEFER_WORK_BLOCK
 CONFIG_TRAN_ANDROID_BINDER_SF_PROXY_MONITOR
 CONFIG_TRAN_CAMERA_FAKE_STEREO_MAIN3
-CONFIG_TRAN_CHARGER_AGING_SUPPORT
 CONFIG_TRAN_CHARGER_OTG_LPO_SUPPORT
 CONFIG_TRAN_CHARGER_SW_OTG_SUPPORT
 CONFIG_TRAN_CHG_TYPE_DETECT_RETRY

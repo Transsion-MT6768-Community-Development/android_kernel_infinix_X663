@@ -654,3 +654,29 @@ modified. No hardware values or drivers have been declared verified.
 - `Image.gz` SHA-256:
   `4b7d5e382c6173f23dac86c77100465973de9694c589d6ec0c2150383cff86ad`.
   This is build/config/ABI validation only, not a boot or runtime claim.
+
+## Transsion battery-control core milestone
+
+- Added the stock `tran_battery` platform driver, all 11 mode-`0664` attributes,
+  the write-only `/proc/tran_chg_limit_current/limit_current` interface and the
+  `otg_ftm` character device with stock commands `0x40046b0f` and `0x40046b10`.
+  `tran_set_current` remains show-only. Driver and proc/char-device records were
+  checked in the linked image.
+- Integrated primary-charger and power-supply notifier handling, OTG/meta
+  pinctrl states, low-battery OTG shutdown, extcon `USB-HOST` state and the
+  `tran_get_otg_state()` helper. No boost-status substitute is used.
+- Added capacity-test and aging-mode control at the stock
+  `swchg_turn_on_charging()` call site. `TRAN_CHARGER_DIR` and
+  `TRAN_CHARGER_AGING_SUPPORT` now have real consumers and resolve to `y`.
+  JEITA PCB debug mode now uses its own store flag, and call-state limiting uses
+  stock `tran_bat_temp` rather than the unrelated `call_mode` symbol.
+- Full `Image.gz modules` build passes (`logs/x663-tran-battery-build.log`). All
+  36 recovered functions are linked with zero unclassified API mismatches;
+  remaining call deltas are moved JEITA DT reads, omitted diagnostics, compiler
+  call merging/inlining and source-version memory wrappers. All 11 attribute
+  records match stock. Module CRC totals remain 911/503/382/26 and stock modules
+  remain unsafe to load.
+- `Image.gz` SHA-256:
+  `d5b81c628e8898b909abee8fff431825f2749e3e427fef11607943a733aa0244`.
+  Physical OTG, capacity tests and charging behavior are untested. Saletool and
+  the remaining OTG LPO/SW-OTG framework options are not claimed as ported.

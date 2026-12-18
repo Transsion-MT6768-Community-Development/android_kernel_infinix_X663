@@ -4,12 +4,13 @@
 #include <linux/of.h>
 #include "mtk_charger_intf.h"
 #include "mtk_charger_init.h"
+#include "tran_battery.h"
 #include <mt-plat/mtk_boot_common.h>
 #include <mt-plat/mtk_thermal_monitor.h>
 
 static int jeita_below_t0_chg_cur;
 static int jeita_t0_to_t1_chg_cur = 1000000;
-static int jeita_t2_to_t3_chg_cur = 2000000;
+int jeita_t2_to_t3_chg_cur = 2000000;
 static int jeita_t3_to_t4_chg_cur = 2000000;
 static int jeita_above_t4_chg_cur;
 static int jeita_below_t0_input_cur;
@@ -35,7 +36,14 @@ static int current_delta;
 static bool pe_jeita_active;
 static bool hvdcp20_jeita_active;
 static bool tc30_jeita_active;
-static int tran_force_current_ma;
+int tran_force_current_ma;
+unsigned int tran_bat_temp;
+bool pcb_thermal_store_ok;
+int pcb_debug_temp_step_one;
+int pcb_debug_cur_step_one;
+int pcb_debug_temp_step_two;
+int pcb_debug_cur_step_two;
+int pcb_debug_min_chg_cur;
 
 static u32 tran_read_u32(struct device_node *np, const char *name,
 	u32 default_value)
@@ -77,25 +85,33 @@ int mtk_tran_jeita_parse_dt(void)
 void change_current_by_pcb_temp(void)
 {
 	int temp, reduction = 0;
+	int step_one, cur_one, step_two, cur_two;
 
 	temp = mtk_thermal_get_temp(9);
 	if (temp == -1250040)
 		return;
-	if (!lcd_on) {
-		if (temp >= pcb_temp_step_one && temp <= pcb_temp_step_two)
-			reduction = pcb_cur_step_one * (temp - pcb_temp_step_one);
-		else if (temp >= pcb_temp_step_two)
-			reduction = pcb_cur_step_one *
-				(pcb_temp_step_two - pcb_temp_step_one) +
-				pcb_cur_step_two * (temp - pcb_temp_step_two);
+	if (pcb_thermal_store_ok) {
+		step_one = pcb_debug_temp_step_one;
+		cur_one = pcb_debug_cur_step_one;
+		step_two = pcb_debug_temp_step_two;
+		cur_two = pcb_debug_cur_step_two;
+	} else if (!lcd_on) {
+		step_one = pcb_temp_step_one;
+		cur_one = pcb_cur_step_one;
+		step_two = pcb_temp_step_two;
+		cur_two = pcb_cur_step_two;
 	} else {
-		if (temp >= lcd_temp_step_one && temp <= lcd_temp_step_two)
-			reduction = lcd_cur_step_one * (temp - lcd_temp_step_one);
-		else if (temp >= lcd_temp_step_two)
-			reduction = lcd_cur_step_one *
-				(lcd_temp_step_two - lcd_temp_step_one) +
-				lcd_cur_step_two * (temp - lcd_temp_step_two);
+		step_one = lcd_temp_step_one;
+		cur_one = lcd_cur_step_one;
+		step_two = lcd_temp_step_two;
+		cur_two = lcd_cur_step_two;
 	}
+
+	if (temp >= step_one && temp <= step_two)
+		reduction = cur_one * (temp - step_one);
+	else if (temp >= step_two)
+		reduction = cur_one * (step_two - step_one) +
+			cur_two * (temp - step_two);
 	if (reduction < 0)
 		reduction = 0;
 	if (reduction <= current_delta)
@@ -107,34 +123,39 @@ void change_current_by_temp(struct charger_manager *info)
 {
 	struct charger_data *pdata = &info->chg1_data;
 	int current_value;
+	int minimum_current;
 
 	if (!enable_pcb_tml)
 		return;
 	change_current_by_pcb_temp();
+	minimum_current = pcb_thermal_store_ok ? pcb_debug_min_chg_cur :
+		(lcd_on ? lcd_min_chg_cur : pcb_min_chg_cur);
 	if (current_delta < current_base) {
 		if (current_delta < 0)
 			current_delta = 0;
 	} else {
-		current_delta = current_base - (lcd_on ? lcd_min_chg_cur :
-			pcb_min_chg_cur);
+		current_delta = current_base - minimum_current;
 	}
 	current_value = current_base - current_delta;
-	if (!lcd_on && current_value < pcb_min_chg_cur &&
-	    info->sw_jeita.sm >= TEMP_T2_TO_T3)
+	if (pcb_thermal_store_ok) {
+		if (current_value < pcb_debug_min_chg_cur)
+			current_value = pcb_debug_min_chg_cur;
+	} else if (!lcd_on && current_value < pcb_min_chg_cur &&
+		   info->sw_jeita.sm >= TEMP_T2_TO_T3) {
 		current_value = pcb_min_chg_cur;
-	else if (lcd_on && current_value < lcd_min_chg_cur)
+	} else if (lcd_on && current_value < lcd_min_chg_cur) {
 		current_value = lcd_min_chg_cur;
+	}
 	if (!pe_jeita_active && !hvdcp20_jeita_active && !tc30_jeita_active &&
 	    !mtk_pdc_check_charger(info) && info->chr_type != WIRELESS_CHARGER)
 		pdata->input_current_limit = current_value;
 	pdata->charging_current_limit = current_value;
 }
 
-extern int call_mode;
 
 void change_current_by_call_stats(struct charger_manager *info)
 {
-	if (call_mode == 2 && info->chg1_data.charging_current_limit > 1200000)
+	if (tran_bat_temp == 2 && info->chg1_data.charging_current_limit > 1200000)
 		info->chg1_data.charging_current_limit = 1200000;
 }
 

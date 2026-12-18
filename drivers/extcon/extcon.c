@@ -33,6 +33,7 @@
 #include <linux/sysfs.h>
 
 #include "extcon.h"
+#include "../power/supply/mediatek/charger/tran_battery.h"
 
 #define SUPPORTED_CABLE_MAX	32
 
@@ -361,6 +362,13 @@ static void init_property(struct extcon_dev *edev, unsigned int id, int index)
 		memset(cable->disp_propval, 0, sizeof(cable->disp_propval));
 }
 
+static u8 tran_otg_state;
+
+u8 tran_get_otg_state(void)
+{
+	return tran_otg_state;
+}
+
 static ssize_t state_show(struct device *dev, struct device_attribute *attr,
 			  char *buf)
 {
@@ -374,6 +382,9 @@ static ssize_t state_show(struct device *dev, struct device_attribute *attr,
 		count += sprintf(buf + count, "%s=%d\n",
 				extcon_info[edev->supported_cable[i]].name,
 				 !!(edev->state & BIT(i)));
+		if (!strcmp(extcon_info[edev->supported_cable[i]].name,
+			    "USB-HOST"))
+			tran_otg_state = !!(edev->state & BIT(i));
 	}
 
 	return count;

@@ -23,7 +23,7 @@ int tran_Q_diff;
 int tran_aging_charger_type;
 
 static int tran_aging_debug;
-static int tran_is_aging_mode;
+int tran_is_aging_mode;
 static int aging_module = -1;
 static int aging_previous_soc = -1;
 static int aging_previous_coulomb;

@@ -59,6 +59,7 @@
 /* #include <musb_core.h> */ /* FIXME */
 #include "mtk_charger_intf.h"
 #include "mtk_switch_charging.h"
+#include "tran_battery.h"
 
 struct tag_bootmode {
 	u32 size;
@@ -504,7 +505,11 @@ static void swchg_turn_on_charging(struct charger_manager *info)
 		}
 	}
 
+#ifdef CONFIG_TRAN_CHARGER_AGING_SUPPORT
+	tran_ctl_aging_capacity(info->chg1_dev, charging_enable);
+#else
 	charger_dev_enable(info->chg1_dev, charging_enable);
+#endif
 }
 
 static int mtk_switch_charging_plug_in(struct charger_manager *info)
