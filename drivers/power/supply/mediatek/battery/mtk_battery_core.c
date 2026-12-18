@@ -645,17 +645,19 @@ void fgauge_get_profile_id(void)
 	}
 
 	bm_err("[%s]auxadc_voltage is %d\n", __func__, auxadc_voltage);
-	id_volt = (auxadc_voltage * 1500 / 4096) * 1000;
+	/* Stock X663 uses the raw 12-bit ADC code in millivolt-like units. */
+	id_volt = auxadc_voltage * 1000;
 	pr_err("[%s]battery_id_voltage is %d\n", __func__, id_volt);
 
 	my_battery_id_voltage = id_volt;
-	if (id_volt >= NVT_MIN_VOLTAGE && id_volt <= NVT_MAX_VOLTAGE) {
+	if (id_volt < 150000)
 		gm.battery_id = 0;
-	} else if (id_volt >= COSMX_MIN_VOLTAGE && id_volt <= COSMX_MAX_VOLTAGE) {
+	else if (id_volt < 1000000)
 		gm.battery_id = 1;
-	} else {
+	else if (id_volt < 1400000)
 		gm.battery_id = 2;
-	}
+	else
+		gm.battery_id = 3;
 
 	pr_err("[%s]Battery id (%d) volt (%d)\n",
 		__func__, gm.battery_id, id_volt);

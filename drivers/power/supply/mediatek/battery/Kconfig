@@ -18,6 +18,11 @@ config MTK_GAUGE_VERSION
 	  Select MTK Gauge Master version
 	  30: Gauge Master 3.0
 
+config MTK_GET_BATTERY_ID_BY_AUXADC
+	bool "Read battery profile ID from the auxADC battery-ID channel"
+	depends on MTK_GAUGE_VERSION = 30
+	depends on IIO
+
 config MTK_DISABLE_GAUGE
 	bool "disable Gauge Master 3.0"
 	default n

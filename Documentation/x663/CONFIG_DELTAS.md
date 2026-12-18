@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 211 | Includes 112 stock-`n` entries and 103 non-`n` entries |
-| Non-`n` absent symbols | 99 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 210 | Includes 112 stock-`n` entries and 103 non-`n` entries |
+| Non-`n` absent symbols | 98 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -38,9 +38,9 @@ would change only config text, not the image.
 
 `TRAN_BATTERY_AGING` and `TRAN_CHARGER_DIR` have since moved out of this
 absent-symbol section: they now have real Kconfig definitions and consumers and
-resolve to `y`. `TRAN_CHARGER_AGING_SUPPORT` and `TRAN_AFTER_SALE_TOOL` likewise
-moved out of the no-consumer section. They are not counted as additional
-no-alias entries.
+resolve to `y`. `TRAN_CHARGER_AGING_SUPPORT`, `TRAN_AFTER_SALE_TOOL` and
+`MTK_GET_BATTERY_ID_BY_AUXADC` likewise moved out of the no-consumer section.
+They are not counted as additional no-alias entries.
 
 The 15 underlying symbol names, including the exact string-valued camera
 records, are retained in `x663_defconfig` as firmware evidence:
@@ -97,7 +97,7 @@ provider would either be ineffective or cause compile/link failures.
 | `MTK_SELINUX_AEE_WARNING` | Located in MT6357 throttling code, not evidence of an active MT6768 path; verify the built consumer before adding it |
 | `MTPROF` | TEE 400 and USB meta guards exist; X663 uses TEE 500, so audit the actual built consumers and profiling provider |
 
-## 5. No candidate consumer (69)
+## 5. No candidate consumer (68)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -184,12 +184,6 @@ CONFIG_TRAN_SD_TRAY_SUPPORTED
 CONFIG_TRAN_SPDK_SUPPORT
 CONFIG_TRAN_TNEK_SUPPORT
 CONFIG_TRAN_TRANLOG
-```
-
-### Battery identification (1)
-
-```text
-CONFIG_MTK_GET_BATTERY_ID_BY_AUXADC
 ```
 
 Stock symbols already establish some implementation leads, including

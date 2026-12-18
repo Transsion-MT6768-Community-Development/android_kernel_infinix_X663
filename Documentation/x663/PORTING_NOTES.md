@@ -739,3 +739,18 @@ modified. No hardware values or drivers have been declared verified.
 - `Image.gz` SHA-256:
   `87fd42298f401d7dd95e82e63a5b2f3d8b6d0800e62d63d6a338c84c8a78906f`.
   Physical suspend/wake and fuel-gauge timer behavior remain untested.
+
+## AuxADC battery-ID detection milestone
+
+- Enabled `MTK_GET_BATTERY_ID_BY_AUXADC` with a real IIO/gauge dependency so the
+  existing auxADC implementation is used instead of the fixed profile fallback.
+- Corrected it to stock X663 behavior: `id_volt = raw_adc * 1000`, with ID0 below
+  150000, ID1 below 1000000, ID2 below 1400000 and ID3 as the fallback. Removed
+  the Xiaomi voltage scaling and two-range threshold table.
+- Full `Image.gz modules` build passes (`logs/x663-battery-id-build.log`). The
+  linked `fgauge_get_profile_id()` has zero functional API mismatches; only
+  diagnostic logging differs. Module CRC totals remain 911/503/382/26 and stock
+  modules remain unsafe to load.
+- `Image.gz` SHA-256:
+  `c0afa5d31151edef5d17e923b1c9bda8f585f3af408f440ae6f94c9e24f9211a`.
+  Physical battery-ID voltage and selected profile remain unverified.
