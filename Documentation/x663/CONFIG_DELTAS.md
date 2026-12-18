@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 215 | Includes 112 stock-`n` entries and 103 non-`n` entries |
-| Non-`n` absent symbols | 103 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 214 | Includes 112 stock-`n` entries and 103 non-`n` entries |
+| Non-`n` absent symbols | 102 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 34 | All are stock `n`, candidate `y`; separate dependency/ABI review required |
 | Candidate-added or recomputed symbols | 123 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -35,6 +35,10 @@ would change only config text, not the image.
 | `TRAN_CHARGER_DIR`, `TRAN_CHARGER_EXTERN_JEITA`, `TRAN_CHARGER_FUNCS_ADD` | Transsion charger helpers and full external JEITA are linked unconditionally |
 | `TRAN_LCM_POWER_GPIO`, `TRAN_LCM_SHUTDOWN_ENABLE` | Recovered LCM power and shutdown callbacks are linked unconditionally |
 | `TRAN_SECOND_PA` | DT-controlled `dual_speaker_gpio` support is implemented by the MT6768 Transsion audio path |
+
+`TRAN_BATTERY_AGING` has since moved out of this absent-symbol section: it now
+has a real Kconfig definition, driver, gauge caller and charger-state consumer,
+and resolves to `y`. It is not counted as another no-alias entry.
 
 The 16 underlying symbol names, including the exact string-valued camera
 records, are retained in `x663_defconfig` as firmware evidence:
@@ -92,7 +96,7 @@ provider would either be ineffective or cause compile/link failures.
 | `MTK_SELINUX_AEE_WARNING` | Located in MT6357 throttling code, not evidence of an active MT6768 path; verify the built consumer before adding it |
 | `MTPROF` | TEE 400 and USB meta guards exist; X663 uses TEE 500, so audit the actual built consumers and profiling provider |
 
-## 5. No candidate consumer (72)
+## 5. No candidate consumer (71)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -150,7 +154,7 @@ CONFIG_PRINTK_MTK_UART_CONSOLE
 CONFIG_PRINTK_PREFIX_ENHANCE
 ```
 
-### Transsion frameworks and optional behavior (29)
+### Transsion frameworks and optional behavior (28)
 
 ```text
 CONFIG_TRAN_AFTER_SALE_TOOL
@@ -158,7 +162,6 @@ CONFIG_TRAN_ANDROID_BINDER_BLOCK_MONITOR
 CONFIG_TRAN_ANDROID_BINDER_BUFFER_EXHAUST_MONITOR
 CONFIG_TRAN_ANDROID_BINDER_DEFER_WORK_BLOCK
 CONFIG_TRAN_ANDROID_BINDER_SF_PROXY_MONITOR
-CONFIG_TRAN_BATTERY_AGING
 CONFIG_TRAN_CAMERA_FAKE_STEREO_MAIN3
 CONFIG_TRAN_CHARGER_AGING_SUPPORT
 CONFIG_TRAN_CHARGER_OTG_LPO_SUPPORT

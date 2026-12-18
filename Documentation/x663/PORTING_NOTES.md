@@ -609,3 +609,26 @@ modified. No hardware values or drivers have been declared verified.
 - Full evidence: `logs/x663-current-config-differences.json`, `.tsv` and
   `logs/x663-current-config-references.log`. This documentation-only milestone
   changes neither source nor the last verified image.
+
+## Transsion battery-aging milestone
+
+- Added the stock `tran,chg_aging` platform driver with `AGING_FG`,
+  `ESTIMATE_RATE`, `AGING_CALCULATE`, `AGING_RESET` and `PLUG_TIMES` attributes,
+  all mode `0664`. Implemented the four uevents, no-op stores, table lookup and
+  reset search behavior, `tran_aging_mode=` and `rtc_flag_write=` boot parsers.
+- The exact 4x500 signed 32-bit table was recovered from stock address
+  `0xffffff80098224f0`. Source and linked-table SHA-256 are both
+  `69010389a507fcd9e0836259626e6d478df30df53dcfd4ffe95033cde515a1d6`.
+- Connected the real stock dependencies: `fg_cust_data.aging_sel`, the four
+  zero-valued module properties, `tran_Q_diff=5000` for each battery ID,
+  `battery_fg_aging()` in `fg_drv_update_hw_status()`, and the charger type from
+  `mt_get_charger_type()`. `TRAN_BATTERY_AGING` now has real consumers and
+  resolves to `y`; `TRAN_CHARGER_AGING_SUPPORT` remains unaliased.
+- Full build passes without aging warnings (`logs/x663-tran-aging-build.log`).
+  All 16 checked functions have zero functional direct-API-call mismatches;
+  only diagnostic `printk` sequences differ (`logs/x663-tran-aging-calls.log`).
+  Attribute records and linked table bytes also match stock. `Image.gz` SHA-256:
+  `7e6730a976fe9031af0a27cc147032ad999380799d36561e43636a0b635b1fd0`.
+- This is source/structure validation only. Physical gauge/aging behavior and
+  userspace state handling are untested. The larger `tran_battery` probe,
+  `tran_ctl_aging_capacity`, and saletool paths remain separate work.

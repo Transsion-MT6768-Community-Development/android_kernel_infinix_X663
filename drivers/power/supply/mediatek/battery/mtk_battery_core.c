@@ -58,6 +58,7 @@
 
 #include <mtk_gauge_class.h>
 #include "mtk_battery_internal.h"
+#include "../charger/tran_aging.h"
 #include <mtk_gauge_time_service.h>
 
 #include <mach/mtk_battery_property.h>
@@ -1374,6 +1375,10 @@ void fg_custom_init_from_dts(struct platform_device *dev)
 		&(fg_cust_data.vbat_oldocv_diff), 1);
 	fg_read_dts_val(np, "SWOCV_OLDOCV_DIFF_EMB",
 		&(fg_cust_data.swocv_oldocv_diff_emb), 1);
+#ifdef CONFIG_TRAN_BATTERY_AGING
+	fg_read_dts_val_by_idx(np, "tran_Q_diff", gm.battery_id,
+		&tran_Q_diff, 1);
+#endif
 
 	fg_read_dts_val(np, "PMIC_SHUTDOWN_TIME",
 		&(fg_cust_data.pmic_shutdown_time), UNIT_TRANS_60);
@@ -2701,6 +2706,7 @@ void fg_drv_update_hw_status(void)
 	bat_vol = pmic_get_battery_voltage();
 	chr_vol = battery_get_vbus();
 	tmp = force_get_tbat(true);
+	battery_fg_aging(tmp, battery_get_soc(), fg_coulomb);
 
 	bm_err("lbat %d %d %d %d\n",
 		gm.sw_low_battery_ht_en,

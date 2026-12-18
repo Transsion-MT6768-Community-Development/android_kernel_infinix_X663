@@ -64,6 +64,7 @@
 #include <mtk_gauge_time_service.h>
 
 #include "mtk_charger_intf.h"
+#include "tran_aging.h"
 #include "mtk_charger_init.h"
 #include "mtk_switch_charging.h"
 
@@ -2273,6 +2274,9 @@ static int charger_routine_thread(void *arg)
 			info->pd_reset = false;
 		}
 
+#ifdef CONFIG_TRAN_BATTERY_AGING
+		tran_aging_charger_type = mt_get_charger_type();
+#endif
 		is_charger_on = mtk_is_charger_on(info);
 
 		if (info->charger_thread_polling == true)

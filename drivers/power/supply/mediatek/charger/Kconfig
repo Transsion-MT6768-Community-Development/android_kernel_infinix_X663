@@ -166,6 +166,11 @@ config CHARGER_RT9467
 	  application.
 	  It depends on config MTK_CHARGER.
 
+config TRAN_BATTERY_AGING
+	bool "Transsion battery aging estimation support"
+	depends on MTK_CHARGER
+	depends on MTK_GAUGE_VERSION = 30
+
 config TRAN_CHARGER_USB_SWITCH
 	bool "Transsion USB switch and DCP/RFC adapter support"
 	default n
