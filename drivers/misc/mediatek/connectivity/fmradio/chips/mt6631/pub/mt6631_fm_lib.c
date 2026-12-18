@@ -60,6 +60,7 @@ static struct fm_hw_info mt6631_hw_info = {
 
 
 static struct fm_callback *fm_cb_op;
+static bool first_flag;
 
 /* static signed int Chip_Version = mt6631_E1; */
 
@@ -246,11 +247,19 @@ static bool mt6631_do_SPI_hopping_64M(unsigned short freq)
 
 static signed int mt6631_pwron(signed int data)
 {
+	if (!first_flag) {
+		printk("[%s]:fm_first_flag:%d\n", __func__, 1);
+		fm_gpio_func_init();
+		first_flag = true;
+	}
+
 	if (mtk_wcn_wmt_func_on(WMTDRV_TYPE_FM) == MTK_WCN_BOOL_FALSE) {
 		WCN_DBG(FM_ERR | CHIP, "WMT turn on FM Fail!\n");
 		return -FM_ELINK;
 	}
 
+	printk("[%s]:FM_ENABLE\n", __func__);
+	FM_GPIO_FUNC_ENABLE();
 	WCN_DBG(FM_NTC | CHIP, "WMT turn on FM OK!\n");
 	return 0;
 }
@@ -262,6 +271,8 @@ static signed int mt6631_pwroff(signed int data)
 		return -FM_ELINK;
 	}
 
+	printk("[%s]:FM_DISABLE\n", __func__);
+	FM_GPIO_FUNC_DISABLE();
 	WCN_DBG(FM_NTC | CHIP, "WMT turn off FM OK!\n");
 	return 0;
 }

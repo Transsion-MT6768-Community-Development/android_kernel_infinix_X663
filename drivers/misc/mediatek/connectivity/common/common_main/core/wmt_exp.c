@@ -887,3 +887,7 @@ VOID mtk_wcn_wmt_mpu_lock_release(VOID)
 }
 EXPORT_SYMBOL(mtk_wcn_wmt_mpu_lock_release);
 
+VOID mark_nfbd_module_errorcode(INT32 module_id, INT32 errorcode)
+{
+}
+EXPORT_SYMBOL(mark_nfbd_module_errorcode);

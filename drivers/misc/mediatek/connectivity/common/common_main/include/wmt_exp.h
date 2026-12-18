@@ -445,6 +445,10 @@ extern MTK_WCN_BOOL mtk_wmt_gps_l5_suspend_ctrl(MTK_WCN_BOOL suspend);
 
 extern INT32 mtk_wcn_wmt_mpu_lock_aquire(VOID);
 extern VOID mtk_wcn_wmt_mpu_lock_release(VOID);
+extern int fm_gpio_func_init(void);
+extern void FM_GPIO_FUNC_ENABLE(void);
+extern void FM_GPIO_FUNC_DISABLE(void);
+extern VOID mark_nfbd_module_errorcode(INT32 module_id, INT32 errorcode);
 
 /*******************************************************************************
 *                              F U N C T I O N S

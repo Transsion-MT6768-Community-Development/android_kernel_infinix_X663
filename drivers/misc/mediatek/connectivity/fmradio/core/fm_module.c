@@ -33,6 +33,7 @@
 #include "fm_config.h"
 #include "fm_main.h"
 #include "fm_ioctl.h"
+#include "wmt_exp.h"
 
 #define FM_PROC_FILE		"fm"
 
@@ -1655,6 +1656,7 @@ static signed int mt_fm_init(void)
 	pr_fm_device = platform_device_alloc(FM_NAME, 0);
 	if (!pr_fm_device) {
 		WCN_DBG(FM_ERR | MAIN, "fm platform device alloc fail\n");
+		mark_nfbd_module_errorcode(4, 1);
 		return -ENOMEM;
 	}
 
@@ -1662,6 +1664,7 @@ static signed int mt_fm_init(void)
 	if (ret) {
 		WCN_DBG(FM_ERR | MAIN, "fm platform device add failed(%d)\n", ret);
 		platform_device_put(pr_fm_device);
+		mark_nfbd_module_errorcode(4, 2);
 		return ret;
 	}
 #endif

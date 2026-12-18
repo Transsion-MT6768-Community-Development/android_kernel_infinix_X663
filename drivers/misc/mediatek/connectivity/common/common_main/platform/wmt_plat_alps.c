@@ -59,6 +59,7 @@
 #include <mtk_wcn_cmb_stub.h>
 /* MTK_WCN_COMBO header files */
 #include "wmt_plat.h"
+#include "wmt_exp.h"
 #include "wmt_dev.h"
 #include "wmt_lib.h"
 #include "mtk_wcn_cmb_hw.h"
@@ -131,6 +132,9 @@ INT32 wmtPlatLogLvl = WMT_PLAT_LOG_INFO;
 static ENUM_STP_TX_IF_TYPE gCommIfType = STP_MAX_IF_TX;
 static OSAL_SLEEPABLE_LOCK gOsSLock;
 static OSAL_WAKE_LOCK wmt_wake_lock;
+static struct pinctrl *fmctrl1;
+static struct pinctrl_state *fm_gpio_func_l;
+static struct pinctrl_state *fm_gpio_func_h;
 
 irq_cb wmt_plat_bgf_irq_cb;
 device_audio_if_cb wmt_plat_audio_if_cb;
@@ -602,6 +606,47 @@ INT32 wmt_plat_ps_ctrl(ENUM_FUNC_STATE state)
 {
 	return -1;
 }
+
+int fm_gpio_func_init(void)
+{
+	fmctrl1 = mtk_wcn_consys_get_pinctrl();
+	printk("%s\n", __func__);
+	if (!fmctrl1) {
+		WMT_PLAT_PR_ERR("get fmctrl pinctrl fail\n");
+		return 0;
+	}
+
+	fm_gpio_func_l = pinctrl_lookup_state(fmctrl1, "fm_gpio_func_0");
+	if (IS_ERR(fm_gpio_func_l)) {
+		WMT_PLAT_PR_ERR("Cannot find fm_ena_0 pin state!\n");
+		return 0;
+	}
+
+	fm_gpio_func_h = pinctrl_lookup_state(fmctrl1, "fm_gpio_func_1");
+	if (IS_ERR(fm_gpio_func_h)) {
+		WMT_PLAT_PR_ERR("Cannot find fm_ena_0 pin state!\n");
+		return 0;
+	}
+
+	return 0;
+}
+EXPORT_SYMBOL(fm_gpio_func_init);
+
+void FM_GPIO_FUNC_ENABLE(void)
+{
+	printk("%s\n", __func__);
+	WMT_PLAT_PR_ERR("BIRD_FM_EN\n");
+	pinctrl_select_state(fmctrl1, fm_gpio_func_h);
+}
+EXPORT_SYMBOL(FM_GPIO_FUNC_ENABLE);
+
+void FM_GPIO_FUNC_DISABLE(void)
+{
+	printk("%s\n", __func__);
+	WMT_PLAT_PR_ERR("BIRD_FM_UNANBLE\n");
+	pinctrl_select_state(fmctrl1, fm_gpio_func_l);
+}
+EXPORT_SYMBOL(FM_GPIO_FUNC_DISABLE);
 
 INT32 wmt_plat_eirq_ctrl(ENUM_PIN_ID id, ENUM_PIN_STATE state)
 {

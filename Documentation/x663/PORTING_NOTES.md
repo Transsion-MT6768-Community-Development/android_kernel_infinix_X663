@@ -790,3 +790,26 @@ modified. No hardware values or drivers have been declared verified.
   `f3ab3a2205f52b95e3ebe2ef20c877f51b43fb2457349dd149ea2560c51de305`.
   Stock modules remain unsafe to load; atomic and module runtime behavior on
   X663 hardware remains untested.
+
+## FM/WMT GPIO and module-init milestone
+
+- Recovered `fm_gpio_func_init()`, `FM_GPIO_FUNC_ENABLE()` and
+  `FM_GPIO_FUNC_DISABLE()` from stock `wmt_drv.ko`: exact `fm_gpio_func_0` and
+  `fm_gpio_func_1` lookups, pinctrl selection, return behavior and plain-C
+  prototypes. Both state names are present in the recovered X663 DTS.
+- Restored the stock two-argument no-op `mark_nfbd_module_errorcode()` export.
+  No replacement fault-reporting backend was invented. FM power-on now performs
+  one-time GPIO initialization and successful power-on/off selects the matching
+  state; the two stock module-init error paths call the marker with `(4, 1)` and
+  `(4, 2)`.
+- All four exports have exact stock CRC matches. All four WMT functions and
+  both FM power functions have zero non-logging direct-call differences.
+  Module init differs only by stock's out-of-line `__ll_sc_atomic64_or` versus
+  the candidate's inline atomic bit set. Full `Image.gz modules` build passes
+  (`logs/x663-fm-wmt-build.log`).
+- FM radio now has zero missing exports. Vendor totals are 911 required,
+  524 exact CRCs, 382 different CRCs and 5 missing exports; the remaining
+  missing symbols are `nla_parse`, `update_userlimit_cpu_freq` and three AEE
+  functions. `Image.gz` SHA-256:
+  `4bad8c9d05936b4d8b3827207e704a4a5e1095dcd47416214c5bf9159136923d`.
+  FM pinctrl, radio and stock-module runtime behavior remain untested.

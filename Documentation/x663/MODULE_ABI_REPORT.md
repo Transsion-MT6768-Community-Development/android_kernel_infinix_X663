@@ -3,7 +3,7 @@
 Generated from the fresh stock modules and the clean `x663_defconfig` build.
 
 - Stock vermagic: `4.19.191-g20c2dd72f5fd-dirty SMP preempt mod_unload modversions aarch64`.
-- Candidate vermagic: `4.19.325-cip133-st17-ga7ce9e5704f0-dirty SMP preempt mod_unload modversions aarch64`.
+- Candidate vermagic: `4.19.325-cip133-st17-gcbc53bd3a604-dirty SMP preempt mod_unload modversions aarch64`.
 - `CONFIG_MODVERSIONS=y` in both configurations. Vermagic differs before symbol CRCs are considered.
 
 ## Module inventory
@@ -18,12 +18,12 @@ Generated from the fresh stock modules and the clean `x663_defconfig` build.
 | --- | ---: | ---: | ---: | ---: |
 | `bt_drv_connac1x.ko` | 104 | 69 | 35 | 0 |
 | `connfem.ko` | 50 | 15 | 35 | 0 |
-| `fmradio_drv_mt6631.ko` | 99 | 59 | 36 | 4 |
+| `fmradio_drv_mt6631.ko` | 99 | 63 | 36 | 0 |
 | `gps_drv.ko` | 62 | 43 | 19 | 0 |
 | `wlan_drv_gen4m.ko` | 303 | 162 | 139 | 2 |
 | `wmt_chrdev_wifi.ko` | 47 | 33 | 14 | 0 |
 | `wmt_drv.ko` | 246 | 139 | 104 | 3 |
-| **Total** | **911** | **520** | **382** | **9** |
+| **Total** | **911** | **524** | **382** | **5** |
 
 A matching CRC is necessary but does not prove behavioral or vendor ABI compatibility. Any missing export or mismatch blocks direct use of that stock module even if vermagic were forced to match.
 
@@ -38,7 +38,6 @@ A matching CRC is necessary but does not prove behavioral or vendor ABI compatib
 ### `fmradio_drv_mt6631.ko`
 
 - Different CRC: `__class_create`, `__platform_driver_register`, `__pm_relax`, `__pm_stay_awake`, `cdev_add`, `cdev_del`, `cdev_init`, `class_destroy`, `device_create`, `device_destroy`, `gpio_to_desc`, `gpiod_direction_output_raw`, `gpiod_set_raw_value`, `irq_of_parse_and_map`, `kmalloc_caches`, `kmem_cache_alloc_trace`, `kthread_create_on_node`, `module_layout`, `of_find_compatible_node`, `of_get_named_gpio_flags`, `of_get_property`, `of_property_read_variable_u32_array`, `platform_device_add`, `platform_device_alloc`, `platform_device_put`, `platform_device_unregister`, `platform_driver_unregister`, `printk`, `proc_create`, `release_firmware`, `remove_proc_entry`, `request_firmware`, `sprintf`, `wake_up_process`, `wakeup_source_register`, `wakeup_source_unregister`.
-- Missing exports: `FM_GPIO_FUNC_DISABLE`, `FM_GPIO_FUNC_ENABLE`, `fm_gpio_func_init`, `mark_nfbd_module_errorcode`.
 
 ### `gps_drv.ko`
 
