@@ -24,7 +24,7 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/typec/tcpc/inc
 subdir-ccflags-y += -I$(srctree)/drivers/power/supply/mediatek/misc/
 subdir-ccflags-y += -I$(srctree)/drivers/power/supply/mediatek/battery/
 
-obj-y += charger_class.o mtk_charger.o mtk_switch_charging.o mtk_pdc_intf.o\
+obj-y += charger_class.o mtk_charger.o mtk_switch_charging.o mtk_transsion_jeita.o mtk_pdc_intf.o\
 	 mtk_chg_type_det.o mtk_pe40_intf.o mtk_linear_charging.o\
 	 adapter_class.o mtk_pd_adapter.o
 

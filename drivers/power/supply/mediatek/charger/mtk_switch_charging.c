@@ -372,61 +372,8 @@ static void swchg_select_charging_current_limit(struct charger_manager *info)
 				info->data.apple_2_1a_charger_current;
 	}
 
-	if (info->enable_sw_jeita) {
-		// if (pdata->input_current_limit > info->sw_jeita.cc)
-		// 	pdata->input_current_limit = info->sw_jeita.cc;
-
-		if (pdata->charging_current_limit > info->sw_jeita.cc)
-			pdata->charging_current_limit = info->sw_jeita.cc;
-		pr_err("dhx---jeita_cc : %d\n", info->sw_jeita.cc);
-	}
-
-	// if (pdata->thermal_charging_current_limit != -1) {
-	// 	if (pdata->thermal_charging_current_limit <
-	// 	    pdata->charging_current_limit)
-	// 		pdata->charging_current_limit =
-	// 				pdata->thermal_charging_current_limit;
-	// }
-
-	if (pdata->thermal_input_current_limit != -1) {
-		if (pdata->thermal_input_current_limit <
-		    pdata->input_current_limit)
-			pdata->input_current_limit =
-					pdata->thermal_input_current_limit;
-	}
-
-	if (mtk_pe40_get_is_connect(info)) {
-		if (info->pe4.pe4_input_current_limit != -1 &&
-		    info->pe4.pe4_input_current_limit <
-		    pdata->input_current_limit)
-			pdata->input_current_limit =
-				info->pe4.pe4_input_current_limit;
-
-		info->pe4.input_current_limit = pdata->input_current_limit;
-
-		if (info->pe4.pe4_input_current_limit_setting != -1 &&
-		    info->pe4.pe4_input_current_limit_setting <
-		    pdata->input_current_limit)
-			pdata->input_current_limit =
-				info->pe4.pe4_input_current_limit_setting;
-	}
-
-	if (call_mode != -1) {
-		if (pdata->input_current_limit > call_mode) {
-			pdata->input_current_limit = call_mode;
-			pdata->charging_current_limit = call_mode;
-			pr_err("call mode is %d\n", call_mode);
-		}
-	}
-
 done:
-	ret = charger_dev_get_min_charging_current(info->chg1_dev, &ichg1_min);
-	if (ret != -ENOTSUPP && pdata->charging_current_limit < ichg1_min)
-		pdata->charging_current_limit = 0;
-
-	ret = charger_dev_get_min_input_current(info->chg1_dev, &aicr1_min);
-	if (ret != -ENOTSUPP && pdata->input_current_limit < aicr1_min)
-		pdata->input_current_limit = 0;
+	set_jeita_charging_current(info, pdata);
 
 	chr_err("force:%d thermal:%d,%d pe4:%d,%d,%d setting:%d %d type:%d usb_unlimited:%d usbif:%d usbsm:%d aicl:%d atm:%d\n",
 		_uA_to_mA(pdata->force_charging_current),

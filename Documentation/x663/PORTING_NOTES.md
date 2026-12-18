@@ -551,3 +551,22 @@ modified. No hardware values or drivers have been declared verified.
   `2a4b96945e0bf12a690572020f9e3b79d1f582d34823d965b61549fce381c045`.
 - Reporting is structurally verified only. Complete JEITA and physical adapter
   behavior remain unverified.
+
+## Full Transsion JEITA milestone
+
+- Replaced the generic current clamp with stock `set_jeita_charging_current`.
+  The helper uses actual `tran,chg_fun` values for all five temperature states,
+  protocol-specific TA 9 V/7 V input currents, PDC/PE/HVDCP20/TC30 arbitration,
+  PCB thermal reduction and call-mode 1.2 A limiting.
+- Added stock `change_current_by_temp`, `change_current_by_pcb_temp` and
+  `change_current_by_call_stats`, including minimum-current handling and the
+  invalid-temperature sentinel. LCD-specific throttling remains inactive because
+  X663 does not enable `en_lcd_on_tml`.
+- Stock current selection now applies JEITA before charger programming and no
+  longer runs the non-stock AICL or generic call-mode clamp.
+- Full build passes without JEITA warnings. All five checked symbols are linked
+  (`logs/x663-jeita-symbols.log`). Final build: `logs/x663-jeita-build.log`;
+  `Image.gz` SHA-256:
+  `ea23cc3358c1744c3d852253f65b9a5313cbc0ffcefe564fe532c49c857ab4ff`.
+- This is source/structure validation only. Temperature-dependent physical
+  charging, adapter detection and thermal throttling have not been tested.

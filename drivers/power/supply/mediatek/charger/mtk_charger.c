@@ -2594,6 +2594,7 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	}
 
 	/* sw jeita */
+	mtk_tran_jeita_parse_dt();
 	mtk_tran_jeita_cc_parse_dt(info);
 
 	if (of_property_read_u32(np, "jeita_temp_above_t4_cv", &val) >= 0)

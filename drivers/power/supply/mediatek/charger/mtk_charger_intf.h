@@ -551,6 +551,7 @@ struct mt_charger {
 /* charger related module interface */
 extern int charger_manager_notifier(struct charger_manager *info, int event);
 extern int mtk_switch_charging_init(struct charger_manager *info);
+extern bool mtk_is_pdc_ready(struct charger_manager *info);
 extern int mtk_dual_switch_charging_init(struct charger_manager *info);
 extern int mtk_linear_charging_init(struct charger_manager *info);
 extern void _wake_up_charger(struct charger_manager *info);
@@ -560,6 +561,10 @@ extern int charger_enable_vbus_ovp(struct charger_manager *pinfo, bool enable,
 	bool is_tc30);
 extern int dcp_get_ta_status(void);
 extern int mtk_chgstat_pump(struct charger_manager *info);
+extern int set_jeita_charging_current(struct charger_manager *info,
+	struct charger_data *pdata);
+extern int mtk_tran_jeita_parse_dt(void);
+
 extern struct charger_manager *tran_get_pinfo(void);
 extern int dcp_reset_rfc(void);
 extern int dcp_previous_ta_status;
@@ -567,6 +572,7 @@ extern int dcp_current_ta_status;
 extern bool dcp_rfc_reset_permit;
 
 extern bool is_typec_adapter(struct charger_manager *info);
+extern bool mtk_is_pep_series_connect(struct charger_manager *info);
 
 /* pmic API */
 extern unsigned int upmu_get_rgs_chrdet(void);
