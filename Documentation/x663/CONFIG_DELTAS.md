@@ -14,8 +14,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 | Requested symbols absent from candidate Kconfig | 214 | Includes 112 stock-`n` entries and 103 non-`n` entries |
 | Non-`n` absent symbols | 102 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
-| Different resolved values | 34 | All are stock `n`, candidate `y`; separate dependency/ABI review required |
-| Candidate-added or recomputed symbols | 123 | Expected Kconfig/version dependencies; full data is in the logs |
+| Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
+| Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
 
 A symbol in `x663_defconfig` is not proof that code exists or that the final
 `.config` enables it. Conversely, an absent Kconfig symbol is not proof that a
@@ -210,28 +210,30 @@ strings.
 | `LZ4HC_COMPRESS` | `y` | Hidden provider symbol; its stock F2FS/consumer path is absent, so recover the consumer rather than forcing the library symbol |
 | `SCHED_TUNE` | `y` | Blocked by active `UCLAMP_TASK`; switching schedtune/UClamp is a scheduler and vendor-ABI decision, not an alias |
 
-## 7. Stock-`n`, candidate-`y` drift (34)
+## 7. Remaining stock-`n`, candidate-`y` exceptions (2)
 
-These are not absent Kconfig symbols. They are resolved-default differences that
-can affect code size, behavior and module CRCs. Review dependencies and pin the
-stock values in a separate build/ABI milestone rather than changing them as a
-side effect of framework aliases.
+The original audit had 34 entries in this class. Parent-selector cleanup now
+resolves 32 of them without disabling any stock non-`n` feature. The resolved
+set includes `BT`, `BLK_CGROUP`, `EROFS_FS`, `INPUT_FF_MEMLESS`, the listed
+HID force-feedback drivers, network options and unused crypto implementations.
+`logs/x663-config-drift-resolved.log` records all 70 before/after values and
+confirms zero stock non-`n` regressions.
 
-```text
-Memory/cgroup/scheduler: BLK_CGROUP, BUG_ON_DATA_CORRUPTION,
-INIT_ON_ALLOC_DEFAULT_ON, JUMP_LABEL, SCHED_STACK_END_CHECK, USERFAULTFD
+Two exceptions remain because this newer source has dependencies that differ
+from the stock implementation:
 
-Crypto: CRYPTO_CHACHA20_NEON, CRYPTO_DRBG_CTR, CRYPTO_DRBG_HASH, CRYPTO_ECDH,
-CRYPTO_LIB_CHACHA, CRYPTO_LIB_CHACHA20POLY1305, CRYPTO_LIB_CURVE25519,
-CRYPTO_LIB_POLY1305, CRYPTO_POLY1305_NEON, CRYPTO_ZSTD
+- `CONFIG_CRYPTO_ZSTD=y`: candidate `INCREMENTAL_FS=y` selects Zstd support,
+  while stock IncFS does not. Disabling it requires the matching stock IncFS
+  implementation, not an invalid Kconfig override.
+- `CONFIG_JUMP_LABEL=y`: candidate `ARM64_USE_LSE_ATOMICS` depends on jump
+  labels. Disabling it removed stock-required `ARM64_LSE_ATOMICS=y`, so the
+  dependency is retained to preserve atomic instruction behavior and ABI.
 
-HID/input: DRAGONRISE_FF, GREENASIA_FF, HID_STEAM, HID_WACOM, HID_WIIMOTE,
-INPUT_FF_MEMLESS, JOYSTICK_XPAD_FF, JOYSTICK_XPAD_LEDS, PANTHERLORD_FF, SONY_FF
-
-Network: BT, NET_ACT_BPF, NET_CLS_MATCHALL, NET_SCH_TBF, WIREGUARD, XDP_SOCKETS
-
-Other: EROFS_FS, GKI_HIDDEN_GPU_CONFIGS
-```
+Four related candidate-only selectors (`PLAYSTATION_FF`, `CFQ_GROUP_IOSCHED`
+and the two EROFS per-CPU thread options) were also removed to prevent unmet
+dependencies. `PLAYSTATION_FF=n` is explicit in `x663_defconfig`; the optional
+HID driver itself remains enabled. The final Kconfig regeneration has no new
+warnings beyond the pre-existing `MTK_CACHE_PARITY_CHECK` dependency warning.
 
 ## Audit rules and next actions
 
@@ -241,7 +243,7 @@ Other: EROFS_FS, GKI_HIDDEN_GPU_CONFIGS
    compile and compare stock symbols before enabling the option.
 3. For no-consumer Transsion features, use stock kallsyms/Ghidra evidence to
    identify the implementation and vendor ABI before porting it.
-4. Review the 34 value drift entries and `SCHED_TUNE`/UClamp separately with
-   full-build and module-ABI comparisons.
+4. Keep the two remaining dependency exceptions under review, and handle
+   `SCHED_TUNE`/UClamp separately with full-build and module-ABI comparisons.
 5. This is a source/configuration audit only; it does not claim runtime support
    for any unimplemented framework.

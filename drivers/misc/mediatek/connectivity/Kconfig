@@ -1,6 +1,5 @@
 config MTK_COMBO
 	tristate "MediaTek Connectivity Combo Chip Support"
-	select BT
 	help
 	  MTK connectivity combo chip driver for MT66xx
 	  This config

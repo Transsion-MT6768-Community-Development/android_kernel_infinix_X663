@@ -632,3 +632,25 @@ modified. No hardware values or drivers have been declared verified.
 - This is source/structure validation only. Physical gauge/aging behavior and
   userspace state handling are untested. The larger `tran_battery` probe,
   `tran_ctl_aging_capacity`, and saletool paths remain separate work.
+
+## Stock-disabled configuration selector cleanup
+
+- Removed MediaTek parent selectors that forced 32 stock-disabled options on,
+  including `BT`, `BLK_CGROUP`, `EROFS_FS`, unused HID force-feedback support,
+  network features and unused crypto implementations. Also removed four related
+  candidate-only selectors and made `PLAYSTATION_FF=n` explicit. This is a
+  parent/dependency correction, not 34 ineffective defconfig edits.
+- Two evidence-based exceptions remain: `JUMP_LABEL=y` is required by this
+  kernel's LSE-atomic path, and `CRYPTO_ZSTD=y` is required by the candidate
+  IncFS implementation. Disabling jump labels was tested and rejected because
+  it removed stock-required `ARM64_LSE_ATOMICS=y`.
+- The final configuration has 70 before/after value changes and zero stock
+  non-`n` regressions (`logs/x663-config-drift-resolved.log`). Only
+  `JUMP_LABEL` and `CRYPTO_ZSTD` remain in the original 34-symbol drift class.
+- Full `Image.gz modules` build passes (`logs/x663-config-drift-build.log`);
+  12 modules build with seven stock-name matches. The stock ABI result is
+  unchanged: 911 required symbols, 503 exact CRCs, 382 different CRCs and 26
+  missing exports. Stock modules remain unsafe to load.
+- `Image.gz` SHA-256:
+  `4b7d5e382c6173f23dac86c77100465973de9694c589d6ec0c2150383cff86ad`.
+  This is build/config/ABI validation only, not a boot or runtime claim.
