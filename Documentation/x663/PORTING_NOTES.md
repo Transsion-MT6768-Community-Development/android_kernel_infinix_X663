@@ -754,3 +754,19 @@ modified. No hardware values or drivers have been declared verified.
 - `Image.gz` SHA-256:
   `c0afa5d31151edef5d17e923b1c9bda8f585f3af408f440ae6f94c9e24f9211a`.
   Physical battery-ID voltage and selected profile remain unverified.
+
+## Charger-type retry and TA-status notifier milestone
+
+- Added `TRAN_CHG_TYPE_DETECT_RETRY` with a real USB-switch consumer. A
+  `NONSTANDARD_CHARGER` result now clears `ta_online`, forcing a fresh stock
+  detection sequence on the next power-supply event.
+- Restored the plug-out `POWER_SUPPLY_PROP_TECHNOLOGY` update so userspace sees
+  the cleared TA status as well as the new state after a successful detection.
+  The existing single retry in `tran_usb_switch_ctl()` remains unchanged.
+- Full `Image.gz modules` build passes (`logs/x663-chg-type-retry-build.log`).
+  Only diagnostic and compiler-merged call sites differ: Clang shares the
+  plug-in/plug-out property call while both paths still publish TA status.
+  Module CRC totals remain 911/503/382/26 and stock modules remain unsafe to load.
+- `Image.gz` SHA-256:
+  `e5d0384936141b15a03ccd8970f09da2dbc69748d0eda08df3a8661c9136f801`.
+  Physical nonstandard-adapter detection and retry behavior remain untested.

@@ -285,6 +285,11 @@ static int usb_switch_psy_notifier_cb(struct notifier_block *nb,
 		if (usb->ta_online) {
 			usb->ta_online = 0;
 			tran_usb_switch_ctl_check(usb, CHARGER_UNKNOWN, false);
+			power_supply_set_property(usb->chg_psy,
+				POWER_SUPPLY_PROP_TECHNOLOGY,
+				&(union power_supply_propval){
+					.intval = usb->dcp_ta_status,
+				});
 		}
 	} else if (!usb->ta_online) {
 		usb->ta_online = 1;
@@ -294,6 +299,10 @@ static int usb_switch_psy_notifier_cb(struct notifier_block *nb,
 				.intval = usb->dcp_ta_status,
 			});
 	}
+#ifdef CONFIG_TRAN_CHG_TYPE_DETECT_RETRY
+	if (val.intval == NONSTANDARD_CHARGER)
+		usb->ta_online = 0;
+#endif
 	if (val.intval == CHARGING_HOST)
 		usb->ta_online = 0;
 	return 0;

@@ -186,6 +186,10 @@ config TRAN_BATTERY_AGING
 	depends on MTK_CHARGER
 	depends on MTK_GAUGE_VERSION = 30
 
+config TRAN_CHG_TYPE_DETECT_RETRY
+	bool "Retry Transsion charger type detection after nonstandard results"
+	depends on TRAN_CHARGER_USB_SWITCH
+
 config TRAN_CHARGER_USB_SWITCH
 	bool "Transsion USB switch and DCP/RFC adapter support"
 	default n
