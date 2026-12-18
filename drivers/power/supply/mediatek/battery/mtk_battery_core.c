@@ -59,6 +59,7 @@
 #include <mtk_gauge_class.h>
 #include "mtk_battery_internal.h"
 #include "../charger/tran_aging.h"
+#include "../charger/tran_battery.h"
 #include <mtk_gauge_time_service.h>
 
 #include <mach/mtk_battery_property.h>
@@ -1201,6 +1202,8 @@ void fg_custom_init_from_dts(struct platform_device *dev)
 		&(fg_cust_data.shutdown_system_iboot), 1);
 
 	/*hw related */
+	fg_read_dts_val(np, "CAR_TUNE_VALUE", &(fg_cust_data.car_tune_value),
+		UNIT_TRANS_10);
 	fg_read_dts_val(np, "FG_METER_RESISTANCE",
 		&(fg_cust_data.fg_meter_resistance), 1);
 	ret = fg_read_dts_val(np, "COM_FG_METER_RESISTANCE",
@@ -1217,6 +1220,33 @@ void fg_custom_init_from_dts(struct platform_device *dev)
 		&(fg_cust_data.com_r_fg_value), UNIT_TRANS_10);
 	if (ret == -1)
 		fg_cust_data.com_r_fg_value = fg_cust_data.r_fg_value;
+
+	{
+		int type_ret, pull_up_ret, ntc_num = 0, rbat_pull_up_r;
+
+		type_ret = fg_read_dts_val(np, "RBAT_TYPE", &(gm.rbat.type), 1);
+		pull_up_ret = fg_read_dts_val(np, "RBAT_PULL_UP_R",
+			&rbat_pull_up_r, 1);
+		if (pull_up_ret != -1)
+			gm.rbat.rbat_pull_up_r = rbat_pull_up_r;
+		if (type_ret != -1 && pull_up_ret != -1) {
+			if (fg_read_dts_val(np, "rbat_temperature_table_num",
+				&ntc_num, 1) == -1)
+				ntc_num = 0;
+			for (i = 0; i < ntc_num * 2; i += 2) {
+				int temperature, resistance;
+
+				fg_read_dts_val_by_idx(np, "rbat_battery_temperature",
+					i, &temperature, 1);
+				ret = fg_read_dts_val_by_idx(np, "rbat_battery_temperature",
+					i + 1, &resistance, 1);
+				if (ret == 0) {
+					Fg_Temperature_Table[i / 2].BatteryTemp = temperature;
+					Fg_Temperature_Table[i / 2].TemperatureR = resistance;
+				}
+			}
+		}
+	}
 
 	fg_read_dts_val(np, "FULL_TRACKING_BAT_INT2_MULTIPLY",
 		&(fg_cust_data.full_tracking_bat_int2_multiply), 1);
@@ -1378,6 +1408,14 @@ void fg_custom_init_from_dts(struct platform_device *dev)
 #ifdef CONFIG_TRAN_BATTERY_AGING
 	fg_read_dts_val_by_idx(np, "tran_Q_diff", gm.battery_id,
 		&tran_Q_diff, 1);
+#endif
+	fg_read_dts_val(np, "VIR_OLDOCV_DIFF_EMB",
+		&(fg_cust_data.vir_oldocv_diff_emb), 1);
+#ifdef CONFIG_TRAN_CHARGER_AGING_SUPPORT
+	if (tran_is_aging_mode == 1) {
+		fg_cust_data.vir_oldocv_diff_emb = 0;
+		fg_cust_data.difference_fgc_fgv_th1 = 0;
+	}
 #endif
 
 	fg_read_dts_val(np, "PMIC_SHUTDOWN_TIME",
@@ -1627,11 +1665,11 @@ void fg_custom_init_from_dts(struct platform_device *dev)
 	}
 	}
 
-	if (bat_id >= 0 && bat_id < TOTAL_BATTERY_NUMBER) {
-		sprintf(node_name, "Q_MAX_SYS_VOLTAGE_BAT%d", bat_id);
+	if (gm.battery_id >= 0 && gm.battery_id < TOTAL_BATTERY_NUMBER) {
+		sprintf(node_name, "Q_MAX_SYS_VOLTAGE_BAT%d", gm.battery_id);
 		fg_read_dts_val(np, node_name,
 			&(fg_cust_data.q_max_sys_voltage), UNIT_TRANS_10);
-		sprintf(node_name, "PSEUDO1_IQ_OFFSET_BAT%d", bat_id);
+		sprintf(node_name, "PSEUDO1_IQ_OFFSET_BAT%d", gm.battery_id);
 		fg_read_dts_val(np, node_name,
 			&(fg_cust_data.pseudo1_iq_offset), UNIT_TRANS_100);
 	} else

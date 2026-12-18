@@ -680,3 +680,24 @@ modified. No hardware values or drivers have been declared verified.
   `d5b81c628e8898b909abee8fff431825f2749e3e427fef11607943a733aa0244`.
   Physical OTG, capacity tests and charging behavior are untested. Saletool and
   the remaining OTG LPO/SW-OTG framework options are not claimed as ported.
+
+## MT6358 fuel-gauge parser and battery-table audit
+
+- Compared the complete stock `fg_custom_init_from_dts()` property sequence and
+  added the missing `CAR_TUNE_VALUE`, optional RBAT/NTC table, and
+  `VIR_OLDOCV_DIFF_EMB` reads. NTC entries are consumed only when both stock
+  RBAT properties exist, as in the stock parser.
+- Preserved the stock unclamped battery ID for `Q_MAX_SYS_VOLTAGE_BAT%d` and
+  `PSEUDO1_IQ_OFFSET_BAT%d`; profile-table selection keeps its separate clamped
+  ID. Existing multi-temp `PMIC_MIN_VOL` and `POWERON_SYSTEM_IBOOT` overrides
+  remain inactive for X663 because `MULTI_TEMP_GAUGE0=1`.
+- Added the stock aging-mode reset for virtual OCV/FGC-FGV thresholds. The X663
+  battery node is byte-identical to stock and all five 300-cell profile tables
+  match. Every stock parser property is now covered
+  (`logs/x663-fuel-gauge-properties.log`). QMax remains 5000 for all four IDs.
+- Full `Image.gz modules` build passes (`logs/x663-fuel-gauge-build.log`).
+  Module CRC totals remain 911/503/382/26 and stock modules remain unsafe to
+  load. `Image.gz` SHA-256:
+  `965e2f7bb5158f907a0b45b222d1dc96dcdb03f36f4d6efd5c36bc3b5f4ffdf8`.
+- This is source/structure validation only. Physical battery-ID selection, NTC,
+  gauge accuracy and charging behavior remain untested.
