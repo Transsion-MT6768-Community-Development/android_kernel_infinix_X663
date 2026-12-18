@@ -570,3 +570,27 @@ modified. No hardware values or drivers have been declared verified.
   `ea23cc3358c1744c3d852253f65b9a5313cbc0ffcefe564fe532c49c857ab4ff`.
 - This is source/structure validation only. Temperature-dependent physical
   charging, adapter detection and thermal throttling have not been tested.
+
+## MT6768 and Transsion audio milestone
+
+- Corrected the sound-card probe to use stock `mtk_spk_update_info` and bind
+  `mediatek,speaker-codec` through `snd_soc_of_get_dai_link_codecs`, while
+  excluding the speaker output/reference links from the generic codec assignment.
+- Recovered the exact merged-DTBO audio values: main GPIO166, dual-speaker
+  GPIO151 and PA-type GPIO80. AW normal/speech/receiver pulse counts are 2/2/6;
+  FS counts are 6/6/3. The candidate `x663.dts` node is identical to stock.
+- Added stock AW/FS runtime selection, single/dual-speaker pulse generation,
+  sound-event handling, loopback/2-in-1 control and the four enum mixer controls:
+  `Tran_2N1_Speaker_Switch`, `Tran_LoopBack_Switch`,
+  `Tran_MidTest_LoopBack_Switch` and `Tran_Amp_PA_Type`.
+- Preserved recovered 2/10 microsecond pulses, 300 microsecond FS setup,
+  500 microsecond shutdown/initialization delays, 5/40 ms sleeps and the
+  factory-test sequence of forty 1 ms delays. No audio GPIO or timing was guessed.
+- Full build passes without audio warnings (`logs/x663-audio-transsion-build.log`).
+  All 12 checked functions are linked and have zero functional direct-API-call
+  mismatches (`logs/x663-audio-transsion-calls.log`). The sole raw count delta is
+  Clang merging two mutually exclusive PA-type `printk` sites in the probe.
+  `Image.gz` SHA-256:
+  `3f109aef8062ccfef2bdb01da5a0d059ab67287d7b4ff9ec788680fc1dc3e32e`.
+- This is source/structure validation only. The GPIO80-selected amplifier type,
+  physical playback/capture, loopback and factory-test behavior remain untested.

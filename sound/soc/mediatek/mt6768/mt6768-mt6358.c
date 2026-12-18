@@ -6,8 +6,13 @@
 // Copyright (C) 2021 XiaoMi, Inc.
 // Author: Michael Hsiao <michael.hsiao@mediatek.com>
 
+#include <linux/delay.h>
+#include <linux/gpio.h>
+#include <linux/gpio/consumer.h>
 #include <linux/module.h>
+#include <linux/of_gpio.h>
 #include <linux/pm_runtime.h>
+#include <linux/spinlock.h>
 #include <sound/pcm_params.h>
 #include <sound/soc.h>
 
@@ -17,6 +22,7 @@
 #include "mt6768-afe-gpio.h"
 #include "../../codecs/mt6358.h"
 #include "../common/mtk-sp-spk-amp.h"
+#include "../common/mtk-sp-common.h"
 
 /*
  * if need additional control for the ext spk amp that is connected
@@ -24,6 +30,30 @@
  * mt6768_mt6358_spk_amp_event()
  */
 #define EXT_SPK_AMP_W_NAME "Ext_Speaker_Amp"
+
+#define TRAN_AMP_AW 0
+#define TRAN_AMP_FS 1
+
+static int tran_extamp_gpio = -1;
+static int tran_dual_speaker_gpio = -1;
+static int tran_extamp_mode = -1;
+static int tran_extamp_speech_mode = -1;
+static int tran_receiver_mode = -1;
+static int tran_amp_type_gpio = -1;
+static int tran_fs1599_pa = -1;
+static int tran_amp_pa_type = TRAN_AMP_AW;
+static bool tran_loopback_mode;
+
+static const char *const tran_switch_str[] = {"Off", "On"};
+static const char *const tran_amp_pa_type_str[] = {"AW_PA", "FS_PA"};
+
+static const struct soc_enum tran_audio_enum[] = {
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(tran_switch_str), tran_switch_str),
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(tran_switch_str), tran_switch_str),
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(tran_switch_str), tran_switch_str),
+	SOC_ENUM_SINGLE_EXT(ARRAY_SIZE(tran_amp_pa_type_str),
+			    tran_amp_pa_type_str),
+};
 
 static const char *const mt6768_spk_type_str[] = {MTK_SPK_NOT_SMARTPA_STR,
 						  MTK_SPK_RICHTEK_RT5509_STR,
@@ -71,6 +101,184 @@ static int mt6768_spk_i2s_in_type_get(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+static int Tran_2N1_Speaker_Get(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	pr_info("Tran_2N1_Speaker_Get \n");
+	return 0;
+}
+
+static void Tran_AudDrv_GPIO_Single_Speaker_Sel(unsigned long enable, int mode);
+
+static int Tran_2N1_Speaker_Set(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	int mode;
+
+	if (ucontrol->value.integer.value[0] == 0) {
+		pr_info("Tran_2N1_Speaker_Change+++ OFF\n");
+		gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 0);
+		udelay(500);
+	} else {
+		pr_info("Tran_2N1_Speaker_Change+++ ON\n");
+		mode = tran_loopback_mode ? 0 : 2;
+		Tran_AudDrv_GPIO_Single_Speaker_Sel(1, mode);
+		msleep(40);
+	}
+
+	return 0;
+}
+
+static int Tran_LoopBack_Get(struct snd_kcontrol *kcontrol,
+			     struct snd_ctl_elem_value *ucontrol)
+{
+	pr_info("%s \n", __func__);
+	return 0;
+}
+
+static int Tran_LoopBack_Set(struct snd_kcontrol *kcontrol,
+			     struct snd_ctl_elem_value *ucontrol)
+{
+	tran_loopback_mode = ucontrol->value.integer.value[0] != 0;
+	if (tran_loopback_mode)
+		pr_info("%s()-- loopback_true\n", __func__);
+	else
+		pr_info("%s()-- loopback_false\n", __func__);
+	return 0;
+}
+
+static int Tran_MidTest_AudDrv_GPIO_Speaker_Get(
+				struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	pr_info("Tran_MidTest_AudDrv_GPIO_Speaker_Get \n");
+	return 0;
+}
+
+static int Tran_MidTest_AudDrv_GPIO_Speaker_Set(
+				struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	int i;
+
+	if (ucontrol->value.integer.value[0] == 0) {
+		pr_info("Tran_MidTest_AudDrv_GPIO_Speaker_Sel+++ OFF\n");
+		if (gpiod_get_raw_value(gpio_to_desc(tran_extamp_gpio)) == 0)
+			Tran_AudDrv_GPIO_Single_Speaker_Sel(1, 0);
+		tran_loopback_mode = false;
+	} else {
+		pr_info("Tran_MidTest_AudDrv_GPIO_Speaker_Sel+++ ON\n");
+		if (gpiod_get_raw_value(gpio_to_desc(tran_extamp_gpio)) != 0)
+			gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 0);
+		tran_loopback_mode = true;
+	}
+
+	/* Stock factory-test timing: forty busy-waited one-millisecond intervals. */
+	for (i = 0; i < 40; i++)
+		udelay(1000);
+
+	return 0;
+}
+
+static int Tran_Amp_PA_Type_Get(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	pr_info("%s(), amp_pa_type = %d\n", __func__, tran_amp_pa_type);
+	ucontrol->value.integer.value[0] = tran_amp_pa_type;
+	return 0;
+}
+
+static int Tran_Amp_PA_Type_Set(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	pr_info("%s \n", __func__);
+	return 0;
+}
+
+static void Tran_AudDrv_GPIO_Single_Speaker_Sel(unsigned long enable, int mode)
+{
+	int pulse_count;
+
+	if (mode == 2)
+		pulse_count = tran_receiver_mode;
+	else if (mode == 1)
+		pulse_count = tran_extamp_speech_mode;
+	else if (mode == 0)
+		pulse_count = tran_extamp_mode;
+	else
+		pulse_count = 0;
+
+	if ((enable & 1) == 0) {
+		gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 0);
+		return;
+	}
+
+	if (tran_amp_pa_type == TRAN_AMP_FS) {
+		gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 1);
+		udelay(300);
+	}
+
+	while (pulse_count-- > 0) {
+		gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 0);
+		if (tran_amp_pa_type == TRAN_AMP_FS)
+			udelay(10);
+		else
+			udelay(2);
+		gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 1);
+		if (tran_amp_pa_type == TRAN_AMP_FS)
+			udelay(10);
+		else
+			udelay(2);
+	}
+}
+
+static void tran_ext_amp_sel(unsigned int enable, int mode)
+{
+	int pulse_count;
+
+	if ((tran_extamp_mode | tran_extamp_gpio |
+	     tran_extamp_speech_mode) < 0)
+		return;
+
+	if (!tran_loopback_mode)
+		Tran_AudDrv_GPIO_Single_Speaker_Sel(enable & 1, mode);
+
+	if (tran_dual_speaker_gpio < 0)
+		return;
+
+	if (mode == 2)
+		pulse_count = tran_receiver_mode;
+	else if (mode == 1)
+		pulse_count = tran_extamp_speech_mode;
+	else if (mode == 0)
+		pulse_count = tran_extamp_mode;
+	else
+		pulse_count = 0;
+
+	if (tran_amp_pa_type == TRAN_AMP_FS) {
+		gpiod_set_raw_value(gpio_to_desc(tran_dual_speaker_gpio), 1);
+		udelay(300);
+	}
+
+	if ((enable & 1) == 0) {
+		gpiod_set_raw_value(gpio_to_desc(tran_dual_speaker_gpio), 0);
+		return;
+	}
+
+	while (pulse_count-- > 0) {
+		gpiod_set_raw_value(gpio_to_desc(tran_dual_speaker_gpio), 0);
+		if (tran_amp_pa_type == TRAN_AMP_FS)
+			udelay(10);
+		else
+			udelay(2);
+		gpiod_set_raw_value(gpio_to_desc(tran_dual_speaker_gpio), 1);
+		if (tran_amp_pa_type == TRAN_AMP_FS)
+			udelay(10);
+		else
+			udelay(2);
+	}
+}
+
 #ifdef CONFIG_SND_SOC_AW87519
 extern unsigned char aw87519_audio_kspk(void);
 extern unsigned char aw87519_audio_drcv(void);
@@ -93,12 +301,22 @@ static int mt6768_mt6358_spk_amp_event(struct snd_soc_dapm_widget *w,
 #ifdef CONFIG_SND_SOC_AW87519
 		aw87519_audio_kspk();
 #endif
+		pr_info("tran_ext_amp_switch +++ ON\n");
+		if (tran_fs1599_pa < 1) {
+			tran_ext_amp_sel(1, mtk_get_speech_status() & 1);
+			msleep(5);
+		}
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
 		/* spk amp off control */
 #ifdef CONFIG_SND_SOC_AW87519
 		aw87519_audio_off();
 #endif
+		pr_info("tran_ext_amp_switch +++ OFF\n");
+		if (tran_fs1599_pa < 1) {
+			tran_ext_amp_sel(0, 0);
+			udelay(500);
+		}
 		break;
 	default:
 		break;
@@ -126,6 +344,15 @@ static const struct snd_kcontrol_new mt6768_mt6358_controls[] = {
 		     mt6768_spk_i2s_out_type_get, NULL),
 	SOC_ENUM_EXT("MTK_SPK_I2S_IN_TYPE_GET", mt6768_spk_type_enum[1],
 		     mt6768_spk_i2s_in_type_get, NULL),
+	SOC_ENUM_EXT("Tran_2N1_Speaker_Switch", tran_audio_enum[0],
+		     Tran_2N1_Speaker_Get, Tran_2N1_Speaker_Set),
+	SOC_ENUM_EXT("Tran_LoopBack_Switch", tran_audio_enum[1],
+		     Tran_LoopBack_Get, Tran_LoopBack_Set),
+	SOC_ENUM_EXT("Tran_MidTest_LoopBack_Switch", tran_audio_enum[2],
+		     Tran_MidTest_AudDrv_GPIO_Speaker_Get,
+		     Tran_MidTest_AudDrv_GPIO_Speaker_Set),
+	SOC_ENUM_EXT("Tran_Amp_PA_Type", tran_audio_enum[3],
+		     Tran_Amp_PA_Type_Get, Tran_Amp_PA_Type_Set),
 };
 
 
@@ -862,15 +1089,45 @@ static struct snd_soc_card mt6768_mt6358_soc_card = {
 static int mt6768_mt6358_dev_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = &mt6768_mt6358_soc_card;
-	struct device_node *platform_node, *codec_node;
+	struct device_node *platform_node, *codec_node, *speaker_codec_node;
+	struct device_node *tran_audio_node;
+	const char *extamp_gpio_name;
+	int spk_out_dai_link_idx = -1;
+	int spk_ref_dai_link_idx = -1;
 	int ret;
 	int i;
 
-	ret = mtk_spk_update_dai_link(card, pdev, &mt6768_mt6358_i2s_ops);
+	ret = mtk_spk_update_info(card, pdev, &spk_out_dai_link_idx,
+				  &spk_ref_dai_link_idx, &mt6768_mt6358_i2s_ops);
 	if (ret) {
-		dev_err(&pdev->dev, "%s(), mtk_spk_update_dai_link error\n",
+		dev_err(&pdev->dev, "%s(), mtk_spk_update_info error\n",
 			__func__);
 		return -EINVAL;
+	}
+
+	if (!mt6768_mt6358_dai_links[spk_out_dai_link_idx].codec_name &&
+	    !mt6768_mt6358_dai_links[spk_ref_dai_link_idx].codec_name) {
+		speaker_codec_node = of_get_child_by_name(pdev->dev.of_node,
+						 "mediatek,speaker-codec");
+		if (!speaker_codec_node) {
+			dev_err(&pdev->dev,
+				"spk_codec_of_get_child_by_name fail\n");
+			return -EINVAL;
+		}
+
+		ret = snd_soc_of_get_dai_link_codecs(&pdev->dev, speaker_codec_node,
+				&mt6768_mt6358_dai_links[spk_out_dai_link_idx]);
+		if (ret < 0) {
+			dev_err(&pdev->dev, "i2s_out_get_dai_link_codecs fail\n");
+			return -EINVAL;
+		}
+
+		ret = snd_soc_of_get_dai_link_codecs(&pdev->dev, speaker_codec_node,
+				&mt6768_mt6358_dai_links[spk_ref_dai_link_idx]);
+		if (ret < 0) {
+			dev_err(&pdev->dev, "i2s_in_get_dai_link_codecs fail\n");
+			return -EINVAL;
+		}
 	}
 
 	platform_node = of_parse_phandle(pdev->dev.of_node,
@@ -893,13 +1150,122 @@ static int mt6768_mt6358_dev_probe(struct platform_device *pdev)
 		return -EINVAL;
 	}
 	for (i = 0; i < card->num_links; i++) {
-		if (mt6768_mt6358_dai_links[i].codec_name)
+		if (mt6768_mt6358_dai_links[i].codec_name ||
+		    i == spk_out_dai_link_idx || i == spk_ref_dai_link_idx)
 			continue;
 		mt6768_mt6358_dai_links[i].codec_of_node = codec_node;
 	}
 
-	card->dev = &pdev->dev;
+	tran_audio_node = of_find_compatible_node(NULL, NULL, "tran_audio,audio");
+	tran_extamp_gpio = -1;
+	tran_extamp_mode = -1;
+	tran_extamp_speech_mode = -1;
+	tran_receiver_mode = -1;
+	tran_amp_type_gpio = -1;
+	tran_fs1599_pa = -1;
 
+	if (tran_audio_node) {
+		tran_dual_speaker_gpio = of_get_named_gpio_flags(tran_audio_node,
+						 "dual_speaker_gpio", 0, NULL);
+		tran_amp_type_gpio = of_get_named_gpio_flags(tran_audio_node,
+						    "amp_type_gpio", 0, NULL);
+		if (tran_amp_type_gpio < 0) {
+			tran_extamp_gpio = of_get_named_gpio_flags(tran_audio_node,
+							  "extamp_gpio", 0, NULL);
+			if (tran_extamp_gpio < 0) {
+				printk("tran_parse_dts_node() use fs pa\n");
+				tran_extamp_gpio = of_get_named_gpio_flags(
+						tran_audio_node, "fs_extamp_gpio", 0, NULL);
+				if (tran_extamp_gpio < 0) {
+					ret = of_property_read_u32(tran_audio_node,
+							"fs1599_pa", &tran_fs1599_pa);
+					if (ret < 0)
+						pr_err("Cannot find fs1599_pa!\n");
+					goto parse_amp_modes;
+				}
+				tran_amp_pa_type = TRAN_AMP_FS;
+				goto parse_fs_modes;
+			}
+			printk("tran_parse_dts_node() use aw pa\n");
+			tran_amp_pa_type = TRAN_AMP_AW;
+			goto parse_aw_modes;
+		}
+
+		ret = gpiod_get_raw_value(gpio_to_desc(tran_amp_type_gpio));
+		if (ret != 0) {
+			printk("tran_parse_dts_node() use aw pa\n");
+			extamp_gpio_name = "extamp_gpio";
+		} else {
+			printk("tran_parse_dts_node() use fs pa\n");
+			extamp_gpio_name = "fs_extamp_gpio";
+		}
+		tran_amp_pa_type = ret == 0 ? TRAN_AMP_FS : TRAN_AMP_AW;
+		tran_extamp_gpio = of_get_named_gpio_flags(tran_audio_node,
+						  extamp_gpio_name, 0, NULL);
+		goto parse_amp_modes;
+	}
+	goto init_amp;
+
+parse_amp_modes:
+	if (tran_amp_pa_type == TRAN_AMP_FS)
+		goto parse_fs_modes;
+
+parse_aw_modes:
+	ret = of_property_read_u32(tran_audio_node, "extamp_mode",
+				   &tran_extamp_mode);
+	if (ret < 0)
+		pr_err("Cannot find extamp_mode!\n");
+	ret = of_property_read_u32(tran_audio_node, "extamp_speech_mode",
+				   &tran_extamp_speech_mode);
+	if (ret < 0)
+		pr_err("Cannot find extamp_speech_mode!\n");
+	ret = of_property_read_u32(tran_audio_node, "receiver_mode",
+				   &tran_receiver_mode);
+	if (ret < 0)
+		pr_err("Cannot find receiver_mode!\n");
+	goto log_amp_config;
+
+parse_fs_modes:
+	ret = of_property_read_u32(tran_audio_node, "fs_extamp_mode",
+				   &tran_extamp_mode);
+	if (ret < 0)
+		pr_err("Cannot find fs_extamp_mode!\n");
+	ret = of_property_read_u32(tran_audio_node, "fs_extamp_speech_mode",
+				   &tran_extamp_speech_mode);
+	if (ret < 0)
+		pr_err("Cannot find fs_extamp_speech_mode!\n");
+	ret = of_property_read_u32(tran_audio_node, "fs_receiver_mode",
+				   &tran_receiver_mode);
+	if (ret < 0)
+		pr_err("Cannot find fs_receiver_mode!\n");
+
+log_amp_config:
+	pr_info("tran_parse_dts_node gpio = %d dualspeaker_gpio %d speech_mode = %d, normal_mode = %d\n",
+		tran_extamp_gpio, tran_dual_speaker_gpio,
+		tran_extamp_speech_mode, tran_extamp_mode);
+
+init_amp:
+	if (tran_amp_pa_type == TRAN_AMP_FS) {
+		spinlock_t tran_lock = __SPIN_LOCK_UNLOCKED(tran_lock);
+		unsigned long flags;
+
+		spin_lock_irqsave(&tran_lock, flags);
+		gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 0);
+		udelay(20);
+		gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 1);
+		udelay(500);
+		gpiod_set_raw_value(gpio_to_desc(tran_extamp_gpio), 0);
+		if (tran_dual_speaker_gpio >= 0) {
+			gpiod_set_raw_value(gpio_to_desc(tran_dual_speaker_gpio), 0);
+			udelay(20);
+			gpiod_set_raw_value(gpio_to_desc(tran_dual_speaker_gpio), 1);
+			udelay(500);
+			gpiod_set_raw_value(gpio_to_desc(tran_dual_speaker_gpio), 0);
+		}
+		spin_unlock_irqrestore(&tran_lock, flags);
+	}
+
+	card->dev = &pdev->dev;
 	ret = devm_snd_soc_register_card(&pdev->dev, card);
 	if (ret)
 		dev_err(&pdev->dev, "%s snd_soc_register_card fail %d\n",
