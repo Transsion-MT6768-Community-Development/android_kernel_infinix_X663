@@ -23,6 +23,13 @@
 
 #include <linux/stringify.h>
 
+#ifdef __ARM64_IN_ATOMIC_IMPL
+#define __LL_SC_INLINE		notrace
+#define __LL_SC_EXPORT(x)	EXPORT_SYMBOL(x)
+#define __LL_SC_FALLBACK(asm_ops) asm_ops
+#else
+#define __LL_SC_INLINE		static inline
+#define __LL_SC_EXPORT(x)
 #ifdef CONFIG_ARM64_LSE_ATOMICS
 #define __LL_SC_FALLBACK(asm_ops)					\
 "	b	3f\n"							\
@@ -35,6 +42,8 @@ asm_ops "\n"								\
 #else
 #define __LL_SC_FALLBACK(asm_ops) asm_ops
 #endif
+#endif
+
 
 #ifndef CONFIG_CC_HAS_K_CONSTRAINT
 #define K
@@ -47,7 +56,7 @@ asm_ops "\n"								\
  */
 
 #define ATOMIC_OP(op, asm_op, constraint)				\
-static inline void							\
+__LL_SC_INLINE void							\
 __ll_sc_atomic_##op(int i, atomic_t *v)					\
 {									\
 	unsigned long tmp;						\
@@ -62,10 +71,12 @@ __ll_sc_atomic_##op(int i, atomic_t *v)					\
 "	cbnz	%w1, 1b\n")						\
 	: "=&r" (result), "=&r" (tmp), "+Q" (v->counter)		\
 	: __stringify(constraint) "r" (i));				\
-}
+}							\
+__LL_SC_EXPORT(__ll_sc_atomic_##op);
+
 
 #define ATOMIC_OP_RETURN(name, mb, acq, rel, cl, op, asm_op, constraint)\
-static inline int							\
+__LL_SC_INLINE int							\
 __ll_sc_atomic_##op##_return##name(int i, atomic_t *v)			\
 {									\
 	unsigned long tmp;						\
@@ -84,10 +95,12 @@ __ll_sc_atomic_##op##_return##name(int i, atomic_t *v)			\
 	: cl);								\
 									\
 	return result;							\
-}
+}							\
+__LL_SC_EXPORT(__ll_sc_atomic_##op##_return##name);
+
 
 #define ATOMIC_FETCH_OP(name, mb, acq, rel, cl, op, asm_op, constraint) \
-static inline int							\
+__LL_SC_INLINE int							\
 __ll_sc_atomic_fetch_##op##name(int i, atomic_t *v)			\
 {									\
 	unsigned long tmp;						\
@@ -106,7 +119,9 @@ __ll_sc_atomic_fetch_##op##name(int i, atomic_t *v)			\
 	: cl);								\
 									\
 	return result;							\
-}
+}							\
+__LL_SC_EXPORT(__ll_sc_atomic_fetch_##op##name);
+
 
 #define ATOMIC_OPS(...)							\
 	ATOMIC_OP(__VA_ARGS__)						\
@@ -146,10 +161,10 @@ ATOMIC_OPS(andnot, bic, )
 #undef ATOMIC_OP
 
 #define ATOMIC64_OP(op, asm_op, constraint)				\
-static inline void							\
-__ll_sc_atomic64_##op(s64 i, atomic64_t *v)				\
+__LL_SC_INLINE void							\
+__ll_sc_atomic64_##op(long i, atomic64_t *v)				\
 {									\
-	s64 result;							\
+	long result;							\
 	unsigned long tmp;						\
 									\
 	asm volatile("// atomic64_" #op "\n"				\
@@ -161,13 +176,15 @@ __ll_sc_atomic64_##op(s64 i, atomic64_t *v)				\
 "	cbnz	%w1, 1b")						\
 	: "=&r" (result), "=&r" (tmp), "+Q" (v->counter)		\
 	: __stringify(constraint) "r" (i));				\
-}
+}							\
+__LL_SC_EXPORT(__ll_sc_atomic64_##op);
+
 
 #define ATOMIC64_OP_RETURN(name, mb, acq, rel, cl, op, asm_op, constraint)\
-static inline long							\
-__ll_sc_atomic64_##op##_return##name(s64 i, atomic64_t *v)		\
+__LL_SC_INLINE long							\
+__ll_sc_atomic64_##op##_return##name(long i, atomic64_t *v)		\
 {									\
-	s64 result;							\
+	long result;							\
 	unsigned long tmp;						\
 									\
 	asm volatile("// atomic64_" #op "_return" #name "\n"		\
@@ -183,13 +200,15 @@ __ll_sc_atomic64_##op##_return##name(s64 i, atomic64_t *v)		\
 	: cl);								\
 									\
 	return result;							\
-}
+}							\
+__LL_SC_EXPORT(__ll_sc_atomic64_##op##_return##name);
+
 
 #define ATOMIC64_FETCH_OP(name, mb, acq, rel, cl, op, asm_op, constraint)\
-static inline long							\
-__ll_sc_atomic64_fetch_##op##name(s64 i, atomic64_t *v)		\
+__LL_SC_INLINE long							\
+__ll_sc_atomic64_fetch_##op##name(long i, atomic64_t *v)		\
 {									\
-	s64 result, val;						\
+	long result, val;						\
 	unsigned long tmp;						\
 									\
 	asm volatile("// atomic64_fetch_" #op #name "\n"		\
@@ -205,7 +224,9 @@ __ll_sc_atomic64_fetch_##op##name(s64 i, atomic64_t *v)		\
 	: cl);								\
 									\
 	return result;							\
-}
+}							\
+__LL_SC_EXPORT(__ll_sc_atomic64_fetch_##op##name);
+
 
 #define ATOMIC64_OPS(...)						\
 	ATOMIC64_OP(__VA_ARGS__)					\
@@ -244,10 +265,10 @@ ATOMIC64_OPS(andnot, bic, )
 #undef ATOMIC64_OP_RETURN
 #undef ATOMIC64_OP
 
-static inline s64
+__LL_SC_INLINE long
 __ll_sc_atomic64_dec_if_positive(atomic64_t *v)
 {
-	s64 result;
+	long result;
 	unsigned long tmp;
 
 	asm volatile("// atomic64_dec_if_positive\n"
@@ -266,6 +287,8 @@ __ll_sc_atomic64_dec_if_positive(atomic64_t *v)
 
 	return result;
 }
+__LL_SC_EXPORT(__ll_sc_atomic64_dec_if_positive);
+
 
 #define __CMPXCHG_CASE(w, sfx, name, sz, mb, acq, rel, cl, constraint)	\
 static inline u##sz							\
@@ -360,5 +383,7 @@ __CMPXCHG_DBL(_mb, dmb ish, l, "memory")
 
 #undef __CMPXCHG_DBL
 #undef K
+#undef __LL_SC_EXPORT
+#undef __LL_SC_INLINE
 
 #endif	/* __ASM_ATOMIC_LL_SC_H */

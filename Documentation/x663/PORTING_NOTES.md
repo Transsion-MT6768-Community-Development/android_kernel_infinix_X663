@@ -770,3 +770,23 @@ modified. No hardware values or drivers have been declared verified.
 - `Image.gz` SHA-256:
   `e5d0384936141b15a03ccd8970f09da2dbc69748d0eda08df3a8661c9136f801`.
   Physical nonstandard-adapter detection and retry behavior remain untested.
+
+## Arm64 LL/SC vendor-export milestone
+
+- Restored 77 stock-named out-of-line atomic operations using the existing
+  LL/SC assembly bodies, stock `long` prototypes and the required
+  register-preservation compiler flags. Existing inline LSE/LL-SC selection,
+  `CONFIG_ARM64_LSE_ATOMICS=y` and `CONFIG_JUMP_LABEL=y` remain unchanged.
+- The candidate and stock 77-name atomic sets are identical. All eight atomic
+  symbols required by stock modules have exact stock CRC matches, resolving
+  17 references: four in FM radio, five in WLAN and eight in WMT.
+- Full `Image.gz modules` build passes (`logs/x663-atomic-ll-sc-build.log`).
+  Vendor totals are now 911 required, 520 exact CRCs, 382 different CRCs and
+  9 missing exports. The remaining missing groups are four FM helpers,
+  `nla_parse`, `update_userlimit_cpu_freq`, and three AEE functions. An
+  experimental `nla_parse` wrapper was excluded because its current parser
+  internals and CRC do not match stock.
+- `Image.gz` SHA-256:
+  `f3ab3a2205f52b95e3ebe2ef20c877f51b43fb2457349dd149ea2560c51de305`.
+  Stock modules remain unsafe to load; atomic and module runtime behavior on
+  X663 hardware remains untested.
