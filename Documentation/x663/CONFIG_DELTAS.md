@@ -1,495 +1,244 @@
-# Stock-to-candidate configuration deltas
-
-Generated from the independently extracted stock config and unmodified candidate Kconfig. An absent symbol is a porting lead, not automatic proof that a separate driver is required.
-
-- Total absent requested symbols: **216**
-- Absent symbols requested with a non-`n` value: **103**
-- Full data: `logs/config-differences.tsv` and `.json`
-
-## Enabled absent symbols by prefix
-
-### ARCH (1)
-
-```text
-CONFIG_ARCH_SUPPORTS_SPECULATIVE_PAGE_FAULT=y
-```
-
-### ARK (1)
-
-```text
-CONFIG_ARK=y
-```
-
-### CHARGER_RT9470D (1)
-
-```text
-```
-
-### CUSTOM_TRAN (9)
-
-```text
-CONFIG_CUSTOM_TRAN_CAM_MATERIAL_CODE="s5kjn1_17201711 hi1631q_17201701 gc02m1b_17201679 gc6153_17201708 gc6133_17201741"
-CONFIG_CUSTOM_TRAN_KERNEL_MAIN2_IMGSENSOR="gc02m1b_mipi_raw"
-CONFIG_CUSTOM_TRAN_KERNEL_MAIN3_IMGSENSOR="gc6153_serial_yuv gc6133_serial_yuv"
-CONFIG_CUSTOM_TRAN_KERNEL_MAIN4_IMGSENSOR=""
-CONFIG_CUSTOM_TRAN_KERNEL_MAIN_IMGSENSOR="s5kjn1_mipi_raw"
-CONFIG_CUSTOM_TRAN_KERNEL_SUB2_IMGSENSOR=""
-CONFIG_CUSTOM_TRAN_KERNEL_SUB_IMGSENSOR="hi1631q_mipi_raw"
-CONFIG_CUSTOM_TRAN_PCBA="tran_pcba_h6915"
-CONFIG_CUSTOM_TRAN_PROJECT="tran_x663"
-```
-
-### DEFAULT (1)
-
-```text
-CONFIG_DEFAULT_SECURITY="selinux"
-```
-
-### DEFRAG (1)
-
-```text
-CONFIG_DEFRAG_GC=y
-```
-
-### EXFAT (3)
-
-```text
-CONFIG_EXFAT_DEFAULT_CODEPAGE=437
-CONFIG_EXFAT_DISCARD=y
-CONFIG_EXFAT_DONT_MOUNT_VFAT=y
-```
-
-### F2FS (3)
-
-```text
-CONFIG_F2FS_FS_EP01=y
-CONFIG_F2FS_FS_LZ4HC=y
-CONFIG_F2FS_TRAN_GC=y
-```
-
-### MMC (2)
-
-```text
-CONFIG_MMC_BLOCK_IO_LOG=y
-CONFIG_MMC_FFU=y
-```
-
-### MMPROFILE (1)
-
-```text
-CONFIG_MMPROFILE=y
-```
-
-### MMSTAT (1)
-
-```text
-CONFIG_MMSTAT_TRACER=m
-```
-
-### MTK_AEE (4)
-
-```text
-CONFIG_MTK_AEE_AED=y
-CONFIG_MTK_AEE_FEATURE=y
-CONFIG_MTK_AEE_HANGDET=y
-CONFIG_MTK_AEE_IPANIC=y
-```
-
-### MTK_BLOCK (1)
-
-```text
-CONFIG_MTK_BLOCK_TAG=y
-```
-
-### MTK_CPU (1)
-
-```text
-CONFIG_MTK_CPU_CTRL_CFP=y
-```
-
-### MTK_FLASHLIGHT (2)
-
-```text
-CONFIG_MTK_FLASHLIGHT_AW36515=y
-CONFIG_MTK_FLASHLIGHT_SWITCH_CHANNEL=y
-```
-
-### MTK_FPSGO (1)
-
-```text
-CONFIG_MTK_FPSGO_V3=y
-```
-
-### MTK_GET (1)
-
-```text
-CONFIG_MTK_GET_BATTERY_ID_BY_AUXADC=y
-```
-
-### MTK_HANG (2)
-
-```text
-CONFIG_MTK_HANG_DETECT=y
-CONFIG_MTK_HANG_DETECT_DB=y
-```
-
-### MTK_HVDCP20 (1)
-
-```text
-```
-
-### MTK_ICE (1)
-
-```text
-CONFIG_MTK_ICE_DEBUG=y
-```
-
-### MTK_IDLE (1)
-
-```text
-CONFIG_MTK_IDLE_BALANCE_ENHANCEMENT=y
-```
-
-### MTK_JEITA (1)
-
-```text
-CONFIG_MTK_JEITA_STANDARD_SUPPORT=y
-```
-
-### MTK_LM (1)
-
-```text
-CONFIG_MTK_LM_MODE=y
-```
-
-### MTK_LOAD (1)
-
-```text
-CONFIG_MTK_LOAD_TRACKER=y
-```
-
-### MTK_MM (1)
-
-```text
-CONFIG_MTK_MM_DEBUG=y
-```
-
-### MTK_MMPROFILE (1)
-
-```text
-CONFIG_MTK_MMPROFILE_SUPPORT=y
-```
-
-### MTK_PERF (3)
-
-```text
-CONFIG_MTK_PERF_COMMON=y
-CONFIG_MTK_PERF_OBSERVER=y
-CONFIG_MTK_PERF_TRACKER=y
-```
-
-### MTK_PID (1)
-
-```text
-CONFIG_MTK_PID_MAP=y
-```
-
-### MTK_RESYM (1)
-
-```text
-CONFIG_MTK_RESYM=y
-```
-
-### MTK_SCHED (3)
-
-```text
-CONFIG_MTK_SCHED_BIG_TASK_MIGRATE=y
-CONFIG_MTK_SCHED_CPU_PREFER=y
-CONFIG_MTK_SCHED_TRACERS=y
-```
-
-### MTK_SELINUX (1)
-
-```text
-CONFIG_MTK_SELINUX_AEE_WARNING=y
-```
-
-### MTK_SYSTRACKER (1)
-
-```text
-CONFIG_MTK_SYSTRACKER_V2=y
-```
-
-### MTK_TASK (1)
-
-```text
-CONFIG_MTK_TASK_TURBO=y
-```
-
-### MTK_TC30 (1)
-
-```text
-```
-
-### MTPROF (1)
-
-```text
-CONFIG_MTPROF=y
-```
-
-### PANIC (1)
-
-```text
-CONFIG_PANIC_FLUSH_ENABLE=y
-```
-
-### PRINTK (3)
-
-```text
-CONFIG_PRINTK_MTK=y
-CONFIG_PRINTK_MTK_UART_CONSOLE=y
-CONFIG_PRINTK_PREFIX_ENHANCE=y
-```
-
-### PROCESS (1)
-
-```text
-CONFIG_PROCESS_RECLAIM=y
-```
-
-### PROP (1)
-
-```text
-CONFIG_PROP_TA_CLASS=y
-```
-
-### REVERSE (1)
-
-```text
-CONFIG_REVERSE_BUDDY=y
-```
-
-### RFC (1)
-
-```text
-CONFIG_RFC_TA=y
-```
-
-### SDCARD (1)
-
-```text
-CONFIG_SDCARD_FS=y
-```
-
-### SPECULATIVE (1)
-
-```text
-CONFIG_SPECULATIVE_PAGE_FAULT=y
-```
-
-### TRAN_AFTER (1)
-
-```text
-CONFIG_TRAN_AFTER_SALE_TOOL=y
-```
-
-### TRAN_ANDROID (4)
-
-```text
-CONFIG_TRAN_ANDROID_BINDER_BLOCK_MONITOR=y
-CONFIG_TRAN_ANDROID_BINDER_BUFFER_EXHAUST_MONITOR=y
-CONFIG_TRAN_ANDROID_BINDER_DEFER_WORK_BLOCK=y
-CONFIG_TRAN_ANDROID_BINDER_SF_PROXY_MONITOR=y
-```
-
-### TRAN_BATTERY (1)
-
-```text
-CONFIG_TRAN_BATTERY_AGING=y
-```
-
-### TRAN_CAMERA (1)
-
-```text
-CONFIG_TRAN_CAMERA_FAKE_STEREO_MAIN3=y
-```
-
-### TRAN_CHARGER (7)
-
-```text
-CONFIG_TRAN_CHARGER_AGING_SUPPORT=y
-CONFIG_TRAN_CHARGER_DIR=y
-CONFIG_TRAN_CHARGER_EXTERN_JEITA=y
-CONFIG_TRAN_CHARGER_FUNCS_ADD=y
-CONFIG_TRAN_CHARGER_OTG_LPO_SUPPORT=y
-CONFIG_TRAN_CHARGER_SW_OTG_SUPPORT=y
-```
-
-### TRAN_CHG (1)
-
-```text
-CONFIG_TRAN_CHG_TYPE_DETECT_RETRY=y
-```
-
-### TRAN_CHIP (1)
-
-```text
-CONFIG_TRAN_CHIP_PLAT="MTK"
-```
-
-### TRAN_CUSTOM (1)
-
-```text
-CONFIG_TRAN_CUSTOM_LPR=y
-```
-
-### TRAN_DOUBLE (1)
-
-```text
-CONFIG_TRAN_DOUBLE_KEY_TRIGGER=y
-```
-
-### TRAN_EXTENSION (1)
-
-```text
-CONFIG_TRAN_EXTENSION_WHITELIST_SUPPORT=y
-```
-
-### TRAN_F2FS (1)
-
-```text
-CONFIG_TRAN_F2FS_DEFRAGMENT=y
-```
-
-### TRAN_FLASHLIGHT (1)
-
-```text
-CONFIG_TRAN_FLASHLIGHT_COMPT_DRIVER="flashlights-aw36515 flashlights-ocp81375"
-```
-
-### TRAN_FP (4)
-
-```text
-```
-
-### TRAN_FRE (1)
-
-```text
-CONFIG_TRAN_FRE=y
-```
-
-### TRAN_IOMANAGER (1)
-
-```text
-CONFIG_TRAN_IOMANAGER_SUPPORT=y
-```
-
-### TRAN_LCM (3)
-
-```text
-CONFIG_TRAN_LCM_POWER_GPIO=y
-CONFIG_TRAN_LCM_SHUTDOWN_ENABLE=y
-```
-
-### TRAN_MEMORY (1)
-
-```text
-CONFIG_TRAN_MEMORY_FUSION2_SUPPORT=y
-```
-
-### TRAN_MODEM (1)
-
-```text
-CONFIG_TRAN_MODEM_DUMP=y
-```
-
-### TRAN_OOM (1)
-
-```text
-CONFIG_TRAN_OOM_KILLER_OPT=y
-```
-
-### TRAN_OPEN (1)
-
-```text
-CONFIG_TRAN_OPEN_HEADSET_MIC_TEST=y
-```
-
-### TRAN_PERFLOG (1)
-
-```text
-CONFIG_TRAN_PERFLOG=y
-```
-
-### TRAN_PNP (2)
-
-```text
-CONFIG_TRAN_PNP_FPSGO_BOOST=y
-CONFIG_TRAN_PNP_GAME_CTL=y
-```
-
-### TRAN_PNPMGR (1)
-
-```text
-CONFIG_TRAN_PNPMGR=y
-```
-
-### TRAN_RHI (1)
-
-```text
-CONFIG_TRAN_RHI=y
-```
-
-### TRAN_RM (1)
-
-```text
-CONFIG_TRAN_RM_SOLUTION=y
-```
-
-### TRAN_SD (1)
-
-```text
-CONFIG_TRAN_SD_TRAY_SUPPORTED=y
-```
-
-### TRAN_SECOND (1)
-
-```text
-CONFIG_TRAN_SECOND_PA=y
-```
-
-### TRAN_SPDK (1)
-
-```text
-CONFIG_TRAN_SPDK_SUPPORT=y
-```
-
-### TRAN_TNEK (1)
-
-```text
-CONFIG_TRAN_TNEK_SUPPORT=y
-```
-
-### TRAN_TRANLOG (1)
-
-```text
-CONFIG_TRAN_TRANLOG=y
-```
-
-### ZRAMINFO (1)
-
-```text
-CONFIG_ZRAMINFO_CATCH_STATUS=y
-```
-
-## Defined but dropped symbols
-
-```text
-CONFIG_CUSTOM_BATTERY_EXTERNAL_CHANNEL=n (drivers/power/supply/Kconfig)
-CONFIG_DEVMPU_MT6779=n (drivers/soc/mediatek/devmpu/Kconfig)
-CONFIG_DEVMPU_MT6781=n (drivers/soc/mediatek/devmpu/Kconfig,drivers/misc/mediatek/devmpu/Kconfig)
-CONFIG_FORTIFY_SOURCE=n (security/Kconfig)
-CONFIG_LZ4HC_COMPRESS=y (lib/Kconfig)
-CONFIG_MFD_TI_AM335X_TSCADC=n (drivers/mfd/Kconfig)
-CONFIG_SCHED_TUNE=y (init/Kconfig)
-```
+# Stock-to-current X663 configuration audit
+
+Regenerated on 2026-12-18 from `extracted/config/stock_defconfig.extracted`,
+`selene_kernel/arch/arm64/configs/x663_defconfig`, the actual
+`out/x663-clean/.config`, and current Kconfig definitions. This replaces the
+old baseline-only delta list. Full machine-readable evidence is in
+`logs/x663-current-config-differences.json` and `.tsv`; source references are in
+`logs/x663-current-config-references.log`.
+
+## Current totals
+
+| Result | Count | Meaning |
+| --- | ---: | --- |
+| Requested symbols absent from candidate Kconfig | 215 | Includes 112 stock-`n` entries and 103 non-`n` entries |
+| Non-`n` absent symbols | 103 | Fully classified below; no empty aliases were added |
+| Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
+| Different resolved values | 34 | All are stock `n`, candidate `y`; separate dependency/ABI review required |
+| Candidate-added or recomputed symbols | 123 | Expected Kconfig/version dependencies; full data is in the logs |
+
+A symbol in `x663_defconfig` is not proof that code exists or that the final
+`.config` enables it. Conversely, an absent Kconfig symbol is not proof that a
+feature is missing when the ported implementation is active unconditionally.
+
+## 1. Ported behavior; no alias required (16)
+
+These values have no candidate `CONFIG_*` consumer, but their relevant behavior
+is already implemented by the X663 source path. Defining empty Kconfig symbols
+would change only config text, not the image.
+
+| Symbols | Active implementation/evidence |
+| --- | --- |
+| `CUSTOM_TRAN_KERNEL_MAIN_IMGSENSOR`, `MAIN2`, `MAIN3`, `MAIN4`, `SUB`, `SUB2` | Exact camera routing and empty optional slots are encoded by the verified sensor lists, drivers and Makefiles |
+| `MTK_FLASHLIGHT_SWITCH_CHANNEL`, `TRAN_FLASHLIGHT_COMPT_DRIVER` | AW36515/OCP81375 channel and compatibility behavior is integrated by their native driver symbols |
+| `PROP_TA_CLASS`, `RFC_TA` | Charger class, proprietary TA and RFC detection paths are built by the charger port |
+| `TRAN_CHARGER_DIR`, `TRAN_CHARGER_EXTERN_JEITA`, `TRAN_CHARGER_FUNCS_ADD` | Transsion charger helpers and full external JEITA are linked unconditionally |
+| `TRAN_LCM_POWER_GPIO`, `TRAN_LCM_SHUTDOWN_ENABLE` | Recovered LCM power and shutdown callbacks are linked unconditionally |
+| `TRAN_SECOND_PA` | DT-controlled `dual_speaker_gpio` support is implemented by the MT6768 Transsion audio path |
+
+The 16 underlying symbol names, including the exact string-valued camera
+records, are retained in `x663_defconfig` as firmware evidence:
+
+```text
+CONFIG_CUSTOM_TRAN_KERNEL_MAIN2_IMGSENSOR
+CONFIG_CUSTOM_TRAN_KERNEL_MAIN3_IMGSENSOR
+CONFIG_CUSTOM_TRAN_KERNEL_MAIN4_IMGSENSOR
+CONFIG_CUSTOM_TRAN_KERNEL_MAIN_IMGSENSOR
+CONFIG_CUSTOM_TRAN_KERNEL_SUB2_IMGSENSOR
+CONFIG_CUSTOM_TRAN_KERNEL_SUB_IMGSENSOR
+CONFIG_MTK_FLASHLIGHT_SWITCH_CHANNEL
+CONFIG_PROP_TA_CLASS
+CONFIG_RFC_TA
+CONFIG_TRAN_CHARGER_DIR
+CONFIG_TRAN_CHARGER_EXTERN_JEITA
+CONFIG_TRAN_CHARGER_FUNCS_ADD
+CONFIG_TRAN_FLASHLIGHT_COMPT_DRIVER
+CONFIG_TRAN_LCM_POWER_GPIO
+CONFIG_TRAN_LCM_SHUTDOWN_ENABLE
+CONFIG_TRAN_SECOND_PA
+```
+
+## 2. Metadata-only values (4)
+
+These strings identify the project, PCBA, platform and camera material list but
+have no candidate source consumer. Preserve them as firmware metadata; defining
+new Kconfig entries would have no image or ABI effect.
+
+```text
+CONFIG_CUSTOM_TRAN_CAM_MATERIAL_CODE
+CONFIG_CUSTOM_TRAN_PCBA
+CONFIG_CUSTOM_TRAN_PROJECT
+CONFIG_TRAN_CHIP_PLAT
+```
+
+## 3. Native equivalent (1)
+
+- Stock `CONFIG_DEFAULT_SECURITY="selinux"` is represented by current
+  `CONFIG_DEFAULT_SECURITY_SELINUX=y`. No compatibility string symbol is needed.
+
+## 4. Guarded consumers requiring provider/platform audit (10)
+
+These symbols do have source references. Adding a definition without its
+provider would either be ineffective or cause compile/link failures.
+
+| Symbol | Current evidence and required action |
+| --- | --- |
+| `MMPROFILE` | 129 references and display/Makefile consumers exist, but `drivers/misc/mediatek/mmp` contains headers only; recover the MMProfile provider and Kconfig before enabling |
+| `MTK_AEE_AED`, `MTK_AEE_FEATURE`, `MTK_AEE_IPANIC` | Hundreds of guarded consumers and `aee.h` exist, but the AED/AEE/IPANIC implementation and Kconfig provider are absent |
+| `MTK_FPSGO_V3` | GED/FPSGO guards exist; identify the stock FPSGO provider/version before selecting it |
+| `MTK_JEITA_STANDARD_SUPPORT` | Generic battery-common guards exist; the X663 switch-charger uses the separately ported Transsion JEITA, so do not enable a second policy blindly |
+| `MTK_LM_MODE` | `mtk_lpae.h` has a guard; enabling changes memory-layout assumptions and requires stock memory-map evidence |
+| `MTK_PERF_OBSERVER` | APUSYS/performance guards exist; check whether an X663-built consumer and provider exist before defining it |
+| `MTK_SELINUX_AEE_WARNING` | Located in MT6357 throttling code, not evidence of an active MT6768 path; verify the built consumer before adding it |
+| `MTPROF` | TEE 400 and USB meta guards exist; X663 uses TEE 500, so audit the actual built consumers and profiling provider |
+
+## 5. No candidate consumer (72)
+
+For these symbols, an empty Kconfig alias would be a no-op. They remain audit
+leads, not enabled features. A source or stock-binary implementation must be
+identified before each is marked ported.
+
+### Memory, filesystem and block (18)
+
+```text
+CONFIG_ARCH_SUPPORTS_SPECULATIVE_PAGE_FAULT
+CONFIG_DEFRAG_GC
+CONFIG_EXFAT_DEFAULT_CODEPAGE
+CONFIG_EXFAT_DISCARD
+CONFIG_EXFAT_DONT_MOUNT_VFAT
+CONFIG_F2FS_FS_EP01
+CONFIG_F2FS_FS_LZ4HC
+CONFIG_F2FS_TRAN_GC
+CONFIG_MMC_BLOCK_IO_LOG
+CONFIG_MMC_FFU
+CONFIG_MMSTAT_TRACER
+CONFIG_PROCESS_RECLAIM
+CONFIG_REVERSE_BUDDY
+CONFIG_SDCARD_FS
+CONFIG_SPECULATIVE_PAGE_FAULT
+CONFIG_TRAN_F2FS_DEFRAGMENT
+CONFIG_TRAN_MEMORY_FUSION2_SUPPORT
+CONFIG_ZRAMINFO_CATCH_STATUS
+```
+
+### Platform, diagnostics and performance (24)
+
+```text
+CONFIG_ARK
+CONFIG_MTK_AEE_HANGDET
+CONFIG_MTK_BLOCK_TAG
+CONFIG_MTK_CPU_CTRL_CFP
+CONFIG_MTK_HANG_DETECT
+CONFIG_MTK_HANG_DETECT_DB
+CONFIG_MTK_ICE_DEBUG
+CONFIG_MTK_IDLE_BALANCE_ENHANCEMENT
+CONFIG_MTK_LOAD_TRACKER
+CONFIG_MTK_MMPROFILE_SUPPORT
+CONFIG_MTK_MM_DEBUG
+CONFIG_MTK_PERF_COMMON
+CONFIG_MTK_PERF_TRACKER
+CONFIG_MTK_PID_MAP
+CONFIG_MTK_RESYM
+CONFIG_MTK_SCHED_BIG_TASK_MIGRATE
+CONFIG_MTK_SCHED_CPU_PREFER
+CONFIG_MTK_SCHED_TRACERS
+CONFIG_MTK_SYSTRACKER_V2
+CONFIG_MTK_TASK_TURBO
+CONFIG_PANIC_FLUSH_ENABLE
+CONFIG_PRINTK_MTK
+CONFIG_PRINTK_MTK_UART_CONSOLE
+CONFIG_PRINTK_PREFIX_ENHANCE
+```
+
+### Transsion frameworks and optional behavior (29)
+
+```text
+CONFIG_TRAN_AFTER_SALE_TOOL
+CONFIG_TRAN_ANDROID_BINDER_BLOCK_MONITOR
+CONFIG_TRAN_ANDROID_BINDER_BUFFER_EXHAUST_MONITOR
+CONFIG_TRAN_ANDROID_BINDER_DEFER_WORK_BLOCK
+CONFIG_TRAN_ANDROID_BINDER_SF_PROXY_MONITOR
+CONFIG_TRAN_BATTERY_AGING
+CONFIG_TRAN_CAMERA_FAKE_STEREO_MAIN3
+CONFIG_TRAN_CHARGER_AGING_SUPPORT
+CONFIG_TRAN_CHARGER_OTG_LPO_SUPPORT
+CONFIG_TRAN_CHARGER_SW_OTG_SUPPORT
+CONFIG_TRAN_CHG_TYPE_DETECT_RETRY
+CONFIG_TRAN_CUSTOM_LPR
+CONFIG_TRAN_DOUBLE_KEY_TRIGGER
+CONFIG_TRAN_EXTENSION_WHITELIST_SUPPORT
+CONFIG_TRAN_FRE
+CONFIG_TRAN_IOMANAGER_SUPPORT
+CONFIG_TRAN_MODEM_DUMP
+CONFIG_TRAN_OOM_KILLER_OPT
+CONFIG_TRAN_OPEN_HEADSET_MIC_TEST
+CONFIG_TRAN_PERFLOG
+CONFIG_TRAN_PNPMGR
+CONFIG_TRAN_PNP_FPSGO_BOOST
+CONFIG_TRAN_PNP_GAME_CTL
+CONFIG_TRAN_RHI
+CONFIG_TRAN_RM_SOLUTION
+CONFIG_TRAN_SD_TRAY_SUPPORTED
+CONFIG_TRAN_SPDK_SUPPORT
+CONFIG_TRAN_TNEK_SUPPORT
+CONFIG_TRAN_TRANLOG
+```
+
+### Battery identification (1)
+
+```text
+CONFIG_MTK_GET_BATTERY_ID_BY_AUXADC
+```
+
+Stock symbols already establish some implementation leads, including
+`tran_iomanager_init`, `tnek_init`, `tran_battery_driver_init` and
+`tran_aging_driver_init`. Their absence from the candidate image means these
+frameworks must not be represented as completed merely by retaining defconfig
+strings.
+
+## 6. Defined but not emitted (7)
+
+| Symbol | Stock value | Classification |
+| --- | --- | --- |
+| `CUSTOM_BATTERY_EXTERNAL_CHANNEL` | `n` | Dependency-filtered; no requested runtime change |
+| `DEVMPU_MT6779`, `DEVMPU_MT6781` | `n` | Non-target platforms; no requested runtime change |
+| `FORTIFY_SOURCE` | `n` | Dependency-filtered; no requested runtime change |
+| `MFD_TI_AM335X_TSCADC` | `n` | Non-target hardware; no requested runtime change |
+| `LZ4HC_COMPRESS` | `y` | Hidden provider symbol; its stock F2FS/consumer path is absent, so recover the consumer rather than forcing the library symbol |
+| `SCHED_TUNE` | `y` | Blocked by active `UCLAMP_TASK`; switching schedtune/UClamp is a scheduler and vendor-ABI decision, not an alias |
+
+## 7. Stock-`n`, candidate-`y` drift (34)
+
+These are not absent Kconfig symbols. They are resolved-default differences that
+can affect code size, behavior and module CRCs. Review dependencies and pin the
+stock values in a separate build/ABI milestone rather than changing them as a
+side effect of framework aliases.
+
+```text
+Memory/cgroup/scheduler: BLK_CGROUP, BUG_ON_DATA_CORRUPTION,
+INIT_ON_ALLOC_DEFAULT_ON, JUMP_LABEL, SCHED_STACK_END_CHECK, USERFAULTFD
+
+Crypto: CRYPTO_CHACHA20_NEON, CRYPTO_DRBG_CTR, CRYPTO_DRBG_HASH, CRYPTO_ECDH,
+CRYPTO_LIB_CHACHA, CRYPTO_LIB_CHACHA20POLY1305, CRYPTO_LIB_CURVE25519,
+CRYPTO_LIB_POLY1305, CRYPTO_POLY1305_NEON, CRYPTO_ZSTD
+
+HID/input: DRAGONRISE_FF, GREENASIA_FF, HID_STEAM, HID_WACOM, HID_WIIMOTE,
+INPUT_FF_MEMLESS, JOYSTICK_XPAD_FF, JOYSTICK_XPAD_LEDS, PANTHERLORD_FF, SONY_FF
+
+Network: BT, NET_ACT_BPF, NET_CLS_MATCHALL, NET_SCH_TBF, WIREGUARD, XDP_SOCKETS
+
+Other: EROFS_FS, GKI_HIDDEN_GPU_CONFIGS
+```
+
+## Audit rules and next actions
+
+1. Do not add empty Kconfig definitions to make the stock/candidate diff look
+   smaller. Require a built consumer or an explicitly documented metadata use.
+2. For guarded frameworks, recover the provider and dependencies first, then
+   compile and compare stock symbols before enabling the option.
+3. For no-consumer Transsion features, use stock kallsyms/Ghidra evidence to
+   identify the implementation and vendor ABI before porting it.
+4. Review the 34 value drift entries and `SCHED_TUNE`/UClamp separately with
+   full-build and module-ABI comparisons.
+5. This is a source/configuration audit only; it does not claim runtime support
+   for any unimplemented framework.

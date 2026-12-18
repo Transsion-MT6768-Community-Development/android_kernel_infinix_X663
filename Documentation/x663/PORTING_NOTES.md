@@ -594,3 +594,18 @@ modified. No hardware values or drivers have been declared verified.
   `3f109aef8062ccfef2bdb01da5a0d059ab67287d7b4ff9ec788680fc1dc3e32e`.
 - This is source/structure validation only. The GPIO80-selected amplifier type,
   physical playback/capture, loopback and factory-test behavior remain untested.
+
+## Current Kconfig and framework-gap classification
+
+- Regenerated the delta audit against the actual final `.config`: 215 requested
+  symbols are absent from candidate Kconfig, including 103 non-`n` values.
+  Classified those 103 as 16 active unconditional implementations, one native
+  equivalent, ten guarded consumer groups, four metadata-only values and 72
+  symbols with no candidate consumer.
+- Added no empty aliases. AEE/MMProfile providers are absent, standard JEITA
+  must not be enabled as a second charging policy, and `SCHED_TUNE` remains a
+  separate UClamp/ABI decision. The 34 stock-`n`, candidate-`y` defaults are
+  recorded for a future dependency and module-CRC review.
+- Full evidence: `logs/x663-current-config-differences.json`, `.tsv` and
+  `logs/x663-current-config-references.log`. This documentation-only milestone
+  changes neither source nor the last verified image.
