@@ -35,7 +35,7 @@ static int aging_accumulated_car;
 static int aging_start_soc;
 static int aging_calculate;
 static int aging_reset;
-static int aging_plug_times;
+int aging_plug_times;
 static int tran_aging_rate = 1000;
 static struct platform_device *tran_aging_pdev;
 

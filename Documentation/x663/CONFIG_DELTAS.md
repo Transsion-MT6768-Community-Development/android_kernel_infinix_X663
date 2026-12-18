@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 212 | Includes 112 stock-`n` entries and 103 non-`n` entries |
-| Non-`n` absent symbols | 100 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 211 | Includes 112 stock-`n` entries and 103 non-`n` entries |
+| Non-`n` absent symbols | 99 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -38,8 +38,9 @@ would change only config text, not the image.
 
 `TRAN_BATTERY_AGING` and `TRAN_CHARGER_DIR` have since moved out of this
 absent-symbol section: they now have real Kconfig definitions and consumers and
-resolve to `y`. `TRAN_CHARGER_AGING_SUPPORT` likewise moved out of the
-no-consumer section. They are not counted as additional no-alias entries.
+resolve to `y`. `TRAN_CHARGER_AGING_SUPPORT` and `TRAN_AFTER_SALE_TOOL` likewise
+moved out of the no-consumer section. They are not counted as additional
+no-alias entries.
 
 The 15 underlying symbol names, including the exact string-valued camera
 records, are retained in `x663_defconfig` as firmware evidence:
@@ -96,7 +97,7 @@ provider would either be ineffective or cause compile/link failures.
 | `MTK_SELINUX_AEE_WARNING` | Located in MT6357 throttling code, not evidence of an active MT6768 path; verify the built consumer before adding it |
 | `MTPROF` | TEE 400 and USB meta guards exist; X663 uses TEE 500, so audit the actual built consumers and profiling provider |
 
-## 5. No candidate consumer (70)
+## 5. No candidate consumer (69)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -154,10 +155,9 @@ CONFIG_PRINTK_MTK_UART_CONSOLE
 CONFIG_PRINTK_PREFIX_ENHANCE
 ```
 
-### Transsion frameworks and optional behavior (27)
+### Transsion frameworks and optional behavior (26)
 
 ```text
-CONFIG_TRAN_AFTER_SALE_TOOL
 CONFIG_TRAN_ANDROID_BINDER_BLOCK_MONITOR
 CONFIG_TRAN_ANDROID_BINDER_BUFFER_EXHAUST_MONITOR
 CONFIG_TRAN_ANDROID_BINDER_DEFER_WORK_BLOCK

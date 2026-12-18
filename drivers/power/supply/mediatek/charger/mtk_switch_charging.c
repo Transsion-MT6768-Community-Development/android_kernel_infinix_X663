@@ -60,6 +60,7 @@
 #include "mtk_charger_intf.h"
 #include "mtk_switch_charging.h"
 #include "tran_battery.h"
+#include "tran_saletool.h"
 
 struct tag_bootmode {
 	u32 size;
@@ -374,7 +375,15 @@ static void swchg_select_charging_current_limit(struct charger_manager *info)
 	}
 
 done:
+#ifdef CONFIG_TRAN_AFTER_SALE_TOOL
+	saletool_old_input_current = pdata->input_current_limit;
+	saletool_old_charging_current = pdata->charging_current_limit;
+#endif
 	set_jeita_charging_current(info, pdata);
+#ifdef CONFIG_TRAN_AFTER_SALE_TOOL
+	saletool_new_input_current = pdata->input_current_limit;
+	saletool_new_charging_current = pdata->charging_current_limit;
+#endif
 
 	chr_err("force:%d thermal:%d,%d pe4:%d,%d,%d setting:%d %d type:%d usb_unlimited:%d usbif:%d usbsm:%d aicl:%d atm:%d\n",
 		_uA_to_mA(pdata->force_charging_current),

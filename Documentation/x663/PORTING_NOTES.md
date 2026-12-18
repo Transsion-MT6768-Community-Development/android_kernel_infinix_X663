@@ -701,3 +701,24 @@ modified. No hardware values or drivers have been declared verified.
   `965e2f7bb5158f907a0b45b222d1dc96dcdb03f36f4d6efd5c36bc3b5f4ffdf8`.
 - This is source/structure validation only. Physical battery-ID selection, NTC,
   gauge accuracy and charging behavior remain untested.
+
+## Transsion saletool and after-sale analysis milestone
+
+- Added `saletool_fg_accumulative()` to the stock gauge update path and
+  `saletool_fault_analysis()` to `charger_routine_thread()`, with exact boot-mode,
+  charger-type, low-VBUS and VDPM checks and all five event classes.
+- Saved pre/post-JEITA input and charging current limits in
+  `swchg_select_charging_current_limit()` and preserved stock event decisions.
+  Added `tranlog_data_upload()` and the variadic `tranlog_local()` and
+  `tranlog_setnv_s32()` callback wrappers.
+- Recovered `g_tranlog_operation` from `trancare.ko` registration: `setnv_s32`
+  offset 16, `dump` offset 136 and `dump_trigger` offset 144. The operation
+  structure is exported for a future native provider; no backend is claimed and
+  `TRAN_TRANLOG` remains unaliased. `TRAN_AFTER_SALE_TOOL` now has real consumers.
+- Full `Image.gz modules` build passes (`logs/x663-saletool-build.log`). All five
+  recovered functions have zero unclassified API mismatches. Module CRC totals
+  remain 911/503/382/26 and stock modules remain unsafe to load.
+- `Image.gz` SHA-256:
+  `43e08dc1278a68a94769132010d67056d033a7ff38018534194b766baa6a278c`.
+  Physical fault reporting, NVRAM contents and the native `trancare.ko` backend
+  remain unimplemented or untested.

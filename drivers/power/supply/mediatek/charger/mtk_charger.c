@@ -65,6 +65,7 @@
 
 #include "mtk_charger_intf.h"
 #include "tran_aging.h"
+#include "tran_saletool.h"
 #include "mtk_charger_init.h"
 #include "mtk_switch_charging.h"
 
@@ -2298,6 +2299,9 @@ static int charger_routine_thread(void *arg)
 		} else
 			chr_debug("disable charging\n");
 
+#ifdef CONFIG_TRAN_AFTER_SALE_TOOL
+		saletool_fault_analysis(info, battery_get_vbus());
+#endif
 		spin_lock_irqsave(&info->slock, flags);
 		__pm_relax(info->charger_wakelock);
 		spin_unlock_irqrestore(&info->slock, flags);

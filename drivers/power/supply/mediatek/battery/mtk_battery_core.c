@@ -60,6 +60,7 @@
 #include "mtk_battery_internal.h"
 #include "../charger/tran_aging.h"
 #include "../charger/tran_battery.h"
+#include "../charger/tran_saletool.h"
 #include <mtk_gauge_time_service.h>
 
 #include <mach/mtk_battery_property.h>
@@ -2744,6 +2745,9 @@ void fg_drv_update_hw_status(void)
 	bat_vol = pmic_get_battery_voltage();
 	chr_vol = battery_get_vbus();
 	tmp = force_get_tbat(true);
+#ifdef CONFIG_TRAN_AFTER_SALE_TOOL
+	saletool_fg_accumulative(fg_coulomb);
+#endif
 	battery_fg_aging(tmp, battery_get_soc(), fg_coulomb);
 
 	bm_err("lbat %d %d %d %d\n",

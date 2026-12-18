@@ -171,6 +171,11 @@ config TRAN_CHARGER_DIR
 	depends on MTK_CHARGER
 	depends on MTK_GAUGE_VERSION = 30
 
+config TRAN_AFTER_SALE_TOOL
+	bool "Transsion after-sale gauge and charger analysis"
+	depends on TRAN_CHARGER_DIR
+	depends on TRAN_BATTERY_AGING
+
 config TRAN_CHARGER_AGING_SUPPORT
 	bool "Transsion aging capacity-test control"
 	depends on TRAN_CHARGER_DIR

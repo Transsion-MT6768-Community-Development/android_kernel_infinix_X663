@@ -34,6 +34,7 @@ obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_20_SUPPORT) += mtk_pe20_intf.o
 obj-$(CONFIG_MTK_HVDCP20_SUPPORT) += mtk_hvdcp20_intf.o
 obj-$(CONFIG_TRAN_CHARGER_USB_SWITCH) += tran_usb_switch.o
 obj-$(CONFIG_TRAN_CHARGER_DIR) += tran_battery.o
+obj-$(CONFIG_TRAN_AFTER_SALE_TOOL) += tran_saletool.o
 obj-$(CONFIG_TRAN_BATTERY_AGING) += tran_aging.o
 obj-$(CONFIG_MTK_TC30_SUPPORT) += mtk_tc30_intf.o
 obj-$(CONFIG_MTK_PUMP_EXPRESS_50_SUPPORT)	+= mtk_pe50_intf.o mtk_pe50.o mtk_intf.o

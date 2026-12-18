@@ -3,6 +3,7 @@
 #define _TRAN_AGING_H_
 
 #ifdef CONFIG_TRAN_BATTERY_AGING
+extern int aging_plug_times;
 extern int tran_Q_diff;
 extern int tran_aging_charger_type;
 
