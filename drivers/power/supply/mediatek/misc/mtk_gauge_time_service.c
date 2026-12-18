@@ -109,12 +109,9 @@ void wake_up_gtimer(void)
 
 void gtimer_start_timer(int sec)
 {
-	ktime_t ktime = ktime_set(sec, 0);
-
-	ft_debug("%s %d",
-		__func__,
-		sec);
-	hrtimer_start(&gtimer_kthread_timer, ktime, HRTIMER_MODE_REL);
+	ft_debug("%s %d", __func__, sec);
+	hrtimer_start_range_ns(&gtimer_kthread_timer,
+		(ktime_t)sec * NSEC_PER_SEC, 0, HRTIMER_MODE_REL);
 }
 
 void gtimer_init(struct gtimer *timer, struct device *dev, char *name)
@@ -360,7 +357,7 @@ enum hrtimer_restart gtimer_kthread_hrtimer_func(struct hrtimer *timer)
 	return HRTIMER_NORESTART;
 }
 
-signed int get_dynamic_period(
+__used noinline signed int get_dynamic_period(
 	int first_use, int first_wakeup_time, int battery_capacity_level)
 {
 	struct timespec duraction;

@@ -722,3 +722,20 @@ modified. No hardware values or drivers have been declared verified.
   `43e08dc1278a68a94769132010d67056d033a7ff38018534194b766baa6a278c`.
   Physical fault reporting, NVRAM contents and the native `trancare.ko` backend
   remain unimplemented or untested.
+
+## Gauge timer and dynamic wake-period milestone
+
+- Retained the stock `get_dynamic_period()` implementation with `__used` and
+  `noinline`; linker GC previously discarded it and left SPM's weak 5401-second
+  fallback. `__spm_get_wake_period()` now calls the gauge implementation with
+  its stock 10–4800 second range and timer-list state.
+- Aligned `gtimer_start_timer()` with stock `hrtimer_start_range_ns()` behavior.
+  The probe, start/stop list handling, thread, wake/suspend and PM paths were
+  compared against the recovered binary.
+- Full `Image.gz modules` build passes (`logs/x663-gauge-timer-build.log`). All
+  16 checked gauge-timer functions have zero direct-call mismatches
+  (`logs/x663-gauge-timer-calls.log`). Module CRC totals remain 911/503/382/26
+  and stock modules remain unsafe to load.
+- `Image.gz` SHA-256:
+  `87fd42298f401d7dd95e82e63a5b2f3d8b6d0800e62d63d6a338c84c8a78906f`.
+  Physical suspend/wake and fuel-gauge timer behavior remain untested.
