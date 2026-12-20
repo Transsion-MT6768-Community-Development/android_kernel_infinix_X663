@@ -22,6 +22,8 @@ endif
 obj-y += perfmgr_main.o
 obj-y += base/
 
+obj-$(CONFIG_MTK_PERF_OBSERVER) += observer/
+
 #ifeq (,$(findstring mt8,$(CONFIG_MTK_PLATFORM)))
 obj-y += boost_ctrl/
 #endif

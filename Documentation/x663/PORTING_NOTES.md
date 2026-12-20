@@ -991,3 +991,20 @@ modified. No hardware values or drivers have been declared verified.
   0 missing exports. `Image.gz` SHA-256:
   `78a7ee519d65b2d7376551acb5b82304fe298706db2e3297cda4a490e0d87ad4`.
   Charging runtime behavior remains untested.
+
+## MTK_PERF_OBSERVER provider milestone
+
+- Restored the real `drivers/misc/mediatek/performance/observer` provider tree
+  (performance observer core, QoS/FPSGO/NN/XPUFEQ/EARA notifier hubs and the
+  MT6768 QoS-bound platform files) together with the stock
+  `MTK_PERF_OBSERVER` Kconfig entry and Makefile wiring. `CONFIG_MTK_PERF_OBSERVER=y`
+  now resolves from the X663 defconfig.
+- All 51 stock-named `pob_*` functions are present with matching symbol
+  bindings; the stock QoS-bound helpers (`get_qos_bound`, `qos_bound_init`,
+  `register_qos_notifier`) are linked in their stock order. The extras are
+  built-in static init/exit helpers that stock discarded from its symbol table.
+- Full `Image.gz modules` build passes (`logs/x663-perf-observer-build.log`).
+  Config gaps fell to 192 absent / 82 non-`n` absent; vendor ABI totals remain
+  529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
+  `9cde2ac445560331aa08ba39103e0a9f8ad0028580546f01d9256708d0cbe94e`.
+  Performance observer runtime behavior remains untested.

@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 193 | Includes 110 stock-`n` entries and 83 non-`n` entries |
-| Non-`n` absent symbols | 83 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 192 | Includes 110 stock-`n` entries and 82 non-`n` entries |
+| Non-`n` absent symbols | 82 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -82,21 +82,20 @@ CONFIG_TRAN_CHIP_PLAT
 - Stock `CONFIG_DEFAULT_SECURITY="selinux"` is represented by current
   `CONFIG_DEFAULT_SECURITY_SELINUX=y`. No compatibility string symbol is needed.
 
-## 4. Guarded consumers requiring provider/platform audit (3)
+## 4. Guarded consumers requiring provider/platform audit (2)
 
 These symbols do have source references. Adding a definition without its
 provider would either be ineffective or cause compile/link failures.
 `MTK_AEE_FEATURE`, `MTK_AEE_AED`, `MTK_AEE_IPANIC`, `MTK_CPU_CTRL_CFP`,
-`MTK_LOAD_TRACKER`, `MTK_AEE_HANGDET`, `MMPROFILE`,
-`MTK_SELINUX_AEE_WARNING`, `MTPROF`, `MTK_LM_MODE` and `DMAUSER_PAGES` have
-since been restored with real Kconfig definitions, source integration and
-verified consumers, so they are no longer listed here.
+`MTK_LOAD_TRACKER`, `MTK_AEE_HANGDET`, `MMPROFILE`, `MTK_SELINUX_AEE_WARNING`,
+`MTK_PERF_OBSERVER` and `MTPROF` have since been restored with real Kconfig
+definitions, source integration and verified consumers, so they are no longer
+listed here.
 
 | Symbol | Current evidence and required action |
 | --- | --- |
-| `MTK_FPSGO_V3` | GED/FPSGO guards exist; stock symbols confirm the topology FPSGO v3 provider, but it depends on adjacent observer/resym/syslimiter perf code and scheduler CPU-prefer hooks; restore that full stock slice before enabling |
+| `MTK_FPSGO_V3` | GED/FPSGO guards exist; stock symbols confirm the topology FPSGO v3 provider, and the observer provider is now restored, but FPSGO still depends on the adjacent resym/syslimiter perf code and scheduler CPU-prefer hooks; restore that full stock slice before enabling |
 | `MTK_JEITA_STANDARD_SUPPORT` | Legacy guards exist only in unbuilt gauge-20/legacy charging files; the active gauge-30 charger uses the separately ported Transsion JEITA plus the restored unconditional `sw_jeita_state_machine_init()` path, so no empty alias is added |
-| `MTK_PERF_OBSERVER` | APUSYS/performance guards exist; check whether an X663-built consumer and provider exist before defining it |
 
 ## 5. No candidate consumer (60)
 
