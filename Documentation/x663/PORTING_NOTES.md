@@ -958,3 +958,19 @@ modified. No hardware values or drivers have been declared verified.
   529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
   `5dcbac9e1c38c79175709c8caadd822db7ac1b7876f8d44fcf32247ceba84be6`.
   Boot profiling runtime behavior remains untested.
+
+## MTK_LM_MODE large-memory restoration milestone
+
+- Restored the stock `MTK_LM_MODE` Kconfig definition and the default-off
+  `DMAUSER_PAGES` test option that an unrelated filesystem-feature revert
+  (`04c859a56d5b`) had accidentally removed, together with their stock-era
+  `gfp.h` and `page_alloc.c` hooks. `CONFIG_MTK_LM_MODE=y` resolves from the
+  X663 defconfig and `CONFIG_DMAUSER_PAGES` stays disabled as stock.
+- The stock weak `enable_4G()` symbol is restored with byte-identical
+  8-byte code (`mov w0, wzr; ret`) and the existing CCCI/M4U/SPM/rawbulk LM
+  consumers compile in their large-memory path.
+- Full `Image.gz modules` build passes (`logs/x663-lm-mode-build.log`).
+  Config gaps fell to 193 absent / 83 non-`n` absent; vendor ABI totals remain
+  529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
+  `ce96e265dc93bae0acb1f6335678dc9665b6b73c39e8c489c2150b04378155da`.
+  Physical >4GB DRAM mapping behavior remains untested.
