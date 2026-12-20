@@ -941,3 +941,20 @@ modified. No hardware values or drivers have been declared verified.
   exports. `Image.gz` SHA-256:
   `fe1d47ea3a51911688938b1c01297cca23d70982468d52ab81996f6b13d5c14f`.
   Provider/runtime SELinux warning behavior remains untested.
+
+## MTPROF bootprof provider milestone
+
+- Restored the real `drivers/misc/mediatek/mtprof` bootprof driver,
+  `include/linux/bootprof.h`, and stock Kconfig/Makefile integration from the
+  commit immediately before `Revert "boot: add boot time profiling logger"`.
+  `CONFIG_MTPROF=y` now resolves from the X663 defconfig and builds the
+  built-in early/device bootprof initcalls.
+- All 11 stock bootprof symbols (`mt_boot_finish`, `bootprof_log_boot`,
+  `bootprof_initcall`, `bootprof_probe`, `bootprof_pdev_register`,
+  `mt_bootprof_switch/write/open/show`, `init_bootprof_buf`,
+  `init_boot_prof`) are present with identical function spans to stock.
+- Full `Image.gz modules` build passes (`logs/x663-mtprof-build.log`).
+  Config gaps fell to 195 absent / 84 non-`n` absent; vendor ABI totals remain
+  529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
+  `5dcbac9e1c38c79175709c8caadd822db7ac1b7876f8d44fcf32247ceba84be6`.
+  Boot profiling runtime behavior remains untested.

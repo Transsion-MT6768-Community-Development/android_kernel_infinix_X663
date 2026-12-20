@@ -193,6 +193,7 @@ obj-$(CONFIG_MTK_FREQ_HOPPING) += freqhopping/
 obj-$(CONFIG_ARCH_MEDIATEK) += mboot_params/
 obj-$(CONFIG_MTK_AEE_FEATURE) += aee/
 obj-$(CONFIG_MMPROFILE) += mmp/
+obj-$(CONFIG_MTPROF) += mtprof/
 obj-$(CONFIG_PRINTK_MTK) += mtprintk/
 ifneq ($(wildcard $(srctree)/../vendor/mediatek/internal/selinux_warning_enable),)
 obj-$(CONFIG_MTK_SELINUX_AEE_WARNING)	+= selinux_warning/

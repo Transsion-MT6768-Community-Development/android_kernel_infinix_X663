@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 196 | Includes 110 stock-`n` entries and 85 non-`n` entries |
-| Non-`n` absent symbols | 85 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 195 | Includes 111 stock-`n` entries and 84 non-`n` entries |
+| Non-`n` absent symbols | 84 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -82,25 +82,24 @@ CONFIG_TRAN_CHIP_PLAT
 - Stock `CONFIG_DEFAULT_SECURITY="selinux"` is represented by current
   `CONFIG_DEFAULT_SECURITY_SELINUX=y`. No compatibility string symbol is needed.
 
-## 4. Guarded consumers requiring provider/platform audit (7)
+## 4. Guarded consumers requiring provider/platform audit (4)
 
 These symbols do have source references. Adding a definition without its
 provider would either be ineffective or cause compile/link failures.
 `MTK_AEE_FEATURE`, `MTK_AEE_AED`, `MTK_AEE_IPANIC`, `MTK_CPU_CTRL_CFP`,
-`MTK_LOAD_TRACKER` and `MTK_AEE_HANGDET` have since been restored with real
-Kconfig definitions and consumers, so they are no longer listed here.
+`MTK_LOAD_TRACKER`, `MTK_AEE_HANGDET`, `MMPROFILE`,
+`MTK_SELINUX_AEE_WARNING` and `MTPROF` have since been restored with real
+Kconfig definitions, source integration and verified consumers, so they are no
+longer listed here.
 
 | Symbol | Current evidence and required action |
 | --- | --- |
-| `MMPROFILE` | 129 references and display/Makefile consumers exist, but `drivers/misc/mediatek/mmp` contains headers only; recover the MMProfile provider and Kconfig before enabling |
-| `MTK_FPSGO_V3` | GED/FPSGO guards exist; identify the stock FPSGO provider/version before selecting it |
+| `MTK_FPSGO_V3` | GED/FPSGO guards exist; stock symbols confirm the topology FPSGO v3 provider, but it depends on adjacent observer/resym/syslimiter perf code and scheduler CPU-prefer hooks; restore that full stock slice before enabling |
 | `MTK_JEITA_STANDARD_SUPPORT` | Generic battery-common guards exist; the X663 switch-charger uses the separately ported Transsion JEITA, so do not enable a second policy blindly |
 | `MTK_LM_MODE` | `mtk_lpae.h` has a guard; enabling changes memory-layout assumptions and requires stock memory-map evidence |
 | `MTK_PERF_OBSERVER` | APUSYS/performance guards exist; check whether an X663-built consumer and provider exist before defining it |
-| `MTK_SELINUX_AEE_WARNING` | Located in MT6357 throttling code, not evidence of an active MT6768 path; verify the built consumer before adding it |
-| `MTPROF` | TEE 400 and USB meta guards exist; X663 uses TEE 500, so audit the actual built consumers and profiling provider |
 
-## 5. No candidate consumer (59)
+## 5. No candidate consumer (60)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -129,7 +128,7 @@ CONFIG_TRAN_MEMORY_FUSION2_SUPPORT
 CONFIG_ZRAMINFO_CATCH_STATUS
 ```
 
-### Platform, diagnostics and performance (16)
+### Platform, diagnostics and performance (17)
 
 ```text
 CONFIG_ARK
