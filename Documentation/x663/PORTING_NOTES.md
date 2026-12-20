@@ -1029,3 +1029,27 @@ modified. No hardware values or drivers have been declared verified.
   529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
   `451ae274aeeb0c820b247fcc0223c8db78c8716273a34f04ee41abffefb600e8`.
   Resym/perf_ioctl runtime behavior remains untested.
+
+## MTK_BLOCK_TAG provider milestone
+
+- Restored the stock block-tag provider tree from the last state before the
+  blocktag revert series (`cea476ff7aa2`): `blocktag-core.c`,
+  `blocktag-index.c`, the blocktag header, MMC `mtk_mmc_block` hooks, UFS
+  `ufs-mtk-block` hooks and the stock block/MMC/UFS/ext4/FUSE/writeback
+  instrumentation points.
+- `CONFIG_MTK_BLOCK_TAG=y` and `CONFIG_MMC_BLOCK_IO_LOG=y` resolve from the
+  X663 defconfig. The `rs_index_init`/`rsi_*` symbol cluster and
+  `perf_ioctl` index hooks are now present, along with 45 of 51 stock
+  `mtk_btag_*` functions. The six stock legacy procfs helpers
+  (`mtk_btag_pipe_*` and `mtk_btag_percent_*`) are not present in the
+  available history and remain an explicitly tracked gap; no substitute was
+  invented.
+- The earaio worker is compiled outside the `SCHED_TUNE` guard while the
+  top-app schedtune detection stays guarded, because the candidate currently
+  has UClamp active and `SCHED_TUNE` disabled; no scheduler policy or config
+  was changed.
+- Full `Image.gz modules` build passes (`logs/x663-blocktag-build.log`).
+  Config gaps fell to 189 absent / 79 non-`n` absent; vendor ABI totals remain
+  529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
+  `ec46aade1b1748741e0bf888c2d797a5b6032d837809374d8f949f0696492700`.
+  Block-tag and storage instrumentation runtime behavior remains untested.

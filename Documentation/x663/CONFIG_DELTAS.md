@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 191 | Includes 110 stock-`n` entries and 81 non-`n` entries |
-| Non-`n` absent symbols | 81 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 189 | Includes 110 stock-`n` entries and 79 non-`n` entries |
+| Non-`n` absent symbols | 79 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -97,13 +97,13 @@ are no longer listed here.
 | `MTK_FPSGO_V3` | GED/FPSGO guards exist; stock symbols confirm the topology FPSGO v3 provider, and the observer/perf_ioctl/resym providers are now restored, but FPSGO still depends on the FPSGO topology tree itself plus scheduler CPU-prefer hooks; restore that full stock slice before enabling |
 | `MTK_JEITA_STANDARD_SUPPORT` | Legacy guards exist only in unbuilt gauge-20/legacy charging files; the active gauge-30 charger uses the separately ported Transsion JEITA plus the restored unconditional `sw_jeita_state_machine_init()` path, so no empty alias is added |
 
-## 5. No candidate consumer (60)
+## 5. No candidate consumer (58)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
 identified before each is marked ported.
 
-### Memory, filesystem and block (18)
+### Memory, filesystem and block (17)
 
 ```text
 CONFIG_ARCH_SUPPORTS_SPECULATIVE_PAGE_FAULT
@@ -114,7 +114,6 @@ CONFIG_EXFAT_DONT_MOUNT_VFAT
 CONFIG_F2FS_FS_EP01
 CONFIG_F2FS_FS_LZ4HC
 CONFIG_F2FS_TRAN_GC
-CONFIG_MMC_BLOCK_IO_LOG
 CONFIG_MMC_FFU
 CONFIG_MMSTAT_TRACER
 CONFIG_PROCESS_RECLAIM
@@ -126,11 +125,10 @@ CONFIG_TRAN_MEMORY_FUSION2_SUPPORT
 CONFIG_ZRAMINFO_CATCH_STATUS
 ```
 
-### Platform, diagnostics and performance (17)
+### Platform, diagnostics and performance (16)
 
 ```text
 CONFIG_ARK
-CONFIG_MTK_BLOCK_TAG
 CONFIG_MTK_HANG_DETECT
 CONFIG_MTK_HANG_DETECT_DB
 CONFIG_MTK_ICE_DEBUG

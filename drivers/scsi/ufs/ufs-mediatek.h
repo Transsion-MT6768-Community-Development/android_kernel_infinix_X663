@@ -193,6 +193,9 @@ struct ufs_mtk_host {
 	struct scsi_device *sdev_ufs_rpmb;
 	struct rpmb_dev *rawdev_ufs_rpmb;
 	struct semaphore rpmb_sem;
+
+	bool qos_allowed;
+	bool qos_enabled;
 };
 
 struct ufs_hba *ufs_mtk_get_hba(void);
