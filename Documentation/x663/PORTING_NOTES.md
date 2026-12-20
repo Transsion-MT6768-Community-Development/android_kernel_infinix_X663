@@ -974,3 +974,20 @@ modified. No hardware values or drivers have been declared verified.
   529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
   `ce96e265dc93bae0acb1f6335678dc9665b6b73c39e8c489c2150b04378155da`.
   Physical >4GB DRAM mapping behavior remains untested.
+
+## SW JEITA state-machine initializer milestone
+
+- Restored the stock active-path `sw_jeita_state_machine_init()` function and
+  its two callers (probe initialization and the `sw_jeita` sysfs enable
+  handler) in `drivers/power/supply/mediatek/charger/mtk_charger.c`. The
+  function had been dropped by the Xiaomi charger import in `0958a20e390d`.
+- The restored function matches the stock binary exactly in size and
+  instruction sequence (0xc0 bytes). `show_sw_jeita` and `store_sw_jeita`
+  spans also match stock. The legacy `MTK_JEITA_STANDARD_SUPPORT` guards only
+  cover unbuilt gauge-20/legacy charging files on X663, so no empty Kconfig
+  alias was added; the active gauge-30 Transsion JEITA path remains in use.
+- Full `Image.gz modules` build passes (`logs/x663-jeita-build.log`), with
+  vendor ABI totals unchanged at 529 exact CRCs, 382 different CRCs and
+  0 missing exports. `Image.gz` SHA-256:
+  `78a7ee519d65b2d7376551acb5b82304fe298706db2e3297cda4a490e0d87ad4`.
+  Charging runtime behavior remains untested.

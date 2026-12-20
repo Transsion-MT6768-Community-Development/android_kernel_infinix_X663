@@ -95,7 +95,7 @@ verified consumers, so they are no longer listed here.
 | Symbol | Current evidence and required action |
 | --- | --- |
 | `MTK_FPSGO_V3` | GED/FPSGO guards exist; stock symbols confirm the topology FPSGO v3 provider, but it depends on adjacent observer/resym/syslimiter perf code and scheduler CPU-prefer hooks; restore that full stock slice before enabling |
-| `MTK_JEITA_STANDARD_SUPPORT` | Generic battery-common guards exist; the X663 switch-charger uses the separately ported Transsion JEITA, so do not enable a second policy blindly |
+| `MTK_JEITA_STANDARD_SUPPORT` | Legacy guards exist only in unbuilt gauge-20/legacy charging files; the active gauge-30 charger uses the separately ported Transsion JEITA plus the restored unconditional `sw_jeita_state_machine_init()` path, so no empty alias is added |
 | `MTK_PERF_OBSERVER` | APUSYS/performance guards exist; check whether an X663-built consumer and provider exist before defining it |
 
 ## 5. No candidate consumer (60)
