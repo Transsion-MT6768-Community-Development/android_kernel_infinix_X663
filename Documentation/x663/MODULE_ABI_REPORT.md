@@ -3,7 +3,7 @@
 Generated from the fresh stock modules and the clean `x663_defconfig` build.
 
 - Stock vermagic: `4.19.191-g20c2dd72f5fd-dirty SMP preempt mod_unload modversions aarch64`.
-- Candidate vermagic: `4.19.325-cip133-st17-g8aff3e3312ea-dirty SMP preempt mod_unload modversions aarch64`.
+- Candidate vermagic: `4.19.325-cip133-st17-gdab217091515-dirty SMP preempt mod_unload modversions aarch64`.
 - `CONFIG_MODVERSIONS=y` in both configurations. Vermagic differs before symbol CRCs are considered.
 
 ## Module inventory

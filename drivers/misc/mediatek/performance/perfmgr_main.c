@@ -11,6 +11,7 @@
 #include "boost_ctrl.h"
 #include "mtk_perfmgr_internal.h"
 #include "topo_ctrl.h"
+#include "io_ctrl.h"
 
 #define API_READY 0
 
@@ -76,6 +77,7 @@ static int __init init_perfmgr(void)
 	pr_debug("MTK_TOUCH_BOOST function init_perfmgr_touch\n");
 
 	init_boostctrl(perfmgr_root);
+	init_perfctl(perfmgr_root);
 
 	return 0;
 }

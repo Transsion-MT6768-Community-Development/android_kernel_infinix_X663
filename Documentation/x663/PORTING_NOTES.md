@@ -1008,3 +1008,24 @@ modified. No hardware values or drivers have been declared verified.
   529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
   `9cde2ac445560331aa08ba39103e0a9f8ad0028580546f01d9256708d0cbe94e`.
   Performance observer runtime behavior remains untested.
+
+## MTK_RESYM provider and perf_ioctl restoration milestone
+
+- Restored the stock `drivers/misc/mediatek/performance/resym` provider tree,
+  `perf_ioctl` provider and headers, `io_ctrl.h`, the `MTK_RESYM` Kconfig
+  entry and Makefile wiring, and the `mtk_blocktag.h` header required by
+  `rs_index.c`. `CONFIG_MTK_RESYM=y` now resolves and `init_perfctl()` is
+  called from performance-manager init.
+- All 10 stock `rsu_*` symbols, 27 of 28 stock `rs_*` symbols and all three
+  `perf_rsi_*` plus `perf_rs_index_init` symbols are present, along with the
+  stock `perf_ioctl` entry symbols. The one remaining `rs_index_init`/`rsi_*`
+  cluster belongs to the later stock blocktag provider revision, which is not
+  yet restored (`CONFIG_MTK_BLOCK_TAG` still absent); this is recorded rather
+  than emitted as an alias or stub.
+- The `mtk_blocktag.h` header is restored only as a type/declaration contract
+  for resym; blocktag code is not built until its own provider is restored.
+- Full `Image.gz modules` build passes (`logs/x663-resym-build.log`).
+  Config gaps fell to 191 absent / 81 non-`n` absent; vendor ABI totals remain
+  529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
+  `451ae274aeeb0c820b247fcc0223c8db78c8716273a34f04ee41abffefb600e8`.
+  Resym/perf_ioctl runtime behavior remains untested.

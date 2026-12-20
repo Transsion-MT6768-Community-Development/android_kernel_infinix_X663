@@ -22,3 +22,10 @@ config MTK_PERF_OBSERVER
 	  be built-in or not. It supports system related performance index
 	  via notifier. If you are not sure about whether to enable it or not,
 	  please set n.
+config MTK_RESYM
+	bool "MTK resource symphony support"
+	help
+	  MTK_RESYM define if resource symphony should
+	  be built-in or not. It supports system related usages.
+	  If you are not sure about whether to enable it or not,
+	  please set n.
