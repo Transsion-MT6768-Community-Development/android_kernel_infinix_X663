@@ -10822,6 +10822,16 @@ unlock:
 	rcu_read_unlock();
 }
 
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+void nohz_balance_clear_nohz_mask(int cpu)
+{
+	if (likely(cpumask_test_cpu(cpu, nohz.idle_cpus_mask))) {
+		cpumask_clear_cpu(cpu, nohz.idle_cpus_mask);
+		atomic_dec(&nohz.nr_cpus);
+	}
+}
+#endif
+
 void nohz_balance_exit_idle(struct rq *rq)
 {
 	SCHED_WARN_ON(rq != this_rq());
@@ -10830,8 +10840,12 @@ void nohz_balance_exit_idle(struct rq *rq)
 		return;
 
 	rq->nohz_tick_stopped = 0;
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+	nohz_balance_clear_nohz_mask(cpu_of(rq));
+#else
 	cpumask_clear_cpu(rq->cpu, nohz.idle_cpus_mask);
 	atomic_dec(&nohz.nr_cpus);
+#endif
 
 	set_cpu_sd_state_busy(rq->cpu);
 }

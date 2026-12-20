@@ -813,3 +813,22 @@ modified. No hardware values or drivers have been declared verified.
   functions. `Image.gz` SHA-256:
   `4bad8c9d05936b4d8b3827207e704a4a5e1095dcd47416214c5bf9159136923d`.
   FM pinctrl, radio and stock-module runtime behavior remain untested.
+
+## CPU isolation prerequisite milestone
+
+- Restored the real MediaTek scheduler-isolation framework instead of using
+  the GKI `-EINVAL` stubs. The implementation is built as a separate scheduler
+  extension translation unit and keeps the current EAS/RT/fair algorithms
+  intact.
+- Restored the isolation cpumask, sysfs state, stop-CPU migration path,
+  isolated-task detach/attach, NOHZ-mask clearing, topology group-weight
+  update, load-migration accounting and trace event. Hotplug and migration
+  entry points use the stock extension signature while non-extension builds
+  retain the existing path.
+- All 13 stock-present isolation symbols are present, including
+  `sched_isolate_cpu`, `sched_unisolate_cpu` and `sched_unisolate_cpu_unlocked`.
+  The full `Image.gz modules` build passes
+  (`logs/x663-isolation-build.log`); module ABI totals remain 524 exact,
+  382 mismatched and 5 missing. `Image.gz` SHA-256:
+  `3df8630c5f96c06e892aa3f3e08ff9ad3216c2cd59abfbd04adbd5e556cffe31`.
+  Runtime isolation behavior remains untested.

@@ -2144,11 +2144,20 @@ EXPORT_SYMBOL_GPL(kick_process);
  * select_task_rq() below may allow selection of !active CPUs in order
  * to satisfy the above rules.
  */
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+static int select_fallback_rq(int cpu, struct task_struct *p, bool allow_iso)
+#else
 static int select_fallback_rq(int cpu, struct task_struct *p)
+#endif
 {
 	int nid = cpu_to_node(cpu);
 	const struct cpumask *nodemask = NULL;
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+	int isolated_candidate = -1;
+	enum { cpuset, possible, fail, bug } state = cpuset;
+#else
 	enum { cpuset, possible, fail } state = cpuset;
+#endif
 	int dest_cpu;
 
 	/*
@@ -2163,6 +2172,8 @@ static int select_fallback_rq(int cpu, struct task_struct *p)
 		for_each_cpu(dest_cpu, nodemask) {
 			if (!cpu_active(dest_cpu))
 				continue;
+			if (cpu_isolated(dest_cpu))
+				continue;
 			if (cpumask_test_cpu(dest_cpu, &p->cpus_allowed))
 				return dest_cpu;
 		}
@@ -2173,9 +2184,22 @@ static int select_fallback_rq(int cpu, struct task_struct *p)
 		for_each_cpu(dest_cpu, &p->cpus_allowed) {
 			if (!is_cpu_allowed(p, dest_cpu))
 				continue;
-
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+			if (cpu_isolated(dest_cpu)) {
+				if (allow_iso)
+					isolated_candidate = dest_cpu;
+				continue;
+			}
+#else
+			goto out;
+#endif
+		}
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+		if (isolated_candidate != -1) {
+			dest_cpu = isolated_candidate;
 			goto out;
 		}
+#endif
 
 		/* No more Mr. Nice Guy. */
 		switch (state) {
@@ -2192,6 +2216,12 @@ static int select_fallback_rq(int cpu, struct task_struct *p)
 			break;
 
 		case fail:
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+			allow_iso = true;
+			state = bug;
+			break;
+		case bug:
+#endif
 			BUG();
 			break;
 		}
@@ -2238,8 +2268,13 @@ int select_task_rq(struct task_struct *p, int cpu, int sd_flags, int wake_flags,
 	 * [ this allows ->select_task() to simply return task_cpu(p) and
 	 *   not worry about this generic constraint ]
 	 */
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+	if (unlikely(!is_cpu_allowed(p, cpu)) || cpu_isolated(cpu))
+		cpu = select_fallback_rq(task_cpu(p), p, (p->flags & PF_KTHREAD) != 0);
+#else
 	if (unlikely(!is_cpu_allowed(p, cpu)))
 		cpu = select_fallback_rq(task_cpu(p), p);
+#endif
 
 	return cpu;
 }
@@ -6381,12 +6416,24 @@ static struct task_struct fake_task = {
  * there's no concurrency possible, we hold the required locks anyway
  * because of lock validation efforts.
  */
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf,
+		bool migrate_pinned_tasks)
+#else
 static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
+#endif
 {
 	struct rq *rq = dead_rq;
 	struct task_struct *next, *stop = rq->stop;
 	struct rq_flags orf = *rf;
 	int dest_cpu;
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+	LIST_HEAD(tasks);
+	unsigned int num_pinned_kthreads = 1; /* this thread */
+	cpumask_t avail_cpus;
+
+	cpumask_andnot(&avail_cpus, cpu_online_mask, cpu_isolated_mask);
+#endif
 
 	/*
 	 * Fudge the rq selection such that the below task selection loop
@@ -6420,6 +6467,14 @@ static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
 		next = pick_next_task(rq, &fake_task, rf);
 		BUG_ON(!next);
 		put_prev_task(rq, next);
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+		if (!migrate_pinned_tasks && next->flags & PF_KTHREAD &&
+			!cpumask_intersects(&avail_cpus, &next->cpus_allowed)) {
+			iso_detach_one_task(next, rq, &tasks);
+			num_pinned_kthreads += 1;
+			continue;
+		}
+#endif
 
 		/*
 		 * Rules for changing task_struct::cpus_allowed are holding
@@ -6445,7 +6500,11 @@ static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
 		}
 
 		/* Find suitable destination for @next, with force if needed. */
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+		dest_cpu = select_fallback_rq(dead_rq->cpu, next, false);
+#else
 		dest_cpu = select_fallback_rq(dead_rq->cpu, next);
+#endif
 		rq = __migrate_task(rq, rf, next, dest_cpu);
 		if (rq != dead_rq) {
 			rq_unlock(rq, rf);
@@ -6457,6 +6516,10 @@ static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
 	}
 
 	rq->stop = stop;
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+	if (num_pinned_kthreads > 1)
+		iso_attach_tasks(&tasks, rq);
+#endif
 }
 #endif /* CONFIG_HOTPLUG_CPU */
 
@@ -6642,7 +6705,11 @@ int sched_cpu_dying(unsigned int cpu)
 		BUG_ON(!cpumask_test_cpu(cpu, rq->rd->span));
 		set_rq_offline(rq);
 	}
+	#ifdef CONFIG_MTK_SCHED_EXTENSION
+	migrate_tasks(rq, &rf, true);
+#else
 	migrate_tasks(rq, &rf);
+#endif
 	BUG_ON(rq->nr_running != 1);
 	rq_unlock_irqrestore(rq, &rf);
 
@@ -6717,6 +6784,14 @@ static struct kmem_cache *task_group_cache __read_mostly;
 DECLARE_PER_CPU(cpumask_var_t, load_balance_mask);
 DECLARE_PER_CPU(cpumask_var_t, select_idle_mask);
 
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+void iso_cpumask_init(void);
+void iso_calc_load_migrate(struct rq *rq)
+{
+	calc_load_migrate(rq);
+}
+#endif
+
 void __init sched_init(void)
 {
 	int i, j;
@@ -6732,6 +6807,9 @@ void __init sched_init(void)
 #endif
 	if (alloc_size) {
 		ptr = (unsigned long)kzalloc(alloc_size, GFP_NOWAIT);
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+		iso_cpumask_init();
+#endif
 
 #ifdef CONFIG_FAIR_GROUP_SCHED
 		root_task_group.se = (struct sched_entity **)ptr;
