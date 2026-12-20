@@ -925,3 +925,19 @@ modified. No hardware values or drivers have been declared verified.
   529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
   `eabd065aa6a1c20d0b2ee613bdb10442c65bf5289385841e1113f07c6e763bd9`.
   Runtime printk routing/prefix behavior remains untested.
+
+## SELinux AEE warning integration milestone
+
+- Restored the stock `MTK_SELINUX_AEE_WARNING` Kconfig/audit/AVC integration
+  and the real `selinux_warning` provider source from the matching historical
+  commit. `audit_get_skb()` and the AVC post-audit weak `mtk_audit_hook` call
+  are built.
+- Preserved the stock vendor-marker build gate for
+  `vendor/mediatek/internal/selinux_warning_enable`; that marker is absent, so
+  the provider remains unbuilt exactly as in the stock binary (no
+  `mtk_audit_hook` implementation or warning strings are linked).
+- Full `Image.gz modules` build passes (`logs/x663-selinux-aee-build.log`).
+  Vendor ABI totals remain 529 exact CRCs, 382 different CRCs and 0 missing
+  exports. `Image.gz` SHA-256:
+  `fe1d47ea3a51911688938b1c01297cca23d70982468d52ab81996f6b13d5c14f`.
+  Provider/runtime SELinux warning behavior remains untested.
