@@ -909,3 +909,19 @@ modified. No hardware values or drivers have been declared verified.
   exports. `Image.gz` SHA-256:
   `cffdd5df65d89f4167d2e095bedb746588aaddbe9f3ebf8c25ba4c5bc5b61139`.
   MMProfile runtime behavior remains untested.
+
+## MTK printk UART and prefix milestone
+
+- Restored the stock-enabled MediaTek printk framework pieces:
+  `mtprintk/mtk_printk_ctrl`, `PRINTK_MTK`, `PRINTK_MTK_UART_CONSOLE`
+  and `PRINTK_PREFIX_ENHANCE`. The stock engineering-only log-too-much
+  detector and console-lock duration detector remain disabled as on X663.
+- Restored the `/proc/mtprintk` control path, per-CPU IRQ/CPU/PID/process log
+  prefixing, console gating, and UART/8250 re-enable hooks. The weak
+  `set_uartlog_status` symbol and all seven other stock mtprintk symbols are
+  present with matching direct-call behavior.
+- Full `Image.gz modules` build passes (`logs/x663-mtprintk-build.log`).
+  Config gaps fell to 197 absent / 86 non-`n` absent; vendor ABI totals remain
+  529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
+  `eabd065aa6a1c20d0b2ee613bdb10442c65bf5289385841e1113f07c6e763bd9`.
+  Runtime printk routing/prefix behavior remains untested.

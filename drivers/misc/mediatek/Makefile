@@ -193,3 +193,4 @@ obj-$(CONFIG_MTK_FREQ_HOPPING) += freqhopping/
 obj-$(CONFIG_ARCH_MEDIATEK) += mboot_params/
 obj-$(CONFIG_MTK_AEE_FEATURE) += aee/
 obj-$(CONFIG_MMPROFILE) += mmp/
+obj-$(CONFIG_PRINTK_MTK) += mtprintk/

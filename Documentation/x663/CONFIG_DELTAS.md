@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 202 | Includes 111 stock-`n` entries and 91 non-`n` entries |
-| Non-`n` absent symbols | 91 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 197 | Includes 111 stock-`n` entries and 86 non-`n` entries |
+| Non-`n` absent symbols | 86 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -100,7 +100,7 @@ Kconfig definitions and consumers, so they are no longer listed here.
 | `MTK_SELINUX_AEE_WARNING` | Located in MT6357 throttling code, not evidence of an active MT6768 path; verify the built consumer before adding it |
 | `MTPROF` | TEE 400 and USB meta guards exist; X663 uses TEE 500, so audit the actual built consumers and profiling provider |
 
-## 5. No candidate consumer (64)
+## 5. No candidate consumer (60)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -129,7 +129,7 @@ CONFIG_TRAN_MEMORY_FUSION2_SUPPORT
 CONFIG_ZRAMINFO_CATCH_STATUS
 ```
 
-### Platform, diagnostics and performance (21)
+### Platform, diagnostics and performance (17)
 
 ```text
 CONFIG_ARK
@@ -138,7 +138,6 @@ CONFIG_MTK_HANG_DETECT
 CONFIG_MTK_HANG_DETECT_DB
 CONFIG_MTK_ICE_DEBUG
 CONFIG_MTK_IDLE_BALANCE_ENHANCEMENT
-CONFIG_MTK_MMPROFILE_SUPPORT
 CONFIG_MTK_MM_DEBUG
 CONFIG_MTK_PERF_COMMON
 CONFIG_MTK_PERF_TRACKER
@@ -150,9 +149,6 @@ CONFIG_MTK_SCHED_TRACERS
 CONFIG_MTK_SYSTRACKER_V2
 CONFIG_MTK_TASK_TURBO
 CONFIG_PANIC_FLUSH_ENABLE
-CONFIG_PRINTK_MTK
-CONFIG_PRINTK_MTK_UART_CONSOLE
-CONFIG_PRINTK_PREFIX_ENHANCE
 ```
 
 ### Transsion frameworks and optional behavior (25)

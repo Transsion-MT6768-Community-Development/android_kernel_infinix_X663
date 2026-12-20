@@ -1,0 +1,17 @@
+config PRINTK_MTK
+	bool "mediatek printk enchange control"
+	depends on PRINTK
+	help
+	  PRINTK_MTK which is used to control whether
+	  to enable medaitek
+	  printk enhcange feature
+	  it include follow feature
+
+config PRINTK_MTK_UART_CONSOLE
+	bool "Printk MTK UART controller"
+	depends on PRINTK_MTK
+	help
+	  PRINTK_MTK_UART_CONSOLE which is used to control whether to
+	  control printk to uart console.  when boot up finish
+	  uart console do not output printk log.
+	  also RD can set the setting by command.

@@ -428,6 +428,7 @@ config MTK_PERFORMANCE_MODULE
 	  Select "n" if unsure.
 
 source "drivers/misc/mediatek/mmp/Kconfig"
+source "drivers/misc/mediatek/mtprintk/Kconfig"
 source "drivers/misc/mediatek/performance/Kconfig"
 
 source "drivers/misc/mediatek/aee/Kconfig"

@@ -17,6 +17,12 @@ config PRINTK_TIME
 	  The behavior is also controlled by the kernel command line
 	  parameter printk.time=1. See Documentation/admin-guide/kernel-parameters.rst
 
+config PRINTK_PREFIX_ENHANCE
+	bool "Prefix cpu_id/status/pid/process_name to each kernel log"
+	depends on PRINTK
+	help
+	  Prefix each kernel log with CPU, IRQ state, PID and process name.
+
 config CONSOLE_LOGLEVEL_DEFAULT
 	int "Default console loglevel (1-15)"
 	range 1 15
