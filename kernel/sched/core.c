@@ -20,6 +20,10 @@
 
 #include "pelt.h"
 
+#ifdef CONFIG_MTK_PERF_COMMON
+#include <mt-plat/perf_common.h>
+#endif
+
 #define CREATE_TRACE_POINTS
 #include <trace/events/sched.h>
 #ifdef CONFIG_MTK_QOS_FRAMEWORK
@@ -3798,7 +3802,9 @@ void scheduler_tick(void)
 	rq_unlock(rq, &rf);
 
 	perf_event_task_tick();
-
+#ifdef CONFIG_MTK_PERF_COMMON
+	perf_common(ktime_get_ns());
+#endif
 #ifdef CONFIG_SMP
 	rq->idle_balance = idle_cpu(cpu);
 	trigger_load_balance(rq);

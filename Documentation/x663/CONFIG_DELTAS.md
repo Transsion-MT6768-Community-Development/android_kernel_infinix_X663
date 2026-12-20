@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 189 | Includes 110 stock-`n` entries and 79 non-`n` entries |
-| Non-`n` absent symbols | 79 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 186 | Includes 109 stock-`n` entries and 77 non-`n` entries |
+| Non-`n` absent symbols | 77 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -97,7 +97,7 @@ are no longer listed here.
 | `MTK_FPSGO_V3` | GED/FPSGO guards exist; stock symbols confirm the topology FPSGO v3 provider, and the observer/perf_ioctl/resym providers are now restored, but FPSGO still depends on the FPSGO topology tree itself plus scheduler CPU-prefer hooks; restore that full stock slice before enabling |
 | `MTK_JEITA_STANDARD_SUPPORT` | Legacy guards exist only in unbuilt gauge-20/legacy charging files; the active gauge-30 charger uses the separately ported Transsion JEITA plus the restored unconditional `sw_jeita_state_machine_init()` path, so no empty alias is added |
 
-## 5. No candidate consumer (58)
+## 5. No candidate consumer (56)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -125,7 +125,7 @@ CONFIG_TRAN_MEMORY_FUSION2_SUPPORT
 CONFIG_ZRAMINFO_CATCH_STATUS
 ```
 
-### Platform, diagnostics and performance (16)
+### Platform, diagnostics and performance (14)
 
 ```text
 CONFIG_ARK
@@ -134,8 +134,6 @@ CONFIG_MTK_HANG_DETECT_DB
 CONFIG_MTK_ICE_DEBUG
 CONFIG_MTK_IDLE_BALANCE_ENHANCEMENT
 CONFIG_MTK_MM_DEBUG
-CONFIG_MTK_PERF_COMMON
-CONFIG_MTK_PERF_TRACKER
 CONFIG_MTK_PID_MAP
 CONFIG_MTK_RESYM
 CONFIG_MTK_SCHED_BIG_TASK_MIGRATE

@@ -1053,3 +1053,20 @@ modified. No hardware values or drivers have been declared verified.
   529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
   `ec46aade1b1748741e0bf888c2d797a5b6032d837809374d8f949f0696492700`.
   Block-tag and storage instrumentation runtime behavior remains untested.
+
+## MTK_PERF_COMMON and MTK_PERF_TRACKER provider milestone
+
+- Restored the real `drivers/misc/mediatek/perf_common` provider:
+  `perf_common.c`, `perf_tracker.c`, `perf_tracker.h`,
+  `perf_tracker_internal.h`, `perf_tracker_trace.h`, its Kconfig and
+  Makefile, the scheduler-tick `perf_common()` hook, and the MIDGARD
+  `perf_update_gpu_counter()` call site/include path.
+- `CONFIG_MTK_PERF_COMMON=y`, `CONFIG_MTK_PERF_TRACKER=y` and
+  `CONFIG_MTK_CORE_CTL=n` resolve as stock. `perf_common`, `perf_tracker`,
+  `perf_tracker_enable`, `hit_long_check` and the three `perf_index` trace
+  events are present in the candidate image.
+- Full `Image.gz modules` build passes (`logs/x663-perf-tracker-build.log`).
+  Config gaps fell to 188 absent / 78 non-`n` absent; vendor ABI totals remain
+  529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
+  `3b3b6f197ba730d800221524c3a6768b0b786ce37f99c9b47602ad1b3c3c9df7`.
+  Perf tracker and GPU counter runtime behavior remains untested.
