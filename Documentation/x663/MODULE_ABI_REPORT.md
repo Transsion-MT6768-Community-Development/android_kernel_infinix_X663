@@ -3,7 +3,7 @@
 Generated from the fresh stock modules and the clean `x663_defconfig` build.
 
 - Stock vermagic: `4.19.191-g20c2dd72f5fd-dirty SMP preempt mod_unload modversions aarch64`.
-- Candidate vermagic: `4.19.325-cip133-st17-g633aa8f3cac6-dirty SMP preempt mod_unload modversions aarch64`.
+- Candidate vermagic: `4.19.325-cip133-st17-g43e802d0c87a-dirty SMP preempt mod_unload modversions aarch64`.
 - `CONFIG_MODVERSIONS=y` in both configurations. Vermagic differs before symbol CRCs are considered.
 
 ## Module inventory
@@ -22,8 +22,8 @@ Generated from the fresh stock modules and the clean `x663_defconfig` build.
 | `gps_drv.ko` | 62 | 43 | 19 | 0 |
 | `wlan_drv_gen4m.ko` | 303 | 163 | 139 | 1 |
 | `wmt_chrdev_wifi.ko` | 47 | 33 | 14 | 0 |
-| `wmt_drv.ko` | 246 | 139 | 104 | 3 |
-| **Total** | **911** | **525** | **382** | **4** |
+| `wmt_drv.ko` | 246 | 142 | 104 | 0 |
+| **Total** | **911** | **528** | **382** | **1** |
 
 A matching CRC is necessary but does not prove behavioral or vendor ABI compatibility. Any missing export or mismatch blocks direct use of that stock module even if vermagic were forced to match.
 
@@ -55,4 +55,3 @@ A matching CRC is necessary but does not prove behavioral or vendor ABI compatib
 ### `wmt_drv.ko`
 
 - Different CRC: `__alloc_skb`, `__class_create`, `__netlink_kernel_create`, `__nlmsg_put`, `__platform_driver_register`, `__pm_relax`, `__pm_runtime_disable`, `__pm_stay_awake`, `__trace_bprintk`, `alarm_cancel`, `alarm_init`, `alarm_start_relative`, `arm64_const_caps_ready`, `cdev_add`, `cdev_del`, `cdev_init`, `class_destroy`, `connectivity_export_mmc_io_rw_direct`, `connectivity_export_show_stack`, `cpu_hwcap_keys`, `crc32_le`, `device_create`, `device_destroy`, `devm_clk_get`, `devm_pinctrl_get`, `devm_pinctrl_put`, `devm_thermal_zone_of_sensor_register`, `genl_register_family`, `genl_unregister_family`, `genlmsg_put`, `gpio_to_desc`, `gpiod_direction_output_raw`, `gpiod_get_raw_value`, `gpiod_to_irq`, `init_net`, `irq_get_irq_data`, `irq_of_parse_and_map`, `kfree_skb`, `kmalloc_caches`, `kmem_cache_alloc_trace`, `kthread_create_on_node`, `kthread_stop`, `module_layout`, `mtk_btif_exp_rx_thread_get`, `n_tty_ioctl_helper`, `netlink_kernel_release`, `netlink_unicast`, `nla_put`, `of_find_compatible_node`, `of_find_device_by_node`, `of_get_child_by_name`, `of_get_named_gpio_flags`, `of_iomap`, `of_match_node`, `of_parse_phandle`, `of_property_read_variable_u32_array`, `of_reserved_mem_lookup`, `param_ops_uint`, `pinctrl_lookup_state`, `pinctrl_select_state`, `platform_driver_unregister`, `pm_runtime_enable`, `printk`, `proc_create`, `proc_remove`, `regmap_read`, `regmap_write`, `regulator_disable`, `regulator_enable`, `regulator_get`, `regulator_set_voltage`, `release_firmware`, `remap_pfn_range`, `remove_proc_entry`, `request_firmware`, `sdio_claim_host`, `sdio_claim_irq`, `sdio_disable_func`, `sdio_enable_func`, `sdio_f0_readb`, `sdio_f0_writeb`, `sdio_get_host_pm_caps`, `sdio_readb`, `sdio_readl`, `sdio_readsb`, `sdio_register_driver`, `sdio_release_host`, `sdio_release_irq`, `sdio_set_block_size`, `sdio_set_host_pm_flags`, `sdio_unregister_driver`, `sdio_writeb`, `sdio_writel`, `sdio_writesb`, `set_user_nice`, `snprintf`, `sprintf`, `tty_driver_flush_buffer`, `tty_register_ldisc`, `vsnprintf`, `wake_up_process`, `wakeup_source_register`, `wakeup_source_unregister`, `wmt_export_platform_bridge_register`.
-- Missing exports: `aed_combo_exception_api`, `aee_is_printk_too_much`, `aee_kernel_warning_api_func`.

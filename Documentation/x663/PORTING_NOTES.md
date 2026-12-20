@@ -849,3 +849,23 @@ modified. No hardware values or drivers have been declared verified.
   AEE functions. `Image.gz` SHA-256:
   `c80e3232c9b28c8737a85bfe5d03fc33cf97a5b7c8548aa7941773bf441ffc3b`.
   Frequency-control runtime behavior remains untested.
+
+## AEE exception framework milestone
+
+- Restored the final pre-removal MediaTek AEE/AED/MRDUMP framework from the
+  matching vendor history, including the AEB warning/exception dispatch,
+  printk-too-much detection, reboot-reason reporting, module save helper,
+  MRDUMP mini/coredump paths, hang detection and scheduler debug dump.
+- Adapted only removed kernel APIs: current `mmap_read_lock()`,
+  `get_kernel_nofault()`, and the stock `aee_wdt_zap_locks()` printk helper.
+  The stock AEE configuration resolves to `MTK_AEE_FEATURE=y`,
+  `MTK_AEE_AED=y`, `MTK_AEE_IPANIC=y` and `MTK_AEE_HANGDET=y`.
+- All three stock AEE exports have exact CRC matches:
+  `aed_combo_exception_api` (`0x4af93671`),
+  `aee_is_printk_too_much` (`0x29c37d82`) and
+  `aee_kernel_warning_api_func` (`0xdb976d85`). Full `Image.gz modules`
+  build passes (`logs/x663-aee-build.log`).
+- Vendor totals are 911 required, 528 exact CRCs, 382 different CRCs and
+  1 missing export (`nla_parse`). `Image.gz` SHA-256:
+  `21d3bfb7f7e88570dc3ae1e9f7383f0b70fb71765ce4bd10a4c0a7d3d4568087`.
+  AEE crash/dump runtime behavior remains untested.
