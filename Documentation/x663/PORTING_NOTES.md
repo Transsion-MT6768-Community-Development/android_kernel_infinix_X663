@@ -888,9 +888,24 @@ modified. No hardware values or drivers have been declared verified.
 
 - Regenerated the configuration delta audit after restoring CPU control,
   load tracking, AEE and scheduler isolation. Kconfig gaps fell from
-  209/97 (all/non-`n`) to 202/91, and `MTK_AEE_*`, `MTK_LLOAD_TRACKER`,
+  209/97 (all/non-`n`) to 202/91, and `MTK_AEE_*`, `MTK_LOAD_TRACKER`,
   `MTK_CPU_CTRL_CFP` and `MTK_AEE_HANGDET` now resolve with real consumers.
 - Remaining gaps are classified without empty aliases; the guarded-provider
   section is reduced to its seven genuinely missing providers and the
   no-consumer list contains 64 leads. Full `Image.gz` build was unchanged by
   this documentation-only audit.
+
+## MMProfile provider milestone
+
+- Restored the real `drivers/misc/mediatek/mmp` provider, its virtual-file
+  interface and stock Kconfig/Makefile integration from the commit immediately
+  before `mediatek: mmp: Remove mmprofile driver`.
+- `MTK_MMPROFILE_SUPPORT=y` and `MMPROFILE=y` resolve from the X663 defconfig;
+  display, CMDQ, SMI and other guarded consumers are now built against the real
+  implementation. All 19 stock-named `mmprofile_*` symbols are present with no
+  missing or extra names in that set.
+- Full `Image.gz modules` build passes (`logs/x663-mmp-build.log`), with vendor
+  ABI totals unchanged at 529 exact CRCs, 382 different CRCs and 0 missing
+  exports. `Image.gz` SHA-256:
+  `cffdd5df65d89f4167d2e095bedb746588aaddbe9f3ebf8c25ba4c5bc5b61139`.
+  MMProfile runtime behavior remains untested.
