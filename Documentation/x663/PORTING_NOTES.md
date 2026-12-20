@@ -869,3 +869,17 @@ modified. No hardware values or drivers have been declared verified.
   1 missing export (`nla_parse`). `Image.gz` SHA-256:
   `21d3bfb7f7e88570dc3ae1e9f7383f0b70fb71765ce4bd10a4c0a7d3d4568087`.
   AEE crash/dump runtime behavior remains untested.
+
+## Stock netlink parser compatibility milestone
+
+- Added a self-contained `nla_parse` compatibility translation unit using the
+  stock-era netlink header types and the exact pre-strict parser body. The
+  current strict inline `nla_parse` API remains unchanged for in-tree callers.
+- `nla_parse` matches the stock CRC `0x43dae11a`. The vendor ABI audit now
+  reports 911 required symbols, 529 exact CRCs, 382 different CRCs and
+  **zero missing exports**. The remaining 382 CRC differences and the
+  vermagic mismatch still prevent loading stock modules; no CRC was forced.
+- Full `Image.gz modules` build passes (`logs/x663-nla-parse-build.log`).
+  `Image.gz` SHA-256:
+  `141a5dbf37b61eb8aa0412d22ada069da77a604830edc16e2d85cf7407b30cce`.
+  Runtime behavior and hardware validation remain untested.

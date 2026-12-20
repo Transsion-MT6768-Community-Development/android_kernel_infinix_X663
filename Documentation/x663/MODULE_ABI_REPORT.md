@@ -3,7 +3,7 @@
 Generated from the fresh stock modules and the clean `x663_defconfig` build.
 
 - Stock vermagic: `4.19.191-g20c2dd72f5fd-dirty SMP preempt mod_unload modversions aarch64`.
-- Candidate vermagic: `4.19.325-cip133-st17-g43e802d0c87a-dirty SMP preempt mod_unload modversions aarch64`.
+- Candidate vermagic: `4.19.325-cip133-st17-geab449851b50-dirty SMP preempt mod_unload modversions aarch64`.
 - `CONFIG_MODVERSIONS=y` in both configurations. Vermagic differs before symbol CRCs are considered.
 
 ## Module inventory
@@ -20,10 +20,10 @@ Generated from the fresh stock modules and the clean `x663_defconfig` build.
 | `connfem.ko` | 50 | 15 | 35 | 0 |
 | `fmradio_drv_mt6631.ko` | 99 | 63 | 36 | 0 |
 | `gps_drv.ko` | 62 | 43 | 19 | 0 |
-| `wlan_drv_gen4m.ko` | 303 | 163 | 139 | 1 |
+| `wlan_drv_gen4m.ko` | 303 | 164 | 139 | 0 |
 | `wmt_chrdev_wifi.ko` | 47 | 33 | 14 | 0 |
 | `wmt_drv.ko` | 246 | 142 | 104 | 0 |
-| **Total** | **911** | **528** | **382** | **1** |
+| **Total** | **911** | **529** | **382** | **0** |
 
 A matching CRC is necessary but does not prove behavioral or vendor ABI compatibility. Any missing export or mismatch blocks direct use of that stock module even if vermagic were forced to match.
 
@@ -46,7 +46,6 @@ A matching CRC is necessary but does not prove behavioral or vendor ABI compatib
 ### `wlan_drv_gen4m.ko`
 
 - Different CRC: `__cfg80211_alloc_event_skb`, `__cfg80211_alloc_reply_skb`, `__cfg80211_send_event_skb`, `__dev_kfree_skb_any`, `__netdev_alloc_skb`, `__platform_driver_register`, `__pm_relax`, `__pm_stay_awake`, `__trace_bprintk`, `__warn_printk`, `alloc_netdev_mqs`, `arm64_const_caps_ready`, `bpf_trace_run1`, `cfg80211_ch_switch_notify`, `cfg80211_classify8021d`, `cfg80211_connect_done`, `cfg80211_del_sta_sinfo`, `cfg80211_disconnected`, `cfg80211_external_auth_request`, `cfg80211_ft_event`, `cfg80211_get_bss`, `cfg80211_inform_bss_data`, `cfg80211_inform_bss_frame_data`, `cfg80211_mgmt_tx_status`, `cfg80211_michael_mic_failure`, `cfg80211_new_sta`, `cfg80211_pmksa_candidate_notify`, `cfg80211_put_bss`, `cfg80211_ready_on_channel`, `cfg80211_remain_on_channel_expired`, `cfg80211_roamed`, `cfg80211_rx_mgmt`, `cfg80211_scan_done`, `cfg80211_sched_scan_results`, `cfg80211_sched_scan_stopped`, `cfg80211_tdls_oper_request`, `cfg80211_unlink_bss`, `cfg80211_vendor_cmd_reply`, `connectivity_export_show_stack`, `consume_skb`, `cpu_hwcap_keys`, `device_init_wakeup`, `dma_alloc_from_dev_coherent`, `dma_release_from_dev_coherent`, `dummy_dma_ops`, `eth_type_trans`, `ether_setup`, `event_triggers_call`, `free_netdev`, `ieee80211_get_channel`, `init_net`, `irq_of_parse_and_map`, `kfree_skb`, `kmalloc_caches`, `kmem_cache_alloc_trace`, `kobject_uevent`, `kobject_uevent_env`, `kthread_create_on_node`, `misc_deregister`, `misc_register`, `module_layout`, `napi_gro_flush`, `napi_gro_receive`, `netif_carrier_off`, `netif_carrier_on`, `netif_device_attach`, `netif_device_detach`, `netif_napi_add`, `netif_rx`, `netif_rx_ni`, `netif_tx_stop_all_queues`, `netif_tx_wake_queue`, `nla_put`, `nla_put_nohdr`, `of_address_to_resource`, `of_find_compatible_node`, `of_iomap`, `of_parse_phandle`, `of_property_read_string`, `of_property_read_variable_u32_array`, `of_property_read_variable_u64_array`, `of_reserved_mem_device_init_by_idx`, `perf_trace_run_bpf_submit`, `platform_driver_unregister`, `pm_wakeup_ws_event`, `printk`, `proc_create`, `proc_mkdir`, `proc_set_user`, `register_netdev`, `register_netdevice`, `register_set_p2p_mode_handler`, `regulatory_hint`, `release_firmware`, `remove_proc_entry`, `remove_proc_subtree`, `request_firmware`, `rps_needed`, `scnprintf`, `seq_lseek`, `seq_open`, `seq_printf`, `seq_puts`, `seq_read`, `seq_release`, `set_user_nice`, `skb_copy_expand`, `skb_dequeue`, `skb_pull_rcsum`, `skb_push`, `skb_put`, `skb_queue_head`, `skb_queue_tail`, `skb_realloc_headroom`, `skb_trim`, `snprintf`, `sprintf`, `sscanf`, `trace_define_field`, `trace_event_buffer_commit`, `trace_event_buffer_reserve`, `trace_event_ignore_this_pid`, `trace_event_raw_init`, `trace_event_reg`, `trace_raw_output_prep`, `trace_seq_printf`, `unregister_netdev`, `unregister_netdevice_queue`, `vsnprintf`, `vsprintf`, `wake_up_process`, `wakeup_source_register`, `wakeup_source_unregister`, `wiphy_apply_custom_regulatory`, `wiphy_free`, `wiphy_new_nm`, `wiphy_register`, `wiphy_unregister`, `wireless_send_event`.
-- Missing exports: `nla_parse`.
 
 ### `wmt_chrdev_wifi.ko`
 
