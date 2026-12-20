@@ -1,6 +1,6 @@
 # Stock-to-current X663 configuration audit
 
-Regenerated on 2026-12-18 from `extracted/config/stock_defconfig.extracted`,
+Regenerated on 2026-12-20 from `extracted/config/stock_defconfig.extracted`,
 `selene_kernel/arch/arm64/configs/x663_defconfig`, the actual
 `out/x663-clean/.config`, and current Kconfig definitions. This replaces the
 old baseline-only delta list. Full machine-readable evidence is in
@@ -11,8 +11,8 @@ old baseline-only delta list. Full machine-readable evidence is in
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 209 | Includes 112 stock-`n` entries and 103 non-`n` entries |
-| Non-`n` absent symbols | 97 | Fully classified below; no empty aliases were added |
+| Requested symbols absent from candidate Kconfig | 202 | Includes 111 stock-`n` entries and 91 non-`n` entries |
+| Non-`n` absent symbols | 91 | Fully classified below; no empty aliases were added |
 | Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
@@ -82,15 +82,17 @@ CONFIG_TRAN_CHIP_PLAT
 - Stock `CONFIG_DEFAULT_SECURITY="selinux"` is represented by current
   `CONFIG_DEFAULT_SECURITY_SELINUX=y`. No compatibility string symbol is needed.
 
-## 4. Guarded consumers requiring provider/platform audit (10)
+## 4. Guarded consumers requiring provider/platform audit (7)
 
 These symbols do have source references. Adding a definition without its
 provider would either be ineffective or cause compile/link failures.
+`MTK_AEE_FEATURE`, `MTK_AEE_AED`, `MTK_AEE_IPANIC`, `MTK_CPU_CTRL_CFP`,
+`MTK_LOAD_TRACKER` and `MTK_AEE_HANGDET` have since been restored with real
+Kconfig definitions and consumers, so they are no longer listed here.
 
 | Symbol | Current evidence and required action |
 | --- | --- |
 | `MMPROFILE` | 129 references and display/Makefile consumers exist, but `drivers/misc/mediatek/mmp` contains headers only; recover the MMProfile provider and Kconfig before enabling |
-| `MTK_AEE_AED`, `MTK_AEE_FEATURE`, `MTK_AEE_IPANIC` | Hundreds of guarded consumers and `aee.h` exist, but the AED/AEE/IPANIC implementation and Kconfig provider are absent |
 | `MTK_FPSGO_V3` | GED/FPSGO guards exist; identify the stock FPSGO provider/version before selecting it |
 | `MTK_JEITA_STANDARD_SUPPORT` | Generic battery-common guards exist; the X663 switch-charger uses the separately ported Transsion JEITA, so do not enable a second policy blindly |
 | `MTK_LM_MODE` | `mtk_lpae.h` has a guard; enabling changes memory-layout assumptions and requires stock memory-map evidence |
@@ -98,7 +100,7 @@ provider would either be ineffective or cause compile/link failures.
 | `MTK_SELINUX_AEE_WARNING` | Located in MT6357 throttling code, not evidence of an active MT6768 path; verify the built consumer before adding it |
 | `MTPROF` | TEE 400 and USB meta guards exist; X663 uses TEE 500, so audit the actual built consumers and profiling provider |
 
-## 5. No candidate consumer (67)
+## 5. No candidate consumer (64)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -127,18 +129,15 @@ CONFIG_TRAN_MEMORY_FUSION2_SUPPORT
 CONFIG_ZRAMINFO_CATCH_STATUS
 ```
 
-### Platform, diagnostics and performance (24)
+### Platform, diagnostics and performance (21)
 
 ```text
 CONFIG_ARK
-CONFIG_MTK_AEE_HANGDET
 CONFIG_MTK_BLOCK_TAG
-CONFIG_MTK_CPU_CTRL_CFP
 CONFIG_MTK_HANG_DETECT
 CONFIG_MTK_HANG_DETECT_DB
 CONFIG_MTK_ICE_DEBUG
 CONFIG_MTK_IDLE_BALANCE_ENHANCEMENT
-CONFIG_MTK_LOAD_TRACKER
 CONFIG_MTK_MMPROFILE_SUPPORT
 CONFIG_MTK_MM_DEBUG
 CONFIG_MTK_PERF_COMMON

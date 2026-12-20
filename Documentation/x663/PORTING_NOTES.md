@@ -883,3 +883,14 @@ modified. No hardware values or drivers have been declared verified.
   `Image.gz` SHA-256:
   `141a5dbf37b61eb8aa0412d22ada069da77a604830edc16e2d85cf7407b30cce`.
   Runtime behavior and hardware validation remain untested.
+
+## Configuration audit refresh
+
+- Regenerated the configuration delta audit after restoring CPU control,
+  load tracking, AEE and scheduler isolation. Kconfig gaps fell from
+  209/97 (all/non-`n`) to 202/91, and `MTK_AEE_*`, `MTK_LLOAD_TRACKER`,
+  `MTK_CPU_CTRL_CFP` and `MTK_AEE_HANGDET` now resolve with real consumers.
+- Remaining gaps are classified without empty aliases; the guarded-provider
+  section is reduced to its seven genuinely missing providers and the
+  no-consumer list contains 64 leads. Full `Image.gz` build was unchanged by
+  this documentation-only audit.
