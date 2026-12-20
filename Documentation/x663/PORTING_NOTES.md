@@ -832,3 +832,20 @@ modified. No hardware values or drivers have been declared verified.
   382 mismatched and 5 missing. `Image.gz` SHA-256:
   `3df8630c5f96c06e892aa3f3e08ff9ad3216c2cd59abfbd04adbd5e556cffe31`.
   Runtime isolation behavior remains untested.
+
+## CPU user-frequency control milestone
+
+- Restored the stock `cpu_ctrl` framework, load tracker, CFP provider and
+  performance-manager procfs integration from the pre-cleanup scheduler
+  history. `MTK_LOAD_TRACKER` and `MTK_CPU_CTRL_CFP` resolve from the existing
+  X663 defconfig with `MTK_PPM` disabled.
+- Restored the real PPM user-limit policy and its supporting PPM policy
+  sources rather than adding an empty alias. `update_userlimit_cpu_freq`
+  matches the exact stock module CRC `0xdfc098aa`; the stock-present CPU
+  control, CFP and load-tracker symbols are all present.
+- Full `Image.gz modules` build passes (`logs/x663-cpu-ctrl-build.log`).
+  Vendor totals are now 911 required, 525 exact CRCs, 382 different CRCs and
+  4 missing exports; the remaining missing symbols are `nla_parse` and three
+  AEE functions. `Image.gz` SHA-256:
+  `c80e3232c9b28c8737a85bfe5d03fc33cf97a5b7c8548aa7941773bf441ffc3b`.
+  Frequency-control runtime behavior remains untested.
