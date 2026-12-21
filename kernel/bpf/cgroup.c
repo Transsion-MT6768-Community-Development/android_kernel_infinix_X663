@@ -46,7 +46,7 @@ static int bpf_cgroup_storages_alloc(struct bpf_cgroup_storage *storages[],
 	struct bpf_cgroup_storage_key key;
 	struct bpf_map *map;
 
-	key.cgroup_inode_id = cgroup_id(cgrp);
+	key.cgroup_inode_id = cgrp->id;
 	key.attach_type = type;
 
 	for_each_cgroup_storage_type(stype) {
@@ -917,7 +917,7 @@ static void bpf_cgroup_link_show_fdinfo(const struct bpf_link *link,
 
 	mutex_lock(&cgroup_mutex);
 	if (cg_link->cgroup)
-		cg_id = cgroup_id(cg_link->cgroup);
+		cg_id = cg_link->cgroup->id;
 	mutex_unlock(&cgroup_mutex);
 
 	seq_printf(seq,
@@ -936,7 +936,7 @@ static int bpf_cgroup_link_fill_link_info(const struct bpf_link *link,
 
 	mutex_lock(&cgroup_mutex);
 	if (cg_link->cgroup)
-		cg_id = cgroup_id(cg_link->cgroup);
+		cg_id = cg_link->cgroup->id;
 	mutex_unlock(&cgroup_mutex);
 
 	info->cgroup.cgroup_id = cg_id;

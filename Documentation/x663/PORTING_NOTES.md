@@ -1070,3 +1070,52 @@ modified. No hardware values or drivers have been declared verified.
   529 exact CRCs, 382 different CRCs and 0 missing exports. `Image.gz` SHA-256:
   `3b3b6f197ba730d800221524c3a6768b0b786ce37f99c9b47602ad1b3c3c9df7`.
   Perf tracker and GPU counter runtime behavior remains untested.
+
+## MTK_FPSGO_V3, MTK_TASK_TURBO and scheduler/UClamp milestone
+
+- Restored the stock-era FPSGO/task-turbo provider slice from
+  `e58f5b532c6d^` and the cleanup reversals: `performance/boost_ctrl`
+  (`cpu_ctrl`, `eas_ctrl`, `uclamp_ctrl`, `topo_ctrl`, `boostctrl_main`),
+  `eara_thermal` MT6768/MT6779 platform files, FPSGO/FBT CPU boost trees and
+  headers, and the scheduler-extension/task-turbo hooks. Replaced
+  `cpu_ctrl.c` and `cpu_ctrl.h` with the stock-era `c465e83f6493^` versions and
+  kept the stock `sched_unisolate_cpu` declaration/call; the `eas_plus.h`
+  include guard and `kernel/sched/stubs.c` bounds-checked isolation wrappers
+  were restored from the same snapshot.
+- Reconciled UClamp with the newer ACK static-key fast path while restoring the
+  stock two-argument `uclamp_update_active_tasks(css, clamps)` and
+  `uclamp_update_active(p, clamp_id)` API, `uclamp_se_set`,
+  `uclamp_st_restrict`, `uclamp_update_root_st`, `init_root_st_uclamp`,
+  `uclamp_none`, `uclamp_bucket_id` and `for_each_clamp_id`. The root schedtune
+  sysctl path now builds and `CONFIG_SCHED_TUNE=y` coexists with
+  `CONFIG_UCLAMP_TASK=y` and `CONFIG_UCLAMP_TASK_GROUP=y` as stock.
+- Restored the task-turbo scheduler/binder/futex/rwsem/cgroup/proc hooks. Reverted
+  the cgroup-ID kernfs backport `5291d674af23` to the stock `struct cgroup.id`
+  layout (stock `bpf_get_current_cgroup_id` loads `cgroup.id` at `[x8,#104]`),
+  fixed the BPF callers and the no-`CONFIG_CGROUPS` stub, and made the blocktag
+  schedtune path compile with `SCHED_TUNE` enabled.
+- Rebuilt from a clean output directory with Android Clang 11.0.1 and
+  `LLVM=1`. The resolved configuration reports `CONFIG_CC_IS_CLANG=y`,
+  `CONFIG_LD_IS_LLD=y`, `CONFIG_AS_IS_LLVM=y`, `CONFIG_TOOLS_SUPPORT_RELR=y`,
+  `CONFIG_COMPAT_VDSO=y` and `CONFIG_RELR=y`, matching the stock compiler/linker
+  feature set. Full `Image.gz modules` build passes (`logs/x663-fpsgo-build.log`,
+  exit 0; no errors). `Image.gz` SHA-256:
+  `9dada936af63349eebd29cc80fb668ae5ccb327b43aa496da9c22e7663a5011c`.
+  Config differences (`logs/x663-current-config-differences.*`): 177 absent
+  (106 stock-`n`, 71 non-`n`), 6 defined-missing (five stock-`n` plus
+  `LZ4HC_COMPRESS`), the same 2 changed exceptions (`JUMP_LABEL`,
+  `CRYPTO_ZSTD`) and 86 recomputed symbols.
+- Stock-symbol checks: all 94 stock `uclamp`/`schedtune` names and 268/276
+  perfmgr/CPU-control/EAS/topo names are present. FPSGO/FBT/task-turbo has
+  255/329 stock names present. Remaining stock-only names not found in available
+  history: 74 FPSGO/FBT/task-turbo symbols (51 `pnp_fbt_cpu_*`, 18
+  `fbt_potential_*`, four `fbt_cpu_set_*` helpers and `fpsgo_gen_unique_key`)
+  plus 8 `perfmgr_sched_isolated_proc_*`/`perfmgr_set_sched_*isolation_proc_*`
+  symbols; no substitute stubs were invented. `TRAN_PNP_FPSGO_BOOST` remains an
+  absent config symbol.
+- Vendor ABI totals remain 911 required symbols, 529 exact CRCs, 382 different
+  CRCs and 0 missing exports. Preserved `MTK_PERF_COMMON`/`MTK_PERF_TRACKER`,
+  the `perf_common()` scheduler hook, `kernel/sched/extension/debug_aee.c`,
+  observer/resym/perf_ioctl providers, isolation restore `633aa8f3cac6` and
+  post-cleanup fixes. All restored FPSGO/task-turbo/cgroup runtime behavior
+  remains untested; hardware validation is still 0%.

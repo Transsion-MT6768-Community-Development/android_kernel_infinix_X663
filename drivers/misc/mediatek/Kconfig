@@ -453,7 +453,7 @@ source "drivers/misc/mediatek/mtprintk/Kconfig"
 source "drivers/misc/mediatek/selinux_warning/Kconfig"
 source "drivers/misc/mediatek/perf_common/Kconfig"
 source "drivers/misc/mediatek/performance/Kconfig"
-
+source "drivers/misc/mediatek/task_turbo/Kconfig"
 source "drivers/misc/mediatek/aee/Kconfig"
 endmenu # PPT
 

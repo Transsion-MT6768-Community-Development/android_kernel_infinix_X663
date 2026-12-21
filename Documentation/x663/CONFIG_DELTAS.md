@@ -1,25 +1,38 @@
 # Stock-to-current X663 configuration audit
 
-Regenerated on 2026-12-20 from `extracted/config/stock_defconfig.extracted`,
+Regenerated on 2026-12-21 from `extracted/config/stock_defconfig.extracted`,
 `selene_kernel/arch/arm64/configs/x663_defconfig`, the actual
-`out/x663-clean/.config`, and current Kconfig definitions. This replaces the
-old baseline-only delta list. Full machine-readable evidence is in
-`logs/x663-current-config-differences.json` and `.tsv`; source references are in
-`logs/x663-current-config-references.log`.
+`out/x663-net/.config` (built with Android Clang 11.0.1 and `LLVM=1`), and
+current Kconfig definitions. This replaces the old baseline-only delta list.
+Full machine-readable evidence is in `logs/x663-current-config-differences.json`
+and `.tsv`; source references are in `logs/x663-current-config-references.log`.
 
 ## Current totals
 
 | Result | Count | Meaning |
 | --- | ---: | --- |
-| Requested symbols absent from candidate Kconfig | 186 | Includes 109 stock-`n` entries and 77 non-`n` entries |
-| Non-`n` absent symbols | 77 | Fully classified below; no empty aliases were added |
-| Defined symbols missing from resolved config | 7 | Five stock-`n` cases plus `LZ4HC_COMPRESS` and `SCHED_TUNE` |
+| Requested symbols absent from candidate Kconfig | 177 | Includes 106 stock-`n` entries and 71 non-`n` entries |
+| Non-`n` absent symbols | 71 | Fully classified below; no empty aliases were added |
+| Defined symbols missing from resolved config | 6 | Five stock-`n` cases plus `LZ4HC_COMPRESS` |
 | Different resolved values | 2 | `JUMP_LABEL` and IncFS-required `CRYPTO_ZSTD`; both retain stock-required functionality |
 | Candidate-added or recomputed symbols | 86 | Expected Kconfig/version dependencies; full data is in the logs |
 
 A symbol in `x663_defconfig` is not proof that code exists or that the final
 `.config` enables it. Conversely, an absent Kconfig symbol is not proof that a
 feature is missing when the ported implementation is active unconditionally.
+
+The restored FPSGO/task-turbo/provider batch now resolves the stock scheduler
+options with real implementations: `CONFIG_MTK_FPSGO_V3=y`,
+`CONFIG_MTK_TASK_TURBO=y`, `CONFIG_SCHED_TUNE=y`, `CONFIG_UCLAMP_TASK=y`,
+`CONFIG_UCLAMP_TASK_GROUP=y`, `CONFIG_MTK_SCHED_CPU_PREFER=y`,
+`CONFIG_MTK_SCHED_BIG_TASK_MIGRATE=y`, `CONFIG_MTK_SCHED_TRACERS=y`,
+`CONFIG_MTK_SCHED_EXTENSION=y`, `CONFIG_MTK_SCHED_INTEROP=y`,
+`CONFIG_MTK_SCHED_LB_ENHANCEMENT=y`, `CONFIG_MTK_IDLE_BALANCE_ENHANCEMENT=y`,
+`CONFIG_MTK_CPU_CTRL_CFP=y` and `CONFIG_MTK_LOAD_TRACKER=y`. Stock
+`CONFIG_MTK_CORE_CTL`, `CONFIG_MTK_GBE` and `CONFIG_MTK_FRS` remain unset.
+`SCHED_TUNE` is no longer a missing defined symbol: it now coexists with active
+UClamp through the stock two-argument active-update API and root schedtune
+sysctl path described in `PORTING_NOTES.md`.
 
 ## 1. Ported behavior; no alias required (15)
 
@@ -82,22 +95,23 @@ CONFIG_TRAN_CHIP_PLAT
 - Stock `CONFIG_DEFAULT_SECURITY="selinux"` is represented by current
   `CONFIG_DEFAULT_SECURITY_SELINUX=y`. No compatibility string symbol is needed.
 
-## 4. Guarded consumers requiring provider/platform audit (2)
+## 4. Guarded consumers requiring provider/platform audit (1)
 
 These symbols do have source references. Adding a definition without its
 provider would either be ineffective or cause compile/link failures.
 `MTK_AEE_FEATURE`, `MTK_AEE_AED`, `MTK_AEE_IPANIC`, `MTK_CPU_CTRL_CFP`,
 `MTK_LOAD_TRACKER`, `MTK_AEE_HANGDET`, `MMPROFILE`, `MTK_SELINUX_AEE_WARNING`,
-`MTK_PERF_OBSERVER`, `MTK_RESYM` and `MTPROF` have since been restored with
+`MTK_PERF_OBSERVER`, `MTK_RESYM`, `MTPROF`, `MTK_FPSGO_V3`,
+`MTK_TASK_TURBO`, `MTK_SCHED_CPU_PREFER`, `MTK_SCHED_BIG_TASK_MIGRATE`,
+`MTK_SCHED_TRACERS` and `MTK_IDLE_BALANCE_ENHANCEMENT` have been restored with
 real Kconfig definitions, source integration and verified consumers, so they
 are no longer listed here.
 
 | Symbol | Current evidence and required action |
 | --- | --- |
-| `MTK_FPSGO_V3` | GED/FPSGO guards exist; stock symbols confirm the topology FPSGO v3 provider, and the observer/perf_ioctl/resym providers are now restored, but FPSGO still depends on the FPSGO topology tree itself plus scheduler CPU-prefer hooks; restore that full stock slice before enabling |
 | `MTK_JEITA_STANDARD_SUPPORT` | Legacy guards exist only in unbuilt gauge-20/legacy charging files; the active gauge-30 charger uses the separately ported Transsion JEITA plus the restored unconditional `sw_jeita_state_machine_init()` path, so no empty alias is added |
 
-## 5. No candidate consumer (56)
+## 5. No candidate consumer (50)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -125,22 +139,16 @@ CONFIG_TRAN_MEMORY_FUSION2_SUPPORT
 CONFIG_ZRAMINFO_CATCH_STATUS
 ```
 
-### Platform, diagnostics and performance (14)
+### Platform, diagnostics and performance (8)
 
 ```text
 CONFIG_ARK
 CONFIG_MTK_HANG_DETECT
 CONFIG_MTK_HANG_DETECT_DB
 CONFIG_MTK_ICE_DEBUG
-CONFIG_MTK_IDLE_BALANCE_ENHANCEMENT
 CONFIG_MTK_MM_DEBUG
 CONFIG_MTK_PID_MAP
-CONFIG_MTK_RESYM
-CONFIG_MTK_SCHED_BIG_TASK_MIGRATE
-CONFIG_MTK_SCHED_CPU_PREFER
-CONFIG_MTK_SCHED_TRACERS
 CONFIG_MTK_SYSTRACKER_V2
-CONFIG_MTK_TASK_TURBO
 CONFIG_PANIC_FLUSH_ENABLE
 ```
 
@@ -178,9 +186,10 @@ Stock symbols already establish some implementation leads, including
 `tran_iomanager_init`, `tnek_init`, `tran_battery_driver_init` and
 `tran_aging_driver_init`. Their absence from the candidate image means these
 frameworks must not be represented as completed merely by retaining defconfig
-strings.
+strings. `TRAN_PNP_FPSGO_BOOST` likewise remains absent while the stock-only
+`pnp_fbt_cpu_*` and `fbt_potential_*` ABI symbols are still unresolved.
 
-## 6. Defined but not emitted (7)
+## 6. Defined but not emitted (6)
 
 | Symbol | Stock value | Classification |
 | --- | --- | --- |
@@ -189,7 +198,9 @@ strings.
 | `FORTIFY_SOURCE` | `n` | Dependency-filtered; no requested runtime change |
 | `MFD_TI_AM335X_TSCADC` | `n` | Non-target hardware; no requested runtime change |
 | `LZ4HC_COMPRESS` | `y` | Hidden provider symbol; its stock F2FS/consumer path is absent, so recover the consumer rather than forcing the library symbol |
-| `SCHED_TUNE` | `y` | Blocked by active `UCLAMP_TASK`; switching schedtune/UClamp is a scheduler and vendor-ABI decision, not an alias |
+
+`SCHED_TUNE=y` now resolves alongside `UCLAMP_TASK=y` and
+`UCLAMP_TASK_GROUP=y`; its previous entry here is resolved rather than aliased.
 
 ## 7. Remaining stock-`n`, candidate-`y` exceptions (2)
 
@@ -224,7 +235,8 @@ warnings beyond the pre-existing `MTK_CACHE_PARITY_CHECK` dependency warning.
    compile and compare stock symbols before enabling the option.
 3. For no-consumer Transsion features, use stock kallsyms/Ghidra evidence to
    identify the implementation and vendor ABI before porting it.
-4. Keep the two remaining dependency exceptions under review, and handle
-   `SCHED_TUNE`/UClamp separately with full-build and module-ABI comparisons.
+4. Keep the two remaining dependency exceptions under review and keep
+   `SCHED_TUNE`/UClamp coexistence verified by full builds and module-ABI
+   comparisons.
 5. This is a source/configuration audit only; it does not claim runtime support
    for any unimplemented framework.

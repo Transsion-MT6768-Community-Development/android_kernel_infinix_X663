@@ -5,44 +5,55 @@
 
 #include "sched.h"
 
+int sched_isolate_cpu(int cpu)
+{
 #ifdef CONFIG_MTK_SCHED_EXTENSION
-#include "extension/eas_plus.h"
-int sched_isolate_cpu(int cpu)
-{
-	return _sched_isolate_cpu(cpu);
-}
-EXPORT_SYMBOL_GPL(sched_isolate_cpu);
+	int err = -EINVAL;
 
-int sched_unisolate_cpu_unlocked(int cpu)
-{
-	return __sched_deisolate_cpu_unlocked(cpu);
-}
-EXPORT_SYMBOL_GPL(sched_unisolate_cpu_unlocked);
+	if (cpu >= nr_cpu_ids)
+		return err;
 
-int sched_unisolate_cpu(int cpu)
-{
-	return _sched_deisolate_cpu(cpu);
-}
-EXPORT_SYMBOL_GPL(sched_unisolate_cpu);
+	err = _sched_isolate_cpu(cpu);
+
+	return err;
 #else
-int sched_isolate_cpu(int cpu)
-{
 	return -EINVAL;
+#endif
 }
 EXPORT_SYMBOL_GPL(sched_isolate_cpu);
 
 int sched_unisolate_cpu_unlocked(int cpu)
 {
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+	int err = -EINVAL;
+
+	if (cpu >= nr_cpu_ids)
+		return err;
+
+	err = __sched_deisolate_cpu_unlocked(cpu);
+
+	return err;
+#else
 	return -EINVAL;
+#endif
 }
 EXPORT_SYMBOL_GPL(sched_unisolate_cpu_unlocked);
 
 int sched_unisolate_cpu(int cpu)
 {
+#ifdef CONFIG_MTK_SCHED_EXTENSION
+	int err = -EINVAL;
+
+	if (cpu >= nr_cpu_ids)
+		return err;
+
+	err =  _sched_deisolate_cpu(cpu);
+	return err;
+#else
 	return -EINVAL;
+#endif
 }
 EXPORT_SYMBOL_GPL(sched_unisolate_cpu);
-#endif
 
 int set_task_boost(int boost, u64 period)
 {
