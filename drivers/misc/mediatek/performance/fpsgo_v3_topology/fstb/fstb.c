@@ -87,6 +87,10 @@ static int fstb_fps_klog_on;
 static int fstb_enable, fstb_active, fstb_active_dbncd, fstb_idle_cnt;
 static long long last_update_ts;
 
+/* PnP FSTB sysfs state (stock layout) */
+static int fix_fps;
+static char fix_fps_comm[16];
+
 static void reset_fps_level(void);
 static int set_soft_fps_level(int nr_level,
 		struct fps_level *level);
@@ -2122,6 +2126,403 @@ static int set_soft_fps_level(int nr_level, struct fps_level *level)
 set_fps_level_err:
 	mutex_unlock(&fstb_lock);
 	return -EINVAL;
+}
+
+/* ====================== PnP FSTB getters/setters ====================== */
+
+int pnp_fstb_get_soft_level(char *buf)
+{
+	char tmp[32];
+	char out[128];
+	int len1, len2;
+
+	memset(tmp, 0, sizeof(tmp));
+	memset(out, 0, sizeof(out));
+
+	mutex_lock(&fstb_lock);
+
+	sprintf(tmp, "%d", 1);
+	len1 = strlen(tmp);
+	strncat(out, tmp, len1);
+
+	memset(tmp, 0, sizeof(tmp));
+	sprintf(tmp, " %d-%d", fps_levels[0].start, fps_levels[0].end);
+	len2 = strlen(tmp);
+	if (len1 + len2 < 128)
+		strncat(out, tmp, len2);
+	else
+		printk("\x013[pnpmgr] fpsgo boost: get fstb_soft_level out of space\n");
+
+	mutex_unlock(&fstb_lock);
+
+	len1 = strlen(out);
+	memcpy(buf, out, len1 + 1);
+
+	return len1;
+}
+
+int pnp_fstb_set_soft_level(const char *buf, size_t count)
+{
+	char *tmp, *p, *token;
+	int *pair;
+	int first, i, start, end;
+
+	if (count > 256)
+		return -ENOMEM;
+
+	tmp = kmalloc(count + 1, GFP_KERNEL);
+	if (!tmp)
+		return -ENOMEM;
+
+	pair = kmalloc(8, GFP_KERNEL);
+	if (!pair) {
+		kfree(tmp);
+		return -ENOMEM;
+	}
+
+	strncpy(tmp, buf, count);
+	tmp[count] = '\0';
+	p = tmp;
+
+	token = strsep(&p, " ");
+	if (!token) {
+		kfree(pair);
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	if (kstrtoint(token, 10, &first) != 0) {
+		kfree(pair);
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	if (first > 1) {
+		kfree(pair);
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	if (first < 1) {
+		mutex_lock(&fstb_lock);
+		mutex_unlock(&fstb_lock);
+		kfree(pair);
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	for (i = 0; i < first; i++) {
+		token = strsep(&p, " ");
+		if (!token) {
+			kfree(pair);
+			kfree(tmp);
+			return -EINVAL;
+		}
+		if (strchr(token, '-')) {
+			if (sscanf(token, "%d-%d", &start, &end) != 2) {
+				kfree(pair);
+				kfree(tmp);
+				return -EINVAL;
+			}
+			pair[i * 2] = start;
+			pair[i * 2 + 1] = end;
+		} else {
+			if (kstrtoint(token, 10, &pair[i * 2]) != 0) {
+				kfree(pair);
+				kfree(tmp);
+				return -EINVAL;
+			}
+		}
+	}
+
+	mutex_lock(&fstb_lock);
+	if (first != 1 || pair[1] > pair[0]) {
+		mutex_unlock(&fstb_lock);
+		kfree(pair);
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	fps_levels[0].start = pair[0];
+	fps_levels[0].end = pair[1];
+	max_fps_limit = min(dfps_ceiling, pair[0]);
+	min_fps_limit = min(dfps_ceiling, pair[1]);
+	mutex_unlock(&fstb_lock);
+
+	kfree(pair);
+	kfree(tmp);
+
+	return (int)count;
+}
+
+int pnp_fstb_get_fps_list(char *buf)
+{
+	return sprintf(buf, "default 0\n");
+}
+
+int pnp_fstb_set_fps_list(const char *buf, size_t count)
+{
+	char *tmp, *p, *token;
+	char proc_name[16];
+	struct fps_level level[MAX_NR_RENDER_FPS_LEVELS];
+	int first, nr_level, i, start, end;
+	int ret;
+
+	if (count > 256)
+		return -ENOMEM;
+
+	tmp = kmalloc(count + 1, GFP_KERNEL);
+	if (!tmp)
+		return -ENOMEM;
+
+	strncpy(tmp, buf, count);
+	tmp[count] = '\0';
+	p = tmp;
+
+	token = strsep(&p, " ");
+	if (!token) {
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	strncpy(proc_name, token, 16);
+	proc_name[15] = '\0';
+	ret = kstrtoint(proc_name, 10, &first);
+
+	token = strsep(&p, " ");
+	if (!token) {
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	if (kstrtoint(token, 10, &nr_level) != 0) {
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	if ((unsigned int)nr_level > MAX_NR_RENDER_FPS_LEVELS) {
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	for (i = 0; i < nr_level; i++) {
+		token = strsep(&p, " ");
+		if (!token) {
+			kfree(tmp);
+			return -EINVAL;
+		}
+		if (sscanf(token, "%d-%d", &start, &end) != 2) {
+			kfree(tmp);
+			return -EINVAL;
+		}
+		level[i].start = start;
+		level[i].end = end;
+	}
+
+	if (ret == 0) {
+		if (switch_redner_fps_range(NULL, first, nr_level, level))
+			ret = -EINVAL;
+		else
+			ret = (int)count;
+	} else {
+		if (switch_redner_fps_range(proc_name, 0, nr_level, level))
+			ret = -EINVAL;
+		else
+			ret = (int)count;
+	}
+
+	kfree(tmp);
+
+	return ret;
+}
+
+int pnp_fstb_get_margin_mode(char *buf)
+{
+	int val;
+
+	mutex_lock(&fstb_lock);
+	val = margin_mode;
+	mutex_unlock(&fstb_lock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fstb_set_margin_mode(const char *buf, size_t count)
+{
+	int val;
+
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 2)
+		return -EINVAL;
+
+	mutex_lock(&fstb_lock);
+	if (val != margin_mode)
+		margin_mode = val;
+	mutex_unlock(&fstb_lock);
+
+	return (int)count;
+}
+
+int pnp_fstb_get_margin_mode_dbnc_a(char *buf)
+{
+	int val;
+
+	mutex_lock(&fstb_lock);
+	val = margin_mode_dbnc_a;
+	mutex_unlock(&fstb_lock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fstb_set_margin_mode_dbnc_a(const char *buf, size_t count)
+{
+	int val;
+
+	sscanf(buf, "%d", &val);
+	if (val < 1)
+		return -EINVAL;
+
+	mutex_lock(&fstb_lock);
+	if (val != margin_mode_dbnc_a)
+		margin_mode_dbnc_a = val;
+	mutex_unlock(&fstb_lock);
+
+	return (int)count;
+}
+
+int pnp_fstb_get_margin_mode_dbnc_b(char *buf)
+{
+	int val;
+
+	mutex_lock(&fstb_lock);
+	val = margin_mode_dbnc_b;
+	mutex_unlock(&fstb_lock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fstb_set_margin_mode_dbnc_b(const char *buf, size_t count)
+{
+	int val;
+
+	sscanf(buf, "%d", &val);
+	if (val < 1)
+		return -EINVAL;
+
+	mutex_lock(&fstb_lock);
+	if (val != margin_mode_dbnc_b)
+		margin_mode_dbnc_b = val;
+	mutex_unlock(&fstb_lock);
+
+	return (int)count;
+}
+
+int pnp_fstb_get_tune_error_threshold(char *buf)
+{
+	int val;
+
+	mutex_lock(&fstb_lock);
+	val = fps_error_threshold;
+	mutex_unlock(&fstb_lock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fstb_set_tune_error_threshold(const char *buf, size_t count)
+{
+	int val;
+
+	sscanf(buf, "%d", &val);
+
+	mutex_lock(&fstb_lock);
+	if ((unsigned int)val > 100) {
+		mutex_unlock(&fstb_lock);
+		return -EINVAL;
+	}
+	fps_error_threshold = val;
+	mutex_unlock(&fstb_lock);
+
+	return (int)count;
+}
+
+int pnp_fstb_get_tune_quantile(char *buf)
+{
+	int val;
+
+	mutex_lock(&fstb_lock);
+	val = QUANTILE;
+	mutex_unlock(&fstb_lock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fstb_set_tune_quantile(const char *buf, size_t count)
+{
+	int val;
+
+	sscanf(buf, "%d", &val);
+
+	mutex_lock(&fstb_lock);
+	if ((unsigned int)val > 100) {
+		mutex_unlock(&fstb_lock);
+		return -EINVAL;
+	}
+	QUANTILE = val;
+	mutex_unlock(&fstb_lock);
+
+	return (int)count;
+}
+
+int pnp_fstb_get_fix_fps(char *buf)
+{
+	int val;
+
+	mutex_lock(&fstb_lock);
+	val = fix_fps;
+	mutex_unlock(&fstb_lock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fstb_set_fix_fps(const char *buf, size_t count)
+{
+	int val;
+
+	sscanf(buf, "%d", &val);
+
+	mutex_lock(&fstb_lock);
+	if (val != 0 && (unsigned int)(val - 10) >= 231) {
+		mutex_unlock(&fstb_lock);
+		return -EINVAL;
+	}
+	fix_fps = val;
+	mutex_unlock(&fstb_lock);
+
+	return (int)count;
+}
+
+int pnp_fstb_get_fix_fps_comm(char *buf)
+{
+	char tmp[16];
+
+	mutex_lock(&fstb_lock);
+	memcpy(tmp, fix_fps_comm, 16);
+	mutex_unlock(&fstb_lock);
+
+	return sprintf(buf, "%s\n", tmp);
+}
+
+int pnp_fstb_set_fix_fps_comm(const char *buf, size_t count)
+{
+	char tmp[16] = {0};
+
+	sscanf(buf, "%s", tmp);
+
+	mutex_lock(&fstb_lock);
+	memcpy(fix_fps_comm, tmp, 16);
+	mutex_unlock(&fstb_lock);
+
+	return (int)count;
 }
 
 static void reset_fps_level(void)

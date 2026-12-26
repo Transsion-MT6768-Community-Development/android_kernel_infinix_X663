@@ -128,6 +128,12 @@ int pnp_fbt_cpu_set_forecast_resuce_en(const char *buf, size_t count);
 int pnp_fbt_cpu_set_forecast_resuce_list(const char *buf, size_t count);
 int pnp_fbt_cpu_set_boost_mode(const char *buf, size_t count);
 
+/* PnP FRE getters/setters */
+int pnp_fre_get_db_cmd(char *buf);
+int pnp_fre_set_db_cmd(const char *buf, size_t count);
+int pnp_fre_get_db_status(char *buf);
+int pnp_fre_set_db_status(const char *buf, size_t count);
+
 #else
 static inline void fpsgo_ctrl2fbt_dfrc_fps(int fps_limit) { }
 static inline void fpsgo_ctrl2fbt_cpufreq_cb(int cid,

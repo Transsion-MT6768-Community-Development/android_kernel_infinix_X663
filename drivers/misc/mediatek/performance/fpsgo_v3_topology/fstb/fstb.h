@@ -6,6 +6,26 @@
 #ifndef FSTB_H
 #define FSTB_H
 
+/* PnP FSTB getters/setters */
+int pnp_fstb_get_soft_level(char *buf);
+int pnp_fstb_set_soft_level(const char *buf, size_t count);
+int pnp_fstb_get_fps_list(char *buf);
+int pnp_fstb_set_fps_list(const char *buf, size_t count);
+int pnp_fstb_get_margin_mode(char *buf);
+int pnp_fstb_set_margin_mode(const char *buf, size_t count);
+int pnp_fstb_get_margin_mode_dbnc_a(char *buf);
+int pnp_fstb_set_margin_mode_dbnc_a(const char *buf, size_t count);
+int pnp_fstb_get_margin_mode_dbnc_b(char *buf);
+int pnp_fstb_set_margin_mode_dbnc_b(const char *buf, size_t count);
+int pnp_fstb_get_tune_error_threshold(char *buf);
+int pnp_fstb_set_tune_error_threshold(const char *buf, size_t count);
+int pnp_fstb_get_tune_quantile(char *buf);
+int pnp_fstb_set_tune_quantile(const char *buf, size_t count);
+int pnp_fstb_get_fix_fps(char *buf);
+int pnp_fstb_set_fix_fps(const char *buf, size_t count);
+int pnp_fstb_get_fix_fps_comm(char *buf);
+int pnp_fstb_set_fix_fps_comm(const char *buf, size_t count);
+
 int mtk_fstb_exit(void);
 int mtk_fstb_init(void);
 void fpsgo_comp2fstb_queue_time_update(

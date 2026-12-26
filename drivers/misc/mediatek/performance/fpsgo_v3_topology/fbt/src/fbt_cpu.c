@@ -1501,6 +1501,76 @@ int pnp_fbt_cpu_set_boost_mode(const char *buf, size_t count)
 	return count;
 }
 
+/* ====================== PnP FRE getters/setters ====================== */
+
+int pnp_fre_get_db_cmd(char *buf)
+{
+	unsigned long flags;
+	int gate;
+	unsigned long long cb;
+
+	flags = fbt_potential_lock();
+	gate = potential_gate;
+	cb = potential_callbacks[14];
+	fbt_potential_unlock(flags);
+
+	if (gate < 1 || !cb)
+		return 0;
+
+	return ((int (*)(char *))potential_callbacks[14])(buf);
+}
+
+int pnp_fre_set_db_cmd(const char *buf, size_t count)
+{
+	unsigned long flags;
+	int gate;
+	unsigned long long cb;
+
+	flags = fbt_potential_lock();
+	gate = potential_gate;
+	cb = potential_callbacks[15];
+	fbt_potential_unlock(flags);
+
+	if (gate < 1 || !cb)
+		return (int)count;
+
+	return ((int (*)(const char *, size_t))potential_callbacks[15])(buf, count);
+}
+
+int pnp_fre_get_db_status(char *buf)
+{
+	unsigned long flags;
+	int gate;
+	unsigned long long cb;
+
+	flags = fbt_potential_lock();
+	gate = potential_gate;
+	cb = potential_callbacks[16];
+	fbt_potential_unlock(flags);
+
+	if (gate < 1 || !cb)
+		return 0;
+
+	return ((int (*)(char *))potential_callbacks[16])(buf);
+}
+
+int pnp_fre_set_db_status(const char *buf, size_t count)
+{
+	unsigned long flags;
+	int gate;
+	unsigned long long cb;
+
+	flags = fbt_potential_lock();
+	gate = potential_gate;
+	cb = potential_callbacks[17];
+	fbt_potential_unlock(flags);
+
+	if (gate < 1 || !cb)
+		return (int)count;
+
+	return ((int (*)(const char *, size_t))potential_callbacks[17])(buf, count);
+}
+
 static int fbt_is_enable(void)
 {
 	int enable;
