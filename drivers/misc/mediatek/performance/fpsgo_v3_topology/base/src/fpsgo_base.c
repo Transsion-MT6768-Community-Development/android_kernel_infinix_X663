@@ -803,14 +803,32 @@ static unsigned long long fpsgo_gen_unique_key(int pid,
 		int tgid, long long identifier)
 {
 	unsigned long long key;
+	struct task_struct *tsk;
+	unsigned int tgid_val;
 
 	if (!tgid) {
-		tgid = fpsgo_get_tgid(pid);
-		if (!tgid)
+		rcu_read_lock();
+		tsk = find_task_by_vpid(pid);
+		if (!tsk) {
+			rcu_read_unlock();
 			return 0ULL;
+		}
+		refcount_inc(&tsk->usage);
+		rcu_read_unlock();
+
+		tgid_val = tsk->tgid;
+
+		if (refcount_dec_and_test(&tsk->usage))
+			__put_task_struct(tsk);
+
+		if (!tgid_val)
+			return 0ULL;
+	} else {
+		tgid_val = tgid;
 	}
-	key = ((identifier & 0xFFFFFFFFFFFF)
-		| ((unsigned long long)tgid << 48));
+
+	key = ((identifier & 0xFFFFFFFFFFFFULL)
+		| ((unsigned long long)tgid_val << 48));
 	return key;
 }
 

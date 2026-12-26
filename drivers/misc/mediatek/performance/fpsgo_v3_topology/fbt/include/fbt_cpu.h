@@ -46,6 +46,88 @@ void __exit fbt_cpu_exit(void);
 int fpsgo_ctrl2fbt_switch_fbt(int enable);
 int fbt_switch_ceiling(int value);
 
+/* fbt_cpu_set_* helpers */
+int fbt_cpu_set_loading_th(unsigned int th);
+int fbt_cpu_set_adjust_loading(unsigned int val);
+int fbt_cpu_set_rescue_enhance_f(unsigned int val);
+int fbt_cpu_set_deqtime_bound(int val);
+
+/* fbt_potential wrappers */
+unsigned long fbt_potential_lock(void);
+void fbt_potential_unlock(unsigned long flags);
+void fbt_potential_init(void);
+int fbt_potential_register_render(void *callback);
+int fbt_potential_mark_dep_locked(void *callback);
+int fbt_potential_unmark_dep_locked(void *callback);
+void fbt_potential_update_task(void *callback, void *arg1, void *arg2, void *arg3);
+void fbt_potential_start_frame(void *callback, void *arg1, void *arg2, void *arg3);
+void fbt_potential_start_frame_post(void *callback, void *arg1, void *arg2, void *arg3);
+void fbt_potential_end_frame(void *callback, void *arg1, void *arg2, void *arg3);
+void fbt_potential_end_frame_post(void *callback, void *arg1, void *arg2, void *arg3);
+void fbt_potential_post_feedback(void *callback, void *arg1, void *arg2, void *arg3);
+void fbt_potential_predict(void *callback, void *arg1, void *arg2, void *arg3);
+void fbt_potential_exit_task(void *callback);
+int fbt_potential_predict_task(void *callback, void *arg1, void *arg2, void *arg3);
+int fbt_potential_get_boost_status(void *callback);
+int fbt_potential_set_boost_status(void *callback, int val);
+void sched_potential_running_task_tracking(void *callback, void *arg1, void *arg2, void *arg3);
+void sched_potential_update_status(void *callback, void *arg1, void *arg2, void *arg3);
+void fbt_potential_add_freq_ceiling(void *param);
+
+/* PnP FBT CPU getters/setters */
+int pnp_fbt_cpu_get_bhr(char *buf);
+int pnp_fbt_cpu_get_bhr_opp(char *buf);
+int pnp_fbt_cpu_get_rescue_opp_c(char *buf);
+int pnp_fbt_cpu_get_rescue_opp_f(char *buf);
+int pnp_fbt_cpu_get_rescue_percent(char *buf);
+int pnp_fbt_cpu_get_min_rescue_percent(char *buf);
+int pnp_fbt_cpu_get_run_time_percent(char *buf);
+int pnp_fbt_cpu_get_short_rescue_ns(char *buf);
+int pnp_fbt_cpu_get_short_min_rescue_p(char *buf);
+int pnp_fbt_cpu_get_variance(char *buf);
+int pnp_fbt_cpu_get_floor_bound(char *buf);
+int pnp_fbt_cpu_get_floor_kmin(char *buf);
+int pnp_fbt_cpu_get_floor_opp(char *buf);
+int pnp_fbt_cpu_get_loading_th(char *buf);
+int pnp_fbt_cpu_get_adjust_loading(char *buf);
+int pnp_fbt_cpu_get_ultra_rescue(char *buf);
+int pnp_fbt_cpu_get_rescue_enhance_f(char *buf);
+int pnp_fbt_cpu_get_deqtime_bound(char *buf);
+int pnp_fbt_cpu_get_llf_policy(char *buf);
+int pnp_fbt_cpu_get_boost_ta(char *buf);
+int pnp_fbt_cpu_get_tgt_time_en(char *buf);
+int pnp_fbt_cpu_get_tgt_time_offset_a(char *buf);
+int pnp_fbt_cpu_get_tgt_time_offset_b(char *buf);
+int pnp_fbt_cpu_get_forecast_resuce_en(char *buf);
+int pnp_fbt_cpu_get_forecast_resuce_list(void *out);
+
+int pnp_fbt_cpu_set_bhr(const char *buf, size_t count);
+int pnp_fbt_cpu_set_bhr_opp(const char *buf, size_t count);
+int pnp_fbt_cpu_set_rescue_opp_c(const char *buf, size_t count);
+int pnp_fbt_cpu_set_rescue_opp_f(const char *buf, size_t count);
+int pnp_fbt_cpu_set_rescue_percent(const char *buf, size_t count);
+int pnp_fbt_cpu_set_min_rescue_percent(const char *buf, size_t count);
+int pnp_fbt_cpu_set_run_time_percent(const char *buf, size_t count);
+int pnp_fbt_cpu_set_short_min_rescue_p(const char *buf, size_t count);
+int pnp_fbt_cpu_set_short_rescue_ns(const char *buf, size_t count);
+int pnp_fbt_cpu_set_variance(const char *buf, size_t count);
+int pnp_fbt_cpu_set_floor_bound(const char *buf, size_t count);
+int pnp_fbt_cpu_set_floor_kmin(const char *buf, size_t count);
+int pnp_fbt_cpu_set_floor_opp(const char *buf, size_t count);
+int pnp_fbt_cpu_set_loading_th(const char *buf, size_t count);
+int pnp_fbt_cpu_set_adjust_loading(const char *buf, size_t count);
+int pnp_fbt_cpu_set_rescue_enhance_f(const char *buf, size_t count);
+int pnp_fbt_cpu_set_deqtime_bound(const char *buf, size_t count);
+int pnp_fbt_cpu_set_llf_policy(const char *buf, size_t count);
+int pnp_fbt_cpu_set_boost_ta(const char *buf, size_t count);
+int pnp_fbt_cpu_set_ultra_rescue(const char *buf, size_t count);
+int pnp_fbt_cpu_set_tgt_time_en(const char *buf, size_t count);
+int pnp_fbt_cpu_set_tgt_time_offset_a(const char *buf, size_t count);
+int pnp_fbt_cpu_set_tgt_time_offset_b(const char *buf, size_t count);
+int pnp_fbt_cpu_set_forecast_resuce_en(const char *buf, size_t count);
+int pnp_fbt_cpu_set_forecast_resuce_list(const char *buf, size_t count);
+int pnp_fbt_cpu_set_boost_mode(const char *buf, size_t count);
+
 #else
 static inline void fpsgo_ctrl2fbt_dfrc_fps(int fps_limit) { }
 static inline void fpsgo_ctrl2fbt_cpufreq_cb(int cid,

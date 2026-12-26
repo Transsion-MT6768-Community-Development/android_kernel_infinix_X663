@@ -212,7 +212,7 @@ static int cm_big_cap;
 static int cm_tdiff;
 static int rescue_second_time;
 static int rescue_second_group;
-static int rescue_second_copp;
+static bool rescue_second_copp;
 static int rescue_second_enable;
 static int rescue_second_enhance_f;
 static int qr_enable;
@@ -328,6 +328,32 @@ static int fbt_cap_margin_enable;
 static int ultra_rescue;
 static int loading_policy;
 static int llf_task_policy;
+
+/* PnP / forecast / fbt_potential globals (stock layout) */
+static int forecast_enable;		/* bb4cac */
+static DEFINE_RAW_SPINLOCK(forecast_spinlock);	/* bb4ca8 */
+static int potential_gate;		/* bb57b4 */
+static unsigned long long potential_callbacks[18]; /* bb57b8..bb5848 - 18 slots */
+static int potential_init_done;		/* bb5858 */
+
+#define FORECAST_ENTRIES 10
+#define FORECAST_STRIDE 0x48
+#define FORECAST_NAME_OFF 0x00
+#define FORECAST_OPP_OFF 0x10
+#define FORECAST_ENABLED_OFF 0x20
+#define FORECAST_U32_1_OFF 0x24
+#define FORECAST_U32_2_OFF 0x28
+#define FORECAST_U64_1_OFF 0x30
+#define FORECAST_U64_2_OFF 0x38
+
+static char forecast_main[FORECAST_ENTRIES * FORECAST_STRIDE];	/* bb4d60..bb5030 */
+static char forecast_shadow[FORECAST_ENTRIES * FORECAST_STRIDE]; /* bb5030..bb5300 */
+
+static char boost_mode[128];		/* bb5300 - max string length 127 */
+
+static int tgt_time_en;		/* bb4d50 */
+static int tgt_time_offset_a;	/* bb4d54 */
+static int tgt_time_offset_b;	/* bb4d58 */
 
 static int cluster_num;
 static unsigned int cpu_max_freq;
@@ -567,6 +593,955 @@ int fbt_cpu_set_floor_opp(int new_opp)
 	mutex_unlock(&fbt_mlock);
 
 	return 0;
+}
+
+int fbt_cpu_set_loading_th(unsigned int th)
+{
+	if (th >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	loading_th = th;
+	mutex_unlock(&fbt_mlock);
+
+	return 0;
+}
+
+int fbt_cpu_set_adjust_loading(unsigned int val)
+{
+	if (val >= 2)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	adjust_loading = val;
+	mutex_unlock(&fbt_mlock);
+
+	return 0;
+}
+
+int fbt_cpu_set_rescue_enhance_f(unsigned int val)
+{
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	rescue_enhance_f = val;
+	mutex_unlock(&fbt_mlock);
+
+	return 0;
+}
+
+int fbt_cpu_set_deqtime_bound(int val)
+{
+	if (val < 0)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	deqtime_bound = val;
+	mutex_unlock(&fbt_mlock);
+
+	return 0;
+}
+
+/* ====================== PnP FBT CPU Getters/Setters ====================== */
+
+int pnp_fbt_cpu_get_bhr(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = bhr;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_bhr_opp(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = bhr_opp;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_rescue_opp_c(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = rescue_opp_c;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_rescue_opp_f(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = rescue_opp_f;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_rescue_percent(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = rescue_percent;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_min_rescue_percent(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = min_rescue_percent;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_run_time_percent(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = run_time_percent;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_short_rescue_ns(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = short_rescue_ns;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_short_min_rescue_p(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = short_min_rescue_p;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_variance(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = variance;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_floor_bound(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = floor_bound;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_floor_kmin(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = kmin;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_floor_opp(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = floor_opp;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_loading_th(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = loading_th;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_adjust_loading(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = adjust_loading;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d", val);
+}
+
+int pnp_fbt_cpu_get_ultra_rescue(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = ultra_rescue;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fbt_cpu_get_rescue_enhance_f(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = rescue_enhance_f;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fbt_cpu_get_deqtime_bound(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = deqtime_bound;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fbt_cpu_get_llf_policy(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = llf_task_policy;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fbt_cpu_get_boost_ta(char *buf)
+{
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	val = boost_ta;
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fbt_cpu_get_tgt_time_en(char *buf)
+{
+	return sprintf(buf, "%d\n", tgt_time_en);
+}
+
+int pnp_fbt_cpu_get_tgt_time_offset_a(char *buf)
+{
+	return sprintf(buf, "%d\n", tgt_time_offset_a);
+}
+
+int pnp_fbt_cpu_get_tgt_time_offset_b(char *buf)
+{
+	return sprintf(buf, "%d\n", tgt_time_offset_b);
+}
+
+int pnp_fbt_cpu_get_forecast_resuce_en(char *buf)
+{
+	unsigned long flags;
+	int val;
+
+	mutex_lock(&fbt_mlock);
+	flags = _raw_spin_lock_irqsave(&forecast_spinlock);
+	val = forecast_enable;
+	_raw_spin_unlock_irqrestore(&forecast_spinlock, flags);
+	mutex_unlock(&fbt_mlock);
+
+	return sprintf(buf, "%d\n", val);
+}
+
+int pnp_fbt_cpu_get_forecast_resuce_list(void *out)
+{
+	char *tmp;
+	char temp[128];
+	size_t len = 0;
+	int i;
+	unsigned long flags;
+
+	tmp = kmalloc(512, GFP_KERNEL);
+	if (!tmp)
+		return -ENOMEM;
+
+	memset(tmp, 0, 512);
+	mutex_lock(&fbt_mlock);
+
+	for (i = 0; i < FORECAST_ENTRIES; i++) {
+		char *main_entry = &forecast_main[i * FORECAST_STRIDE];
+		char *shadow_entry = &forecast_shadow[i * FORECAST_STRIDE];
+
+		if (main_entry[FORECAST_ENABLED_OFF] == 0) {
+			mutex_unlock(&fbt_mlock);
+			memset(temp, 0, sizeof(temp));
+			if (i == 0)
+				sprintf(temp, "null,null\n");
+			else
+				sprintf(temp, "\n");
+			strncat(tmp, temp, len + strlen(temp));
+			goto finalize;
+		}
+
+		raw_spin_lock_irqsave(&forecast_spinlock, flags);
+		*(unsigned int *)&main_entry[FORECAST_U32_1_OFF] =
+			*(unsigned int *)&shadow_entry[FORECAST_U32_1_OFF];
+		*(unsigned int *)&main_entry[FORECAST_U32_2_OFF] =
+			*(unsigned int *)&shadow_entry[FORECAST_U32_2_OFF];
+		main_entry[FORECAST_ENABLED_OFF] =
+			shadow_entry[FORECAST_ENABLED_OFF];
+		*(unsigned long long *)&main_entry[FORECAST_U64_1_OFF] =
+			*(unsigned long long *)&shadow_entry[FORECAST_U64_1_OFF];
+		*(unsigned long long *)&main_entry[FORECAST_U64_2_OFF] =
+			*(unsigned long long *)&shadow_entry[FORECAST_U64_2_OFF];
+		raw_spin_unlock_irqrestore(&forecast_spinlock, flags);
+
+		memset(temp, 0, sizeof(temp));
+		if (strlen(&main_entry[FORECAST_NAME_OFF]) > 0 &&
+		    strlen(&main_entry[FORECAST_OPP_OFF]) > 0) {
+			sprintf(temp, "%s,%s,%x,%x,%x,%x\n",
+				&main_entry[FORECAST_NAME_OFF],
+				&main_entry[FORECAST_OPP_OFF],
+				*(unsigned int *)&main_entry[FORECAST_U32_1_OFF],
+				*(unsigned int *)&main_entry[FORECAST_U32_2_OFF],
+				(unsigned int)*(unsigned long long *)&main_entry[FORECAST_U64_1_OFF],
+				(unsigned int)*(unsigned long long *)&main_entry[FORECAST_U64_2_OFF]);
+		}
+		len += strlen(temp);
+		if (len <= 509)
+			strncat(tmp, temp, len);
+	}
+
+	mutex_unlock(&fbt_mlock);
+	memset(temp, 0, sizeof(temp));
+	sprintf(temp, "\n");
+	strncat(tmp, temp, len + strlen(temp));
+
+finalize:
+	len = strlen(tmp);
+	memcpy(out, tmp, len + 1);
+	kfree(tmp);
+
+	return len;
+}
+
+int pnp_fbt_cpu_set_bhr(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	bhr = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_bhr_opp(const char *buf, size_t count)
+{
+	int val;
+
+	if (sscanf(buf, "%d", &val) != 1)
+		return -EINVAL;
+
+	if (val < 0)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	bhr_opp = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_rescue_opp_c(const char *buf, size_t count)
+{
+	int val;
+
+	if (sscanf(buf, "%d", &val) != 1)
+		return -EINVAL;
+
+	if (val < 0)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	rescue_opp_c = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_rescue_opp_f(const char *buf, size_t count)
+{
+	int val;
+
+	if (sscanf(buf, "%d", &val) != 1)
+		return -EINVAL;
+
+	if (val < 0)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	rescue_opp_f = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_rescue_percent(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	rescue_percent = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_min_rescue_percent(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	min_rescue_percent = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_run_time_percent(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	run_time_percent = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_short_min_rescue_p(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	short_min_rescue_p = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_short_rescue_ns(const char *buf, size_t count)
+{
+	int val;
+
+	sscanf(buf, "%d", &val);
+
+	mutex_lock(&fbt_mlock);
+	short_rescue_ns = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_variance(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	variance = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_floor_bound(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x15)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	floor_bound = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_floor_kmin(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x15)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	kmin = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_floor_opp(const char *buf, size_t count)
+{
+	int val;
+
+	if (sscanf(buf, "%d", &val) != 1)
+		return -EINVAL;
+
+	if (val < 0)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	floor_opp = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_loading_th(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	loading_th = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_adjust_loading(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 2)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	adjust_loading = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_rescue_enhance_f(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	rescue_enhance_f = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_deqtime_bound(const char *buf, size_t count)
+{
+	int val;
+
+	if (sscanf(buf, "%d", &val) != 1)
+		return -EINVAL;
+
+	if (val < 0)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	deqtime_bound = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_llf_policy(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x65)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	llf_task_policy = val;
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_boost_ta(const char *buf, size_t count)
+{
+	int val;
+
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 1)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	if (val == 0 && boost_ta != 0)
+		fbt_clear_boost_value();
+	boost_ta = val;
+	mutex_unlock(&fbt_mlock);
+
+	if (val != 0) {
+		fpsgo_clear_uclamp_boost();
+		fbt_notify_CM_limit(0);
+	}
+
+	return 0;
+}
+
+int pnp_fbt_cpu_set_ultra_rescue(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 2)
+		return -EINVAL;
+
+	mutex_lock(&fbt_mlock);
+	if (fbt_enable == 0) {
+		mutex_unlock(&fbt_mlock);
+		return 0;
+	}
+
+	if (ultra_rescue != val) {
+		if (val == 0 && ultra_rescue != 0) {
+			fbt_boost_dram(0);
+		}
+		ultra_rescue = val;
+		xgf_trace("fpsgo set ultra_rescue %d", val);
+	}
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_tgt_time_en(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 2)
+		return -EINVAL;
+
+	tgt_time_en = val;
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_tgt_time_offset_a(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x895441)
+		return -EINVAL;
+
+	tgt_time_offset_a = val;
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_tgt_time_offset_b(const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (sscanf(buf, "%u", &val) != 1)
+		return -EINVAL;
+
+	if (val >= 0x895441)
+		return -EINVAL;
+
+	tgt_time_offset_b = val;
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_forecast_resuce_en(const char *buf, size_t count)
+{
+	unsigned long flags;
+	int val;
+	int i;
+
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 1)
+		return -EINVAL;
+
+	if (potential_gate == 0)
+		return count;
+
+	mutex_lock(&fbt_mlock);
+	flags = _raw_spin_lock_irqsave(&forecast_spinlock);
+
+	if (val != forecast_enable) {
+		if (val == 0) {
+			forecast_enable = 0;
+			dsb(st);
+			for (i = 0; i < FORECAST_ENTRIES; i++) {
+				char *main_entry = &forecast_main[i * FORECAST_STRIDE];
+				char *shadow_entry = &forecast_shadow[i * FORECAST_STRIDE];
+
+				main_entry[FORECAST_ENABLED_OFF] = 0;
+				shadow_entry[FORECAST_ENABLED_OFF] = 0;
+				*(unsigned long long *)&shadow_entry[FORECAST_U64_1_OFF] = 0;
+				*(unsigned long long *)&shadow_entry[FORECAST_U64_2_OFF] = 0;
+			}
+		} else if (val == 1) {
+			for (i = 0; i < FORECAST_ENTRIES; i++) {
+				char *main_entry = &forecast_main[i * FORECAST_STRIDE];
+				char *shadow_entry = &forecast_shadow[i * FORECAST_STRIDE];
+
+				if (main_entry[FORECAST_ENABLED_OFF] == 0)
+					break;
+				memcpy(&shadow_entry[FORECAST_NAME_OFF],
+				       &main_entry[FORECAST_NAME_OFF],
+				       FORECAST_ENABLED_OFF);
+				shadow_entry[FORECAST_ENABLED_OFF] = 1;
+				*(unsigned int *)&shadow_entry[FORECAST_U32_1_OFF] =
+					*(unsigned int *)&main_entry[FORECAST_U32_1_OFF];
+				*(unsigned int *)&shadow_entry[FORECAST_U32_2_OFF] =
+					*(unsigned int *)&main_entry[FORECAST_U32_2_OFF];
+			}
+			dsb(st);
+			forecast_enable = 1;
+		}
+	}
+
+	_raw_spin_unlock_irqrestore(&forecast_spinlock, flags);
+	mutex_unlock(&fbt_mlock);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_forecast_resuce_list(const char *buf, size_t count)
+{
+	char *tmp, *work, *token, *name, *opp;
+	char *entry = NULL;
+	unsigned int val3, val4;
+	unsigned long flags;
+	int i, found = -1;
+	size_t name_len, opp_len;
+
+	if (potential_gate == 0)
+		return count;
+
+	flags = _raw_spin_lock_irqsave(&forecast_spinlock);
+	i = forecast_enable;
+	_raw_spin_unlock_irqrestore(&forecast_spinlock, flags);
+	if (i)
+		return count;
+
+	if (count > 256)
+		return -ENOMEM;
+
+	tmp = kmalloc(512, GFP_KERNEL);
+	if (!tmp)
+		return -ENOMEM;
+
+	memset(tmp, 0, 512);
+	strncpy(tmp, buf, count);
+	tmp[count] = '\0';
+	work = tmp;
+
+	token = strsep(&work, ",");
+	if (!token || strncmp(token, "null", 5) == 0 ||
+	    strlen(token) < 4) {
+		kfree(tmp);
+		return -EINVAL;
+	}
+	name = token;
+
+	token = strsep(&work, ",");
+	if (!token || strncmp(token, "null", 5) == 0 ||
+	    strlen(token) < 4) {
+		kfree(tmp);
+		return -EINVAL;
+	}
+	opp = token;
+
+	token = strsep(&work, ",");
+	if (!token || kstrtouint(token, 10, &val3) || (val3 & 0xf) == 0) {
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	if (!work || kstrtouint(work, 10, &val4) || val4 > 10) {
+		kfree(tmp);
+		return -EINVAL;
+	}
+
+	mutex_lock(&fbt_mlock);
+
+	for (i = 0; i < FORECAST_ENTRIES; i++) {
+		entry = &forecast_main[i * FORECAST_STRIDE];
+		if (entry[FORECAST_ENABLED_OFF] != 1) {
+			found = i;
+			break;
+		}
+		if (strcmp(&entry[FORECAST_NAME_OFF], name) == 0 &&
+		    strcmp(&entry[FORECAST_OPP_OFF], opp) == 0) {
+			mutex_unlock(&fbt_mlock);
+			kfree(tmp);
+			return count;
+		}
+	}
+
+	if (found < 0) {
+		mutex_unlock(&fbt_mlock);
+		kfree(tmp);
+		return -ENOSPC;
+	}
+
+	entry = &forecast_main[found * FORECAST_STRIDE];
+	entry[FORECAST_ENABLED_OFF] = 1;
+
+	name_len = strlen(name);
+	if (name_len > 15)
+		name_len = 15;
+	opp_len = strlen(opp);
+	if (opp_len > 15)
+		opp_len = 15;
+
+	memset(&entry[FORECAST_NAME_OFF] + name_len, 0, 16 - name_len);
+	memcpy(&entry[FORECAST_NAME_OFF], name, name_len);
+	memset(&entry[FORECAST_OPP_OFF] + opp_len, 0, 16 - opp_len);
+	memcpy(&entry[FORECAST_OPP_OFF], opp, opp_len);
+
+	*(unsigned int *)&entry[FORECAST_U32_1_OFF] = val3;
+	*(unsigned int *)&entry[FORECAST_U32_2_OFF] =
+		(val4 == 0) ? 0 : (1 << (val4 - 1));
+
+	mutex_unlock(&fbt_mlock);
+	kfree(tmp);
+
+	return count;
+}
+
+int pnp_fbt_cpu_set_boost_mode(const char *buf, size_t count)
+{
+	size_t len;
+
+	if (strcmp(boost_mode, buf) == 0)
+		return count;
+
+	len = strlen(buf);
+	if (len - 3 <= 124) {
+		if (fpsgo_systrace_mask & 0x2) {
+			__fpsgo_systrace_c(-100, 0, 0, "gm:%s", boost_mode);
+		}
+		strcpy(boost_mode, buf);
+		if (fpsgo_systrace_mask & 0x2) {
+			__fpsgo_systrace_c(-100, 0, 1, "gm:%s", buf);
+		}
+	}
+
+	return count;
 }
 
 static int fbt_is_enable(void)
@@ -1771,7 +2746,8 @@ static void fbt_do_sjerk(struct work_struct *work)
 		goto EXIT;
 
 	blc_wt = fbt_get_new_base_blc(pld, thr->boost_info.last_blc,
-			rescue_second_enhance_f, rescue_second_copp);
+			rescue_second_enhance_f,
+			rescue_second_copp ? (NR_FREQ_CPU - 1) : 0);
 
 	thrm_aware_switch(0);
 	fbt_set_hard_limit_locked(FPSGO_HARD_NONE, pld);
@@ -3935,7 +4911,7 @@ void fpsgo_uboost2fbt_uboost(struct render_info *thr)
 	rescue_opp_c = clamp(rescue_opp_c, 0, NR_FREQ_CPU - 1);
 	headroom = rescue_opp_c;
 	if (thr->boost_info.cur_stage == FPSGO_JERK_SECOND)
-		headroom = rescue_second_copp;
+		headroom = rescue_second_copp ? (NR_FREQ_CPU - 1) : 0;
 
 	blc_wt = fbt_get_new_base_blc(pld, floor, uboost_enhance_f, headroom);
 	if (!blc_wt)
@@ -5144,6 +6120,218 @@ void __exit fbt_cpu_exit(void)
 	kfree(limit_clus_ceil);
 }
 
+/* ====================== fbt_potential wrappers ====================== */
+
+unsigned long fbt_potential_lock(void)
+{
+	return _raw_spin_lock_irqsave(&forecast_spinlock);
+}
+
+void fbt_potential_unlock(unsigned long flags)
+{
+	_raw_spin_unlock_irqrestore(&forecast_spinlock, flags);
+}
+
+void fbt_potential_init(void)
+{
+	unsigned long flags;
+
+	flags = fbt_potential_lock();
+	if (potential_gate == 0)
+		memset(potential_callbacks, 0, sizeof(potential_callbacks));
+	fbt_potential_unlock(flags);
+	potential_init_done = 0;
+}
+
+int fbt_potential_register_render(void *callback)
+{
+	if (forecast_enable && potential_callbacks[0]) {
+		typedef int (*reg_fn)(void *);
+		return ((reg_fn)potential_callbacks[0])(callback);
+	}
+	return 0;
+}
+
+int fbt_potential_mark_dep_locked(void *callback)
+{
+	if (potential_callbacks[1]) {
+		typedef int (*mark_fn)(void *);
+		return ((mark_fn)potential_callbacks[1])(callback);
+	}
+	return 0;
+}
+
+int fbt_potential_unmark_dep_locked(void *callback)
+{
+	if (potential_callbacks[2]) {
+		typedef int (*unmark_fn)(void *);
+		return ((unmark_fn)potential_callbacks[2])(callback);
+	}
+	return 0;
+}
+
+void fbt_potential_update_task(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[3]) {
+		typedef void (*upd_fn)(void *, void *, void *, void *);
+		((upd_fn)potential_callbacks[3])(callback, arg1, arg2, arg3);
+	}
+}
+
+void fbt_potential_start_frame(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[5]) {
+		typedef void (*sf_fn)(void *, void *, void *, void *);
+		((sf_fn)potential_callbacks[5])(callback, arg1, arg2, arg3);
+	}
+}
+
+void fbt_potential_start_frame_post(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[6]) {
+		typedef void (*sfp_fn)(void *, void *, void *, void *);
+		((sfp_fn)potential_callbacks[6])(callback, arg1, arg2, arg3);
+	}
+}
+
+void fbt_potential_end_frame(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[7]) {
+		typedef void (*ef_fn)(void *, void *, void *, void *);
+		((ef_fn)potential_callbacks[7])(callback, arg1, arg2, arg3);
+	}
+}
+
+void fbt_potential_end_frame_post(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[7]) {
+		typedef void (*efp_fn)(void *, void *, void *, void *);
+		((efp_fn)potential_callbacks[8])(callback, arg1, arg2, arg3);
+	}
+}
+
+void fbt_potential_post_feedback(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[9]) {
+		typedef void (*pf_fn)(void *, void *, void *, void *);
+		((pf_fn)potential_callbacks[9])(callback, arg1, arg2, arg3);
+	}
+}
+
+void fbt_potential_predict(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[11]) {
+		typedef void (*pred_fn)(void *, void *, void *, void *);
+		((pred_fn)potential_callbacks[11])(callback, arg1, arg2, arg3);
+	}
+}
+
+void fbt_potential_exit_task(void *callback)
+{
+	if (potential_gate && potential_callbacks[4]) {
+		typedef void (*exit_fn)(void *);
+		((exit_fn)potential_callbacks[4])(callback);
+	}
+}
+
+int fbt_potential_predict_task(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[10]) {
+		typedef int (*pt_fn)(void *, void *, void *, void *);
+		return ((pt_fn)potential_callbacks[10])(callback, arg1, arg2, arg3);
+	}
+	return 0;
+}
+
+int fbt_potential_get_boost_status(void *callback)
+{
+	if (forecast_enable && potential_callbacks[12]) {
+		typedef int (*gbs_fn)(void *);
+		return ((gbs_fn)potential_callbacks[12])(callback);
+	}
+	return 0;
+}
+
+int fbt_potential_set_boost_status(void *callback, int val)
+{
+	if (forecast_enable && potential_callbacks[13]) {
+		typedef int (*sbs_fn)(void *, int);
+		return ((sbs_fn)potential_callbacks[13])(callback, val);
+	}
+	return 0;
+}
+
+void sched_potential_running_task_tracking(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[10]) {
+		typedef void (*spt_fn)(void *, void *, void *, void *);
+		((spt_fn)potential_callbacks[10])(callback, arg1, arg2, arg3);
+	}
+}
+
+void sched_potential_update_status(void *callback, void *arg1, void *arg2, void *arg3)
+{
+	if (forecast_enable && potential_callbacks[3]) {
+		typedef void (*sup_fn)(void *, void *, void *, void *);
+		((sup_fn)potential_callbacks[3])(callback, arg1, arg2, arg3);
+	}
+}
+
+void fbt_potential_add_freq_ceiling(void *param)
+{
+	struct cpu_ctrl_data *pld;
+	unsigned int enhance, headroom;
+	int pid;
+	unsigned long long buffer_id;
+	int i;
+
+	if (cluster_num < 0)
+		return;
+
+	pld = kzalloc(cluster_num * sizeof(struct cpu_ctrl_data), GFP_KERNEL);
+	if (!pld)
+		return;
+
+	if (*(unsigned int *)((char *)param + 0x1670) < 2) {
+		enhance = rescue_enhance_f;
+		headroom = rescue_opp_c;
+	} else {
+		enhance = rescue_second_enhance_f;
+		headroom = rescue_second_copp ? (NR_FREQ_CPU - 1) : 0;
+	}
+
+	fbt_get_new_base_blc(pld, *(unsigned int *)((char *)param + 0xd8),
+			     enhance, headroom);
+
+	if (limit_clus_ceil && cluster_num >= 1) {
+		for (i = 0; i < cluster_num; i++) {
+			int ropp = limit_clus_ceil[i].ropp;
+
+			if ((unsigned int)(ropp - 1) < NR_FREQ_CPU - 1)
+				pld[i].max = MIN(cpu_dvfs[i].power[ropp],
+						 pld[i].max);
+		}
+	}
+
+	update_userlimit_cpu_freq(1, cluster_num, pld);
+
+	pid = *(int *)((char *)param + 0x40);
+	buffer_id = *(unsigned long long *)((char *)param + 0x58);
+
+	if (pid != 0 && cluster_num >= 1) {
+		for (i = 0; i < cluster_num; i++) {
+			if (fpsgo_systrace_mask & 0x1)
+				__fpsgo_systrace_c(pid, buffer_id, pld[i].max,
+						   "cluster%d ceiling_freq", i);
+		}
+	}
+
+	if (fpsgo_systrace_mask & 0x10)
+		__fpsgo_systrace_c(-900, 0, 0, "fre_free_bhr");
+
+	kfree(pld);
+}
+
 int __init fbt_cpu_init(void)
 {
 	bhr = 5;
@@ -5174,7 +6362,20 @@ int __init fbt_cpu_init(void)
 	cm_big_cap = 95;
 	cm_tdiff = TIME_1MS;
 	rescue_second_time = 2;
-	rescue_second_copp = NR_FREQ_CPU - 1;
+	rescue_second_copp = true;
+
+	/* PnP / forecast / fbt_potential globals init */
+	fbt_enable = 1;
+	forecast_enable = 0;
+	potential_gate = 1;
+	memset(potential_callbacks, 0, sizeof(potential_callbacks));
+	potential_init_done = 0;
+	memset(forecast_main, 0, sizeof(forecast_main));
+	memset(forecast_shadow, 0, sizeof(forecast_shadow));
+	memset(boost_mode, 0, sizeof(boost_mode));
+	tgt_time_en = 0;
+	tgt_time_offset_a = 0;
+	tgt_time_offset_b = 0;
 
 	_gdfrc_fps_limit = TARGET_DEFAULT_FPS;
 	vsync_period = GED_VSYNC_MISS_QUANTUM_NS;
@@ -5287,6 +6488,7 @@ int __init fbt_cpu_init(void)
 	minitop_init();
 	thrm_aware_init(fbt_kobj);
 	fbt_reg_dram_request(1);
+	fbt_potential_init();
 
 	return 0;
 }

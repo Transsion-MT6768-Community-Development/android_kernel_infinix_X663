@@ -13,6 +13,7 @@
 #include "boost_ctrl.h"
 #include "eas_ctrl_plat.h"
 #include <mt-plat/eas_ctrl.h>
+#include <mt-plat/cpu_ctrl.h>
 #include "mtk_perfmgr_internal.h"
 //#include <mt-plat/mtk_sched.h>
 #include <linux/sched.h>
@@ -664,6 +665,61 @@ static int perfmgr_debug_ta_boost_proc_show(struct seq_file *m, void *v)
 	return 0;
 }
 
+/* sched isolation control */
+static ssize_t perfmgr_set_sched_isolation_proc_write(struct file *filp,
+		const char *ubuf, size_t cnt, loff_t *pos)
+{
+	unsigned int val;
+	int rv = check_proc_write((int *)&val, ubuf, cnt);
+
+	if (rv != 0)
+		return rv;
+
+	if (val < (unsigned int)nr_cpu_ids) {
+		sched_isolate_cpu(val);
+	}
+
+	return cnt;
+}
+
+static int perfmgr_set_sched_isolation_proc_show(struct seq_file *m, void *v)
+{
+	seq_puts(m, "");
+	return 0;
+}
+
+static ssize_t perfmgr_set_sched_deisolation_proc_write(struct file *filp,
+		const char *ubuf, size_t cnt, loff_t *pos)
+{
+	unsigned int val;
+	int rv = check_proc_write((int *)&val, ubuf, cnt);
+
+	if (rv != 0)
+		return rv;
+
+	if (val < (unsigned int)nr_cpu_ids) {
+		sched_unisolate_cpu(val);
+	}
+
+	return cnt;
+}
+
+static int perfmgr_set_sched_deisolation_proc_show(struct seq_file *m, void *v)
+{
+	seq_puts(m, "");
+	return 0;
+}
+
+static int perfmgr_sched_isolated_proc_show(struct seq_file *m, void *v)
+{
+	seq_printf(m, "cpu_isolated_mask=0x%lx\n", (unsigned long)cpu_isolated_mask->bits[0]);
+	return 0;
+}
+
+PROC_FOPS_RW(set_sched_isolation);
+PROC_FOPS_RW(set_sched_deisolation);
+PROC_FOPS_RO(sched_isolated);
+
 #endif
 
 /* others */
@@ -720,6 +776,9 @@ int eas_ctrl_init(struct proc_dir_entry *parent)
 		PROC_ENTRY(sched_big_task_rotation),
 		PROC_ENTRY(sched_boost),
 		PROC_ENTRY(cpu_prefer),
+		PROC_ENTRY(set_sched_isolation),
+		PROC_ENTRY(set_sched_deisolation),
+		PROC_ENTRY(sched_isolated),
 #ifdef MTK_K14_EAS_BOOST
 		PROC_ENTRY(perfserv_prefer_idle),
 		/*--ext_launch--*/

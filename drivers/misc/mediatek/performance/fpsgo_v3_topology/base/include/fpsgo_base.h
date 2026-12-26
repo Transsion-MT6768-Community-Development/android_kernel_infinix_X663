@@ -12,6 +12,8 @@
 #include <linux/hrtimer.h>
 #include <linux/workqueue.h>
 
+extern uint32_t fpsgo_systrace_mask;
+
 #define WINDOW 20
 #define RESCUE_TIMER_NUM 5
 #define QUOTA_MAX_SIZE 300
