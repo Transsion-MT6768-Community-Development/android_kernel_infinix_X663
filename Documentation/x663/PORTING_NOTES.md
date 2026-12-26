@@ -1119,3 +1119,46 @@ modified. No hardware values or drivers have been declared verified.
   observer/resym/perf_ioctl providers, isolation restore `633aa8f3cac6` and
   post-cleanup fixes. All restored FPSGO/task-turbo/cgroup runtime behavior
   remains untested; hardware validation is still 0%.
+
+## X663 FPSGO potential, PnP and scheduler-isolation recovery milestone
+
+- Recovered the stock-only FPSGO/FBT/PnP/potential symbol set from the stock
+  ELF, Ghidra decompilations and disassembly: all 82 names that were missing
+  after the previous provider milestone (74 FPSGO/FBT symbols and 8
+  scheduler-isolation proc symbols) are now present in the candidate image.
+- Reconstructed `fbt_potential_lock`/`fbt_potential_unlock` to return and pass
+  `_raw_spin_lock_irqsave` flags, `fbt_potential_init` with its
+  `potential_gate == 0` callback-table clear and `potential_init_done` reset,
+  and all wrapper callbacks with the stock 18-slot table mapping, gates and
+  return semantics (including the `exit_task` `potential_gate` gate and the
+  `end_frame_post` slot-7 guard before the unguarded slot-8 call).
+- Reconstructed `fbt_potential_add_freq_ceiling(void *param)` as the stock
+  `void` path: `cluster_num < 0` early return, `kzalloc(cluster_num * 8)`
+  allocation, rescue/second-rescue headroom selection using the stock
+  `rescue_second_copp` boolean, `fbt_get_new_base_blc`, per-cluster
+  `limit_clus_ceil` `ropp` clamp validation, `update_userlimit_cpu_freq(1,
+  cluster_num, pld)`, full 64-bit `buffer_id`, per-cluster trace-mask bit 0
+  systrace output, `fre_free_bhr` trace-mask bit 4 output and `kfree`.
+- Restored stock PnP forecast-rescue enable/list-get/list-set, `boost_ta` and
+  `boost_mode` semantics verified from stock disassembly, including the
+  checked/unchecked `%d` parsing, `potential_gate`/`forecast_enable` gates,
+  shadow-to-main entry sync, `strncmp(..., "null", 5)`, enabled-`!=1` free
+  slot handling, bounded 15-byte name/opp writes, `1 << (val4 - 1)` mask and
+  exact trace/return paths. Auditing the remaining PnP getters/setters against
+  the stock disassembly is still in progress.
+- Restored the stock scheduler-isolation proc entries in `eas_ctrl.c`
+  (`set_sched_isolation`, `set_sched_deisolation`, `sched_isolated`) and the
+  stock task lookup/refcount behavior of `fpsgo_gen_unique_key`, and replaced
+  the invented FBT trace-mask global with the existing shared
+  `fpsgo_systrace_mask`.
+- Full `Image.gz modules` build passes (`logs/x663-fpsgo-potential-build.log`,
+  exit 0, no compiler errors or warnings outside pre-existing modpost/accdet
+  messages). `Image.gz` SHA-256:
+  `ddf3e0f9a5b1e884294aece4578cf2e38b3e4911239ad144476f5356a2c76fe4`.
+  Vendor-module ABI totals remain 911 required symbols, 529 exact CRCs, 382
+  different CRCs and 0 missing exports
+  (`logs/x663-fpsgo-potential-module-abi.log`).
+- Remaining stock PnP sysfs wrapper/`pnp_ioctl` interception, the stock FRE/FSTB
+  PnP interfaces and exact `tran_fre.ko` import/export resolution are still
+  unresolved. All recovered FPSGO/PnP behavior remains compile/structural only;
+  hardware validation is still 0%.

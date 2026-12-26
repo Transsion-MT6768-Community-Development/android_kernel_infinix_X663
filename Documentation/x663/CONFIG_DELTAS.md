@@ -34,6 +34,9 @@ options with real implementations: `CONFIG_MTK_FPSGO_V3=y`,
 UClamp through the stock two-argument active-update API and root schedtune
 sysctl path described in `PORTING_NOTES.md`.
 
+The 2026-12-26 FPSGO potential/PnP recovery batch made no configuration
+changes; the counts below remain unchanged from this audit.
+
 ## 1. Ported behavior; no alias required (15)
 
 These values have no candidate `CONFIG_*` consumer, but their relevant behavior
@@ -186,8 +189,10 @@ Stock symbols already establish some implementation leads, including
 `tran_iomanager_init`, `tnek_init`, `tran_battery_driver_init` and
 `tran_aging_driver_init`. Their absence from the candidate image means these
 frameworks must not be represented as completed merely by retaining defconfig
-strings. `TRAN_PNP_FPSGO_BOOST` likewise remains absent while the stock-only
-`pnp_fbt_cpu_*` and `fbt_potential_*` ABI symbols are still unresolved.
+strings. `TRAN_PNP_FPSGO_BOOST` remains absent as a Kconfig symbol, but the
+stock-only `pnp_fbt_cpu_*`, `fbt_potential_*` and related FPSGO/FBT symbols
+are now implemented and emitted in the candidate image. The stock PnP sysfs
+wrapper/ioctl layer and the FRE/FSTB PnP interfaces remain unresolved.
 
 ## 6. Defined but not emitted (6)
 

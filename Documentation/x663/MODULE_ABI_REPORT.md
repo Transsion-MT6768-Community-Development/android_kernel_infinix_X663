@@ -3,7 +3,8 @@
 Generated from the fresh stock modules and the clean `x663_defconfig` build.
 
 - Stock vermagic: `4.19.191-g20c2dd72f5fd-dirty SMP preempt mod_unload modversions aarch64`.
-- Candidate vermagic: `4.19.325-cip133-st17-g4257ef878382-dirty SMP preempt mod_unload modversions aarch64`.
+- Candidate vermagic observed in the current `out/x663-net` build:
+  `4.19.325-cip133-st17-ga93d25e57e50-dirty SMP preempt mod_unload modversions aarch64`.
 - `CONFIG_MODVERSIONS=y` in both configurations. Vermagic differs before symbol CRCs are considered.
 
 ## Module inventory
@@ -26,6 +27,12 @@ Generated from the fresh stock modules and the clean `x663_defconfig` build.
 | **Total** | **911** | **529** | **382** | **0** |
 
 A matching CRC is necessary but does not prove behavioral or vendor ABI compatibility. Any missing export or mismatch blocks direct use of that stock module even if vermagic were forced to match.
+
+The 2026-12-26 FPSGO potential/PnP recovery milestone rebuilt `out/x663-net`
+and re-ran the same comparison (`logs/x663-fpsgo-potential-module-abi.log`).
+The totals below are unchanged (911 required, 529 exact, 382 different,
+0 missing exports), and `Image.gz` SHA-256 is
+`ddf3e0f9a5b1e884294aece4578cf2e38b3e4911239ad144476f5356a2c76fe4`.
 
 ### `bt_drv_connac1x.ko`
 
