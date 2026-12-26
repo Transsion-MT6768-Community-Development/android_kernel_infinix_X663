@@ -1162,3 +1162,25 @@ modified. No hardware values or drivers have been declared verified.
   PnP interfaces and exact `tran_fre.ko` import/export resolution are still
   unresolved. All recovered FPSGO/PnP behavior remains compile/structural only;
   hardware validation is still 0%.
+
+## X663 PnP FBT getter/setter audit milestone
+
+- Audited all 51 stock `pnp_fbt_cpu_*` functions against the stock ELF
+  disassembly. Corrected 23 PnP FBT setters to preserve stock unchecked
+  `sscanf("%d")` parsing, unsigned or signed bounds checks, mutex scope and
+  exact return values (`count` on success, `-EINVAL` on invalid input, `0`
+  for `boost_ta`/`ultra_rescue` early paths where stock returns zero).
+- Verified the remaining three PnP setters (`forecast_resuce_en`,
+  `forecast_resuce_list`, `boost_mode`) and all 25 PnP getters against stock
+  disassembly, including lock ordering, `%d` versus `%d\n` formats, raw
+  spinlock flags, forecast table direction and list finalization semantics.
+- Full incremental `LLVM=1` build passes (`logs/x663-pnp-audit-build.log`,
+  exit 0, no new compiler warnings). `Image.gz` SHA-256:
+  `2074bf7a38865ec0f4ebc4618967c05b085d7dddc897f295eb8d73bad71160d0`.
+  Vendor-module ABI totals remain 911 required symbols, 529 exact CRCs, 382
+  different CRCs and 0 missing exports
+  (`logs/x663-pnp-audit-module-abi.log`).
+- Next recovery target remains the stock PnP sysfs wrapper layer and
+  `pnp_ioctl` interception, followed by FRE/FSTB PnP interfaces and
+  `tran_fre.ko` import/export resolution. All PnP behavior remains
+  compile/structural only; hardware validation is still 0%.
