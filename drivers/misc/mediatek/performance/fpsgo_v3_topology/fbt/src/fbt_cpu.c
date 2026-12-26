@@ -968,12 +968,10 @@ finalize:
 
 int pnp_fbt_cpu_set_bhr(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -987,9 +985,7 @@ int pnp_fbt_cpu_set_bhr_opp(const char *buf, size_t count)
 {
 	int val;
 
-	if (sscanf(buf, "%d", &val) != 1)
-		return -EINVAL;
-
+	sscanf(buf, "%d", &val);
 	if (val < 0)
 		return -EINVAL;
 
@@ -1004,9 +1000,7 @@ int pnp_fbt_cpu_set_rescue_opp_c(const char *buf, size_t count)
 {
 	int val;
 
-	if (sscanf(buf, "%d", &val) != 1)
-		return -EINVAL;
-
+	sscanf(buf, "%d", &val);
 	if (val < 0)
 		return -EINVAL;
 
@@ -1021,9 +1015,7 @@ int pnp_fbt_cpu_set_rescue_opp_f(const char *buf, size_t count)
 {
 	int val;
 
-	if (sscanf(buf, "%d", &val) != 1)
-		return -EINVAL;
-
+	sscanf(buf, "%d", &val);
 	if (val < 0)
 		return -EINVAL;
 
@@ -1036,12 +1028,10 @@ int pnp_fbt_cpu_set_rescue_opp_f(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_rescue_percent(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1053,12 +1043,10 @@ int pnp_fbt_cpu_set_rescue_percent(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_min_rescue_percent(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1070,12 +1058,10 @@ int pnp_fbt_cpu_set_min_rescue_percent(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_run_time_percent(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1087,12 +1073,10 @@ int pnp_fbt_cpu_set_run_time_percent(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_short_min_rescue_p(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1117,12 +1101,10 @@ int pnp_fbt_cpu_set_short_rescue_ns(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_variance(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1134,12 +1116,10 @@ int pnp_fbt_cpu_set_variance(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_floor_bound(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x15)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 20)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1151,12 +1131,10 @@ int pnp_fbt_cpu_set_floor_bound(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_floor_kmin(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x15)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 20)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1170,9 +1148,7 @@ int pnp_fbt_cpu_set_floor_opp(const char *buf, size_t count)
 {
 	int val;
 
-	if (sscanf(buf, "%d", &val) != 1)
-		return -EINVAL;
-
+	sscanf(buf, "%d", &val);
 	if (val < 0)
 		return -EINVAL;
 
@@ -1185,12 +1161,10 @@ int pnp_fbt_cpu_set_floor_opp(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_loading_th(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1202,12 +1176,10 @@ int pnp_fbt_cpu_set_loading_th(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_adjust_loading(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 2)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 1)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1219,12 +1191,10 @@ int pnp_fbt_cpu_set_adjust_loading(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_rescue_enhance_f(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1238,9 +1208,7 @@ int pnp_fbt_cpu_set_deqtime_bound(const char *buf, size_t count)
 {
 	int val;
 
-	if (sscanf(buf, "%d", &val) != 1)
-		return -EINVAL;
-
+	sscanf(buf, "%d", &val);
 	if (val < 0)
 		return -EINVAL;
 
@@ -1253,12 +1221,10 @@ int pnp_fbt_cpu_set_deqtime_bound(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_llf_policy(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x65)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 100)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1292,12 +1258,10 @@ int pnp_fbt_cpu_set_boost_ta(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_ultra_rescue(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 2)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 1)
 		return -EINVAL;
 
 	mutex_lock(&fbt_mlock);
@@ -1307,9 +1271,8 @@ int pnp_fbt_cpu_set_ultra_rescue(const char *buf, size_t count)
 	}
 
 	if (ultra_rescue != val) {
-		if (val == 0 && ultra_rescue != 0) {
+		if (val == 0 && ultra_rescue != 0)
 			fbt_boost_dram(0);
-		}
 		ultra_rescue = val;
 		xgf_trace("fpsgo set ultra_rescue %d", val);
 	}
@@ -1320,12 +1283,10 @@ int pnp_fbt_cpu_set_ultra_rescue(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_tgt_time_en(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 2)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 1)
 		return -EINVAL;
 
 	tgt_time_en = val;
@@ -1335,12 +1296,10 @@ int pnp_fbt_cpu_set_tgt_time_en(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_tgt_time_offset_a(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x895441)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 0x895440)
 		return -EINVAL;
 
 	tgt_time_offset_a = val;
@@ -1350,12 +1309,10 @@ int pnp_fbt_cpu_set_tgt_time_offset_a(const char *buf, size_t count)
 
 int pnp_fbt_cpu_set_tgt_time_offset_b(const char *buf, size_t count)
 {
-	unsigned int val;
+	int val;
 
-	if (sscanf(buf, "%u", &val) != 1)
-		return -EINVAL;
-
-	if (val >= 0x895441)
+	sscanf(buf, "%d", &val);
+	if ((unsigned int)val > 0x895440)
 		return -EINVAL;
 
 	tgt_time_offset_b = val;
