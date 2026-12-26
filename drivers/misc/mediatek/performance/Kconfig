@@ -77,3 +77,22 @@ config MTK_FRS
 	  target fps by thermal.
 	  If you are not sure about this, set n.
 
+
+config TRAN_PNPMGR
+	bool "TRAN PnP manager support"
+	depends on MTK_FPSGO_V3 && MACH_MT6768
+	help
+	  TRAN PnP manager: Android/vendor sysfs and ioctl interface used
+	  by Transsion performance control.  Built-in when enabled.
+
+config TRAN_PNP_FPSGO_BOOST
+	bool "TRAN PnP fpsgo boost support"
+	depends on TRAN_PNPMGR
+	help
+	  Expose fpsgo/fstb/fbt boost attributes under pnpmgr/fpsgo_boost.
+
+config TRAN_PNP_GAME_CTL
+	bool "TRAN PnP game control support"
+	depends on TRAN_PNPMGR
+	help
+	  Expose AMS activity/process/foreground/adj attributes under pnpmgr/ams.

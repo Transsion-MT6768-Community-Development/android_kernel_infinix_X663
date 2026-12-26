@@ -29,6 +29,7 @@ obj-$(CONFIG_MTK_EARA_AI) += eara_job/
 
 obj-y += fbt/
 obj-y += fstb/
+obj-y += pnpmgr/
 
 ccflags-y += \
         -I$(srctree)/include/ \
