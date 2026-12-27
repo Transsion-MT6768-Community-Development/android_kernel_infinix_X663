@@ -189,10 +189,13 @@ Stock symbols already establish some implementation leads, including
 `tran_iomanager_init`, `tnek_init`, `tran_battery_driver_init` and
 `tran_aging_driver_init`. Their absence from the candidate image means these
 frameworks must not be represented as completed merely by retaining defconfig
-strings. `TRAN_PNP_FPSGO_BOOST` remains absent as a Kconfig symbol, but the
-stock-only `pnp_fbt_cpu_*`, `fbt_potential_*` and related FPSGO/FBT symbols
-are now implemented and emitted in the candidate image. The stock PnP sysfs
-wrapper/ioctl layer and the FRE/FSTB PnP interfaces remain unresolved.
+strings. `TRAN_PNPMGR` is now a real Kconfig bool (depends on
+`MTK_FPSGO_V3 && MACH_MT6768`) implementing the stock `pnpmgr` driver under
+`fpsgo_v3_topology/pnpmgr/`, with `TRAN_PNP_FPSGO_BOOST` and
+`TRAN_PNP_GAME_CTL` depending on it; the stock-only `pnp_fbt_cpu_*`,
+`fbt_potential_*` and related FPSGO/FBT symbols are implemented and emitted in
+the candidate image. The FRE/FSTB PnP interfaces and exact `tran_fre.ko`
+import/export evidence remain unresolved.
 
 ## 6. Defined but not emitted (6)
 

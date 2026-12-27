@@ -1184,3 +1184,21 @@ modified. No hardware values or drivers have been declared verified.
   `pnp_ioctl` interception, followed by FRE/FSTB PnP interfaces and
   `tran_fre.ko` import/export resolution. All PnP behavior remains
   compile/structural only; hardware validation is still 0%.
+
+## X663 PnP manager (pnpmgr) implementation milestone
+
+- Implemented the stock Transsion PnP manager in
+  `drivers/misc/mediatek/performance/fpsgo_v3_topology/pnpmgr/pnpmgr.c`
+  (`pnpmgr_init`, `pnp_ioctl`, sysfs groups for `pnpmgr`, `ams`, `fpsgo`,
+  `fstb` and `fbt`) and wired it into `fpsgo_v3_topology/Makefile`.
+- Added real Kconfig symbols `CONFIG_TRAN_PNPMGR` (bool, depends on
+  `MTK_FPSGO_V3 && MACH_MT6768`), `CONFIG_TRAN_PNP_FPSGO_BOOST` and
+  `CONFIG_TRAN_PNP_GAME_CTL` (both depend on `TRAN_PNPMGR`). The stock
+  `x663_defconfig` selections now resolve; `TRAN_PNP_FPSGO_BOOST` is no longer
+  an absent config symbol.
+- Preserved stock strings, defaults, sysfs attributes, ioctl handling, ring
+  bookkeeping, error messages and `late_initcall(pnpmgr_init)` ordering from
+  the stock ELF evidence. No invented register, table or firmware values were
+  added; `pnpmgr.o` compiles cleanly with the candidate configuration.
+- All PnP behavior remains compile/structural only; hardware validation is
+  still 0%.
