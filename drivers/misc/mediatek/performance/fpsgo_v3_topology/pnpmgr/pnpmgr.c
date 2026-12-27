@@ -65,6 +65,7 @@ static struct mutex pnp_mutex;
 static char pnp_activity[0x80];
 static char pnp_usage[0x100];
 static int pnp_ime = -1;
+/* stock layout: +0x184 reserved int zero */
 static int pnp_reserved;
 static int pnp_install;
 static int pnp_mwn;
@@ -634,7 +635,6 @@ static long pnp_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 	{
 		int target_pid;
 		unsigned int count = 0;
-		char *ubuf = pnp_buf;
 		if (copy_from_user(pnp_buf, (void __user *)arg, 4)) {
 			/* zero-pad tail */
 		}
@@ -767,6 +767,7 @@ static int __init pnpmgr_init(void)
 	strncpy(pnp_usage, "-1", 0xff);
 	strncpy(pnp_boost_mode, "0", 0x7f);
 	pnp_ime = -1;
+	pnp_reserved = 0;
 
 	pnp_ring_init(&pnp_process_ring, 8, pnp_process_ring_entries);
 	pnp_ring_init(&pnp_fgadj_ring, 0x90, pnp_fgadj_ring_entries);
