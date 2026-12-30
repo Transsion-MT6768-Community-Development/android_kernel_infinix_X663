@@ -19,6 +19,9 @@
 #include <linux/miscdevice.h>
 #include <linux/mutex.h>
 #include <linux/proc_fs.h>
+#include <linux/poll.h>
+#include <linux/uaccess.h>
+#include <linux/wait.h>
 #include <linux/spinlock.h>
 #include <linux/spinlock_types.h>
 #include <linux/vmalloc.h>
@@ -77,6 +80,9 @@ char __rcu *blockio_aee_buffer;
 
 /* procfs dentries */
 struct proc_dir_entry *btag_proc_root;
+
+static DECLARE_WAIT_QUEUE_HEAD(btag_pipe_wq);
+static int btag_pipe_count;
 
 static int mtk_btag_init_procfs(void);
 
@@ -771,32 +777,20 @@ void mtk_btag_throughput_eval(struct mtk_btag_throughput *tp)
 EXPORT_SYMBOL_GPL(mtk_btag_throughput_eval);
 
 /* print trace to kerne log */
-static void mtk_btag_klog_entry(char **ptr, int *len, struct mtk_btag_trace *tr)
+#define klog_pidlog_fmt "{%d:%d:%d:%d:%d}"
+
+static void mtk_btag_klog_entry(struct mtk_blocktag *btag, char **ptr,
+	int *len, struct mtk_btag_trace *tr)
 {
 	int i, n;
 
 #define boundary_check() { *len -= n; *ptr += n; }
 
-	if (tr->throughput.r.usage) {
-		n = snprintf(*ptr, *len, biolog_fmt_rt,
-			tr->throughput.r.speed,
-			tr->throughput.r.size,
-			tr->throughput.r.usage);
-		boundary_check();
-		if (*len < 0)
-			return;
-	}
+	n = snprintf(*ptr, *len, "%s.q:%d.", btag->name, tr->qid);
+	boundary_check();
+	if (*len < 0)
+		return;
 
-	if (tr->throughput.w.usage) {
-		n = snprintf(*ptr, *len, biolog_fmt_wt,
-			tr->throughput.w.speed,
-			tr->throughput.w.size,
-			tr->throughput.w.usage);
-		boundary_check();
-		if (*len < 0)
-			return;
-	}
-	//if (!tr->throughput.w.usage || !tr->throughput.r.usage)
 	n = snprintf(*ptr, *len, biolog_fmt,
 		tr->workload.percent,
 		tr->workload.usage,
@@ -820,6 +814,26 @@ static void mtk_btag_klog_entry(char **ptr, int *len, struct mtk_btag_trace *tr)
 	if (*len < 0)
 		return;
 
+	if (tr->throughput.r.usage) {
+		n = snprintf(*ptr, *len, biolog_fmt_rt,
+			tr->throughput.r.speed,
+			tr->throughput.r.size,
+			tr->throughput.r.usage);
+		boundary_check();
+		if (*len < 0)
+			return;
+	}
+
+	if (tr->throughput.w.usage) {
+		n = snprintf(*ptr, *len, biolog_fmt_wt,
+			tr->throughput.w.speed,
+			tr->throughput.w.size,
+			tr->throughput.w.usage);
+		boundary_check();
+		if (*len < 0)
+			return;
+	}
+
 	for (i = 0; i < BLOCKTAG_PIDLOG_ENTRIES; i++) {
 		struct mtk_btag_pidlogger_entry *pe;
 
@@ -828,7 +842,7 @@ static void mtk_btag_klog_entry(char **ptr, int *len, struct mtk_btag_trace *tr)
 		if (pe->pid == 0)
 			break;
 
-		n = snprintf(*ptr, *len, pidlog_fmt,
+		n = snprintf(*ptr, *len, klog_pidlog_fmt,
 			pe->pid,
 			pe->w.count,
 			pe->w.length,
@@ -838,6 +852,9 @@ static void mtk_btag_klog_entry(char **ptr, int *len, struct mtk_btag_trace *tr)
 		if (*len < 0)
 			return;
 	}
+
+	n = snprintf(*ptr, *len, ".\n");
+	boundary_check();
 }
 
 void mtk_btag_klog(struct mtk_blocktag *btag, struct mtk_btag_trace *tr)
@@ -846,15 +863,21 @@ void mtk_btag_klog(struct mtk_blocktag *btag, struct mtk_btag_trace *tr)
 	char *ptr;
 	unsigned long flags;
 
-	if (!btag || !btag->klog_enable || !tr)
+	if (!btag || !tr)
 		return;
+
+	if (tr->workload.percent >= 1 && tr->workload.percent <= 100)
+		btag->wl_count[tr->workload.percent - 1]++;
 
 	len = BLOCKTAG_PRINT_LEN-1;
 	ptr = &btag->prbuf.buf[0];
 
 	spin_lock_irqsave(&btag->prbuf.lock, flags);
-	mtk_btag_klog_entry(&ptr, &len, tr);
+	mtk_btag_klog_entry(btag, &ptr, &len, tr);
 	spin_unlock_irqrestore(&btag->prbuf.lock, flags);
+
+	btag_pipe_count = (BLOCKTAG_PRINT_LEN-1) - len;
+	wake_up_interruptible(&btag_pipe_wq);
 }
 EXPORT_SYMBOL_GPL(mtk_btag_klog);
 
@@ -1223,6 +1246,121 @@ static const struct file_operations mtk_btag_sub_fops = {
 	.llseek		= seq_lseek,
 	.release	= seq_release,
 	.write		= mtk_btag_sub_write,
+};
+
+static int mtk_btag_percent_show(struct seq_file *m, void *v)
+{
+	struct mtk_blocktag *btag = m->private;
+	int i;
+
+	if (!btag)
+		return 0;
+
+	for (i = 0; i < 100; i++)
+		seq_printf(m, "percent %d, %lld\n", i + 1,
+			(long long)btag->wl_count[i]);
+	return 0;
+}
+
+static int mtk_btag_percent_open(struct inode *inode, struct file *file)
+{
+	int rc;
+
+	rc = single_open(file, mtk_btag_percent_show, NULL);
+	if (!rc) {
+		struct seq_file *m = file->private_data;
+		struct dentry *entry = container_of(inode->i_dentry.first,
+			struct dentry, d_u.d_alias);
+
+		if (entry && entry->d_parent) {
+			pr_notice("[BLOCK_TAG] %s: %s/%s\n", __func__,
+				entry->d_parent->d_name.name,
+				entry->d_name.name);
+			m->private =
+				mtk_btag_find_locked(entry->d_parent->d_name.name);
+		}
+	}
+	return rc;
+}
+
+static const struct file_operations mtk_btag_percent_fops = {
+	.owner		= THIS_MODULE,
+	.open		= mtk_btag_percent_open,
+	.read		= seq_read,
+	.llseek		= seq_lseek,
+	.release	= single_release,
+};
+
+static ssize_t mtk_btag_pipe_read(struct file *file, char __user *buf,
+	size_t count, loff_t *ppos)
+{
+	struct mtk_blocktag *btag = file->private_data;
+	int len;
+
+	if ((file->f_flags & O_NONBLOCK) && !btag_pipe_count)
+		return -EAGAIN;
+
+	if (!buf)
+		return -EINVAL;
+	if (!count)
+		return 0;
+
+	if (!access_ok(VERIFY_WRITE, buf, count))
+		return -EFAULT;
+
+	if (wait_event_interruptible(btag_pipe_wq, btag_pipe_count))
+		return -ERESTARTSYS;
+
+	len = btag_pipe_count;
+	btag_pipe_count = 0;
+
+	if (!btag)
+		return -EINVAL;
+
+	if (len <= count) {
+		if (!copy_to_user(buf, btag->prbuf.buf, len))
+			return len;
+	}
+	return 0;
+}
+
+static __poll_t mtk_btag_pipe_poll(struct file *file,
+	struct poll_table_struct *wait)
+{
+	poll_wait(file, &btag_pipe_wq, wait);
+
+	if (btag_pipe_count)
+		return EPOLLIN | EPOLLRDNORM;
+	return 0;
+}
+
+static int mtk_btag_pipe_open(struct inode *inode, struct file *file)
+{
+	struct dentry *entry = container_of(inode->i_dentry.first,
+		struct dentry, d_u.d_alias);
+
+	if (entry && entry->d_parent) {
+		pr_notice("[BLOCK_TAG] %s: %s/%s\n", __func__,
+			entry->d_parent->d_name.name,
+			entry->d_name.name);
+		file->private_data =
+			mtk_btag_find_locked(entry->d_parent->d_name.name);
+	}
+	return 0;
+}
+
+static int mtk_btag_pipe_release(struct inode *inode, struct file *file)
+{
+	return 0;
+}
+
+static const struct file_operations mtk_btag_pipe_fops = {
+	.owner		= THIS_MODULE,
+	.llseek		= seq_lseek,
+	.read		= mtk_btag_pipe_read,
+	.poll		= mtk_btag_pipe_poll,
+	.open		= mtk_btag_pipe_open,
+	.release	= mtk_btag_pipe_release,
 };
 
 static ssize_t mtk_btag_mictx_sub_write(struct file *file,
@@ -1871,6 +2009,20 @@ struct mtk_blocktag *mtk_btag_alloc(const char *name,
 		btag->dentry.droot, &mtk_btag_mictx_sub_fops);
 
 	if (IS_ERR(btag->dentry.dlog_mictx))
+		goto out;
+
+	btag->dentry.dlog_pipe = proc_create("blockio_pipe",
+		S_IFREG | 0444,
+		btag->dentry.droot, &mtk_btag_pipe_fops);
+
+	if (IS_ERR(btag->dentry.dlog_pipe))
+		goto out;
+
+	btag->dentry.dlog_percent = proc_create("blockio_percent",
+		S_IFREG | 0444,
+		btag->dentry.droot, &mtk_btag_percent_fops);
+
+	if (IS_ERR(btag->dentry.dlog_percent))
 		goto out;
 
 	mtk_btag_mictx_init(name, btag, vops);

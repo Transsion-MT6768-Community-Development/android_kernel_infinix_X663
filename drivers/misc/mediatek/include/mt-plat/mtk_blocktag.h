@@ -225,12 +225,15 @@ struct mtk_blocktag {
 		struct proc_dir_entry *dlog;
 		struct proc_dir_entry *dlog_mictx;
 		struct proc_dir_entry *dindex;
+		struct proc_dir_entry *dlog_pipe;
+		struct proc_dir_entry *dlog_percent;
 	} dentry;
 
 	struct mtk_btag_vops *vops;
 
 	unsigned int klog_enable;
 	unsigned int used_mem;
+	unsigned long long wl_count[100];
 
 	struct list_head list;
 };
