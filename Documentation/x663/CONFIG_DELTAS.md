@@ -46,7 +46,11 @@ resolving their existing defconfig selections; the regenerated config differs
 from the pre-batch config only by those three symbols becoming `=y`
 (`logs/x663-net-config.pre-trancare`). The 2026-12-30 f2fs defrag/compress
 provider batch makes no configuration changes: `f2fs_tran.o` is built under the
-existing `CONFIG_F2FS_FS=y`, so the resolved config is unchanged.
+existing `CONFIG_F2FS_FS=y`, so the resolved config is unchanged. The 2026-12-30
+tran_gc provider batch also makes no configuration changes: `tran_gc.o` is
+built unconditionally under `drivers/misc/mediatek/trancare/`, and the stock
+`CONFIG_F2FS_TRAN_GC` behavior is active without adding an empty alias or
+changing the resolved config.
 
 ## 1. Ported behavior; no alias required (15)
 

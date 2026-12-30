@@ -1348,3 +1348,44 @@ modified. No hardware values or drivers have been declared verified.
   drift between stock 4.19.191 and candidate 4.19.325; no fake declarations or
   CRC overrides were used. Direct loading of stock modules remains blocked by
   the vermagic difference, and hardware runtime validation remains 0%.
+
+## X663 tran_gc provider restoration milestone (2026-12-30)
+
+- Restored the stock `tran_gc` provider in
+  `drivers/misc/mediatek/trancare/tran_gc.c` with shared header
+  `drivers/misc/mediatek/include/mt-plat/tran_gc.h`, wired unconditionally via
+  `obj-y += tran_gc.o`. The 0x40-byte `struct tran_gc_operation` layout matches
+  stock offsets: lifetime type a/b at bytes 0/1, product name at bytes 2..9,
+  callback pointer at +0x20, and reserved regions through +0x3f. Exported
+  `g_tran_gc_operation`, `g_tran_gc_flag[4]`, `fb_on_atomic`, `tran_charge_nf`,
+  `dev_get_max_lifetime`, `dev_get_fb_on`, `tran_get_charger_type`,
+  `tran_app_wakelock_status`, `f2fs_gc`, `f2fs_balance_fs_bg` and `__iget`
+  with `EXPORT_SYMBOL`.
+- Restored stock behavior: `device_initcall(init_tran_gc)` logs
+  `tran_gc init`, clears +2..+0x19 and +0x28..+0x3f, installs
+  `app_defrag_get_defrag_status` at +0x20 and sets `g_tran_gc_flag` to
+  `{1,0,1,1}`; `dev_get_max_lifetime` returns the unsigned maximum of the two
+  lifetime bytes; `dev_get_fb_on` returns `fb_on_atomic`; the MMC rev>=7
+  ext_csd decode writes the lifetime bytes and copies `card->cid.prod_name`
+  into `g_tran_gc_operation`; `mtk_charger_probe` publishes `&info->evt_nh`
+  through `tran_charge_nf`; `tran_get_charger_type` matches the stock
+  online/chg_type logging path; `tran_app_wakelock_status` counts active
+  wakeup sources under `wakeup_srcu` and logs
+  `tran_show_wakelocks ret is %d`.
+- Full `Image.gz modules` build passes (`logs/x663-tran-gc-build.log`, exit 0,
+  only the pre-existing modpost section-mismatch notice and accdet double-export
+  warnings). `Image.gz` SHA-256:
+  `71f8e217d2e354398d622cf857aad814cc230b9ca5000e8fd151604ede5cbcf8`.
+- ABI verification (`logs/x663-tran-gc-module-abi.log`): `tran_gc_ko.ko` has 68
+  required imports with 38 exact CRCs, 30 different and 0 missing (was
+  68/36/23/9). All 19 stock modules total 1447 required, 832 exact, 568
+  different and 47 missing exports; 17 modules now have zero missing imports.
+  Remaining missing imports are `memfusion.ko` (39) and `mm_defrag_ko.ko` (8).
+  The two newly satisfied exact CRCs are `tran_get_charger_type` and
+  `tran_app_wakelock_status`; the other seven newly satisfied imports differ
+  from candidate 4.19.325 declaration/struct drift and are documented in
+  `MODULE_ABI_REPORT.md`. `dev_get_max_lifetime` and `dev_get_fb_on` are also
+  exported as in the stock `ksymtab` but are not imported by any stock module.
+  No fake declarations or CRC overrides were used; stock module loading remains
+  blocked by the vermagic difference, and hardware runtime validation remains
+  0%.

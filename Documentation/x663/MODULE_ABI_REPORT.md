@@ -231,3 +231,45 @@ wrappers, three app-defrag wrappers and `fs_defrag_handle`) are exported with
 mismatches were forced with fake declarations
 or CRC overrides. Direct loading of stock modules remains blocked by the
 vermagic difference even where CRCs match.
+
+## tran_gc provider comparison (2026-12-30)
+
+The tran_gc provider restoration (`logs/x663-tran-gc-module-abi.log`,
+`logs/x663-tran-gc-abi.log`) added
+`drivers/misc/mediatek/include/mt-plat/tran_gc.h` and
+`drivers/misc/mediatek/trancare/tran_gc.c` (built unconditionally through
+`obj-y += tran_gc.o`), restored the charger, wakeup and MMC hooks, and exported
+`f2fs_gc`, `f2fs_balance_fs_bg` and `__iget`. `tran_gc_ko.ko` moves to 68
+required / 38 exact / 30 different / 0 missing (was 68/36/23/9). All 19 stock
+modules now total 1447 required, 832 exact, 568 different and 47 missing
+exports; 17 modules have zero missing imports, leaving only `memfusion.ko` (39)
+and `mm_defrag_ko.ko` (8).
+
+New provider export CRCs:
+
+| Module | Symbol | Stock CRC | Candidate CRC | Result |
+| --- | --- | ---: | ---: | --- |
+| `tran_gc_ko.ko` | `tran_get_charger_type` | `080f743a` | `080f743a` | exact |
+| `tran_gc_ko.ko` | `tran_app_wakelock_status` | `ceaed962` | `ceaed962` | exact |
+| `tran_gc_ko.ko` | `tran_charge_nf` | `707c646d` | `f5e484a4` | different |
+| `tran_gc_ko.ko` | `g_tran_gc_operation` | `ecaae309` | `6b0339f1` | different |
+| `tran_gc_ko.ko` | `g_tran_gc_flag` | `b29c2279` | `8c2bf2ed` | different |
+| `tran_gc_ko.ko` | `fb_on_atomic` | `1559c305` | `67ad8bc5` | different |
+| `tran_gc_ko.ko` | `f2fs_gc` | `0e1fc9ae` | `75d68278` | different |
+| `tran_gc_ko.ko` | `f2fs_balance_fs_bg` | `e608d8fa` | `d78769a4` | different |
+| `tran_gc_ko.ko` | `__iget` | `8b537a37` | `ed797a73` | different |
+
+Two additional stock-exported functions, `dev_get_max_lifetime` (candidate CRC
+`0x71d2e498`) and `dev_get_fb_on` (`0x30bde8c0`), are present in the candidate
+`Module.symvers` as `EXPORT_SYMBOL`; neither is imported by a stock module, so
+no stock module CRC is available for comparison.
+
+The two exact matches are `tran_get_charger_type` and
+`tran_app_wakelock_status`. The seven different CRCs stem from declaration and
+kernel-struct drift between stock 4.19.191 and candidate 4.19.325 (the
+`tran_gc_operation`/notifier/charger declaration set, the f2fs context
+prototypes and the inode reference prototype); the three f2fs/inode symbols are
+existing candidate functions newly exported rather than redefinitions. None of
+the mismatches were forced with fake declarations or CRC overrides. Direct
+loading of stock modules remains blocked by the vermagic difference even where
+CRCs match.
