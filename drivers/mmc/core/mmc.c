@@ -15,6 +15,8 @@
 #include <linux/slab.h>
 #include <linux/stat.h>
 #include <linux/pm_runtime.h>
+#include <linux/string.h>
+#include <mt-plat/tran_gc.h>
 
 #include <linux/mmc/host.h>
 #include <linux/mmc/card.h>
@@ -651,6 +653,13 @@ static int mmc_decode_ext_csd(struct mmc_card *card, u8 *ext_csd)
 			ext_csd[EXT_CSD_DEVICE_LIFE_TIME_EST_TYP_A];
 		card->ext_csd.device_life_time_est_typ_b =
 			ext_csd[EXT_CSD_DEVICE_LIFE_TIME_EST_TYP_B];
+		g_tran_gc_operation.lifetime_typ_a =
+			ext_csd[EXT_CSD_DEVICE_LIFE_TIME_EST_TYP_A];
+		g_tran_gc_operation.lifetime_typ_b =
+			ext_csd[EXT_CSD_DEVICE_LIFE_TIME_EST_TYP_B];
+		strncpy(g_tran_gc_operation.product_name,
+			card->cid.prod_name,
+			sizeof(g_tran_gc_operation.product_name));
 	}
 
 	/* eMMC v5.1 or later */

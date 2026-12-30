@@ -7,6 +7,7 @@
  */
 #include <linux/fs.h>
 #include <linux/module.h>
+#include <linux/export.h>
 #include <linux/backing-dev.h>
 #include <linux/init.h>
 #include <linux/f2fs_fs.h>
@@ -1409,6 +1410,7 @@ stop:
 		ret = sec_freed ? 0 : -EAGAIN;
 	return ret;
 }
+EXPORT_SYMBOL(f2fs_gc);
 
 void f2fs_build_gc_manager(struct f2fs_sb_info *sbi)
 {

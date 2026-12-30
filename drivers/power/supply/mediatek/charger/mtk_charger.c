@@ -64,6 +64,7 @@
 #include <mtk_gauge_time_service.h>
 
 #include "mtk_charger_intf.h"
+#include <mt-plat/tran_gc.h>
 #include "tran_aging.h"
 #include "tran_saletool.h"
 #include "mtk_charger_init.h"
@@ -4490,6 +4491,7 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	power_supply_reg_notifier(&info->psy_nb);
 
 	srcu_init_notifier_head(&info->evt_nh);
+	tran_charge_nf = &info->evt_nh;
 	ret = mtk_charger_setup_files(pdev);
 	if (ret)
 		chr_err("Error creating sysfs interface\n");

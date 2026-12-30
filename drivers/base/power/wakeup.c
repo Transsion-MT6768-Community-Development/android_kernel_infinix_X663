@@ -19,6 +19,7 @@
 #include <linux/irqdesc.h>
 #include <linux/wakeup_reason.h>
 #include <trace/events/power.h>
+#include <mt-plat/tran_gc.h>
 
 #include "power.h"
 
@@ -874,6 +875,24 @@ void pm_print_active_wakeup_sources(void)
 	srcu_read_unlock(&wakeup_srcu, srcuidx);
 }
 EXPORT_SYMBOL_GPL(pm_print_active_wakeup_sources);
+
+int tran_app_wakelock_status(void)
+{
+	struct wakeup_source *ws;
+	int srcuidx;
+	int ret = 0;
+
+	srcuidx = srcu_read_lock(&wakeup_srcu);
+	list_for_each_entry_rcu(ws, &wakeup_sources, entry) {
+		if (ws->active)
+			ret++;
+	}
+	srcu_read_unlock(&wakeup_srcu, srcuidx);
+
+	printk("tran_show_wakelocks ret is %d\n", ret);
+	return ret;
+}
+EXPORT_SYMBOL(tran_app_wakelock_status);
 
 /**
  * pm_wakeup_pending - Check if power transition in progress should be aborted.
