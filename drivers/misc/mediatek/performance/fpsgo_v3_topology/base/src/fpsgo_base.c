@@ -73,6 +73,7 @@ unsigned long long fpsgo_get_time(void)
 }
 
 uint32_t fpsgo_systrace_mask;
+EXPORT_SYMBOL(fpsgo_systrace_mask);
 
 static unsigned long __read_mostly mark_addr;
 
@@ -133,6 +134,7 @@ void __fpsgo_systrace_c(pid_t pid, unsigned long long bufID,
 	if (ret < 0)
 		FPSGO_LOGE("%s snprintf length wrong\n", __func__);
 }
+EXPORT_SYMBOL(__fpsgo_systrace_c);
 
 void __fpsgo_systrace_b(pid_t tgid, const char *fmt, ...)
 {

@@ -330,10 +330,13 @@ static int loading_policy;
 static int llf_task_policy;
 
 /* PnP / forecast / fbt_potential globals (stock layout) */
-static int forecast_enable;		/* bb4cac */
+atomic_t g_tran_pnp_forecast_resuce_en;	/* bb4cac */
 static DEFINE_RAW_SPINLOCK(forecast_spinlock);	/* bb4ca8 */
-static int potential_gate;		/* bb57b4 */
-static unsigned long long potential_callbacks[18]; /* bb57b8..bb5848 - 18 slots */
+atomic_t g_fre_ml_test_mask;
+atomic_t g_fre_init_ready;
+unsigned long long fre_potential_ops[18];
+void *fre_work_fn;
+void *fre_irq_work_fn;
 static int potential_init_done;		/* bb5858 */
 
 #define FORECAST_ENTRIES 10
@@ -887,7 +890,7 @@ int pnp_fbt_cpu_get_forecast_resuce_en(char *buf)
 
 	mutex_lock(&fbt_mlock);
 	flags = _raw_spin_lock_irqsave(&forecast_spinlock);
-	val = forecast_enable;
+	val = atomic_read(&g_tran_pnp_forecast_resuce_en);
 	_raw_spin_unlock_irqrestore(&forecast_spinlock, flags);
 	mutex_unlock(&fbt_mlock);
 
@@ -1330,15 +1333,15 @@ int pnp_fbt_cpu_set_forecast_resuce_en(const char *buf, size_t count)
 	if ((unsigned int)val > 1)
 		return -EINVAL;
 
-	if (potential_gate == 0)
+	if (atomic_read(&g_fre_init_ready) == 0)
 		return count;
 
 	mutex_lock(&fbt_mlock);
 	flags = _raw_spin_lock_irqsave(&forecast_spinlock);
 
-	if (val != forecast_enable) {
+	if (val != atomic_read(&g_tran_pnp_forecast_resuce_en)) {
 		if (val == 0) {
-			forecast_enable = 0;
+			atomic_set(&g_tran_pnp_forecast_resuce_en, 0);
 			dsb(st);
 			for (i = 0; i < FORECAST_ENTRIES; i++) {
 				char *main_entry = &forecast_main[i * FORECAST_STRIDE];
@@ -1366,7 +1369,7 @@ int pnp_fbt_cpu_set_forecast_resuce_en(const char *buf, size_t count)
 					*(unsigned int *)&main_entry[FORECAST_U32_2_OFF];
 			}
 			dsb(st);
-			forecast_enable = 1;
+			atomic_set(&g_tran_pnp_forecast_resuce_en, 1);
 		}
 	}
 
@@ -1385,11 +1388,11 @@ int pnp_fbt_cpu_set_forecast_resuce_list(const char *buf, size_t count)
 	int i, found = -1;
 	size_t name_len, opp_len;
 
-	if (potential_gate == 0)
+	if (atomic_read(&g_fre_init_ready) == 0)
 		return count;
 
 	flags = _raw_spin_lock_irqsave(&forecast_spinlock);
-	i = forecast_enable;
+	i = atomic_read(&g_tran_pnp_forecast_resuce_en);
 	_raw_spin_unlock_irqrestore(&forecast_spinlock, flags);
 	if (i)
 		return count;
@@ -1510,14 +1513,14 @@ int pnp_fre_get_db_cmd(char *buf)
 	unsigned long long cb;
 
 	flags = fbt_potential_lock();
-	gate = potential_gate;
-	cb = potential_callbacks[14];
+	gate = atomic_read(&g_fre_init_ready);
+	cb = fre_potential_ops[14];
 	fbt_potential_unlock(flags);
 
 	if (gate < 1 || !cb)
 		return 0;
 
-	return ((int (*)(char *))potential_callbacks[14])(buf);
+	return ((int (*)(char *))fre_potential_ops[14])(buf);
 }
 
 int pnp_fre_set_db_cmd(const char *buf, size_t count)
@@ -1527,14 +1530,14 @@ int pnp_fre_set_db_cmd(const char *buf, size_t count)
 	unsigned long long cb;
 
 	flags = fbt_potential_lock();
-	gate = potential_gate;
-	cb = potential_callbacks[15];
+	gate = atomic_read(&g_fre_init_ready);
+	cb = fre_potential_ops[15];
 	fbt_potential_unlock(flags);
 
 	if (gate < 1 || !cb)
 		return (int)count;
 
-	return ((int (*)(const char *, size_t))potential_callbacks[15])(buf, count);
+	return ((int (*)(const char *, size_t))fre_potential_ops[15])(buf, count);
 }
 
 int pnp_fre_get_db_status(char *buf)
@@ -1544,14 +1547,14 @@ int pnp_fre_get_db_status(char *buf)
 	unsigned long long cb;
 
 	flags = fbt_potential_lock();
-	gate = potential_gate;
-	cb = potential_callbacks[16];
+	gate = atomic_read(&g_fre_init_ready);
+	cb = fre_potential_ops[16];
 	fbt_potential_unlock(flags);
 
 	if (gate < 1 || !cb)
 		return 0;
 
-	return ((int (*)(char *))potential_callbacks[16])(buf);
+	return ((int (*)(char *))fre_potential_ops[16])(buf);
 }
 
 int pnp_fre_set_db_status(const char *buf, size_t count)
@@ -1561,14 +1564,14 @@ int pnp_fre_set_db_status(const char *buf, size_t count)
 	unsigned long long cb;
 
 	flags = fbt_potential_lock();
-	gate = potential_gate;
-	cb = potential_callbacks[17];
+	gate = atomic_read(&g_fre_init_ready);
+	cb = fre_potential_ops[17];
 	fbt_potential_unlock(flags);
 
 	if (gate < 1 || !cb)
 		return (int)count;
 
-	return ((int (*)(const char *, size_t))potential_callbacks[17])(buf, count);
+	return ((int (*)(const char *, size_t))fre_potential_ops[17])(buf, count);
 }
 
 static int fbt_is_enable(void)
@@ -1863,7 +1866,7 @@ static void fbt_filter_ppm_log_locked(int filter)
 	ppm_game_mode_change_cb(filter);
 }
 
-static void fbt_free_bhr(void)
+void fbt_free_bhr(void)
 {
 	struct cpu_ctrl_data  *pld;
 	int i;
@@ -6164,143 +6167,143 @@ void fbt_potential_init(void)
 	unsigned long flags;
 
 	flags = fbt_potential_lock();
-	if (potential_gate == 0)
-		memset(potential_callbacks, 0, sizeof(potential_callbacks));
+	if (atomic_read(&g_fre_init_ready) == 0)
+		memset(fre_potential_ops, 0, sizeof(fre_potential_ops));
 	fbt_potential_unlock(flags);
 	potential_init_done = 0;
 }
 
 int fbt_potential_register_render(void *callback)
 {
-	if (forecast_enable && potential_callbacks[0]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[0]) {
 		typedef int (*reg_fn)(void *);
-		return ((reg_fn)potential_callbacks[0])(callback);
+		return ((reg_fn)fre_potential_ops[0])(callback);
 	}
 	return 0;
 }
 
 int fbt_potential_mark_dep_locked(void *callback)
 {
-	if (potential_callbacks[1]) {
+	if (fre_potential_ops[1]) {
 		typedef int (*mark_fn)(void *);
-		return ((mark_fn)potential_callbacks[1])(callback);
+		return ((mark_fn)fre_potential_ops[1])(callback);
 	}
 	return 0;
 }
 
 int fbt_potential_unmark_dep_locked(void *callback)
 {
-	if (potential_callbacks[2]) {
+	if (fre_potential_ops[2]) {
 		typedef int (*unmark_fn)(void *);
-		return ((unmark_fn)potential_callbacks[2])(callback);
+		return ((unmark_fn)fre_potential_ops[2])(callback);
 	}
 	return 0;
 }
 
 void fbt_potential_update_task(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[3]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[3]) {
 		typedef void (*upd_fn)(void *, void *, void *, void *);
-		((upd_fn)potential_callbacks[3])(callback, arg1, arg2, arg3);
+		((upd_fn)fre_potential_ops[3])(callback, arg1, arg2, arg3);
 	}
 }
 
 void fbt_potential_start_frame(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[5]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[5]) {
 		typedef void (*sf_fn)(void *, void *, void *, void *);
-		((sf_fn)potential_callbacks[5])(callback, arg1, arg2, arg3);
+		((sf_fn)fre_potential_ops[5])(callback, arg1, arg2, arg3);
 	}
 }
 
 void fbt_potential_start_frame_post(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[6]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[6]) {
 		typedef void (*sfp_fn)(void *, void *, void *, void *);
-		((sfp_fn)potential_callbacks[6])(callback, arg1, arg2, arg3);
+		((sfp_fn)fre_potential_ops[6])(callback, arg1, arg2, arg3);
 	}
 }
 
 void fbt_potential_end_frame(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[7]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[7]) {
 		typedef void (*ef_fn)(void *, void *, void *, void *);
-		((ef_fn)potential_callbacks[7])(callback, arg1, arg2, arg3);
+		((ef_fn)fre_potential_ops[7])(callback, arg1, arg2, arg3);
 	}
 }
 
 void fbt_potential_end_frame_post(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[7]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[7]) {
 		typedef void (*efp_fn)(void *, void *, void *, void *);
-		((efp_fn)potential_callbacks[8])(callback, arg1, arg2, arg3);
+		((efp_fn)fre_potential_ops[8])(callback, arg1, arg2, arg3);
 	}
 }
 
 void fbt_potential_post_feedback(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[9]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[9]) {
 		typedef void (*pf_fn)(void *, void *, void *, void *);
-		((pf_fn)potential_callbacks[9])(callback, arg1, arg2, arg3);
+		((pf_fn)fre_potential_ops[9])(callback, arg1, arg2, arg3);
 	}
 }
 
 void fbt_potential_predict(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[11]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[11]) {
 		typedef void (*pred_fn)(void *, void *, void *, void *);
-		((pred_fn)potential_callbacks[11])(callback, arg1, arg2, arg3);
+		((pred_fn)fre_potential_ops[11])(callback, arg1, arg2, arg3);
 	}
 }
 
 void fbt_potential_exit_task(void *callback)
 {
-	if (potential_gate && potential_callbacks[4]) {
+	if (atomic_read(&g_fre_init_ready) && fre_potential_ops[4]) {
 		typedef void (*exit_fn)(void *);
-		((exit_fn)potential_callbacks[4])(callback);
+		((exit_fn)fre_potential_ops[4])(callback);
 	}
 }
 
 int fbt_potential_predict_task(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[10]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[10]) {
 		typedef int (*pt_fn)(void *, void *, void *, void *);
-		return ((pt_fn)potential_callbacks[10])(callback, arg1, arg2, arg3);
+		return ((pt_fn)fre_potential_ops[10])(callback, arg1, arg2, arg3);
 	}
 	return 0;
 }
 
 int fbt_potential_get_boost_status(void *callback)
 {
-	if (forecast_enable && potential_callbacks[12]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[12]) {
 		typedef int (*gbs_fn)(void *);
-		return ((gbs_fn)potential_callbacks[12])(callback);
+		return ((gbs_fn)fre_potential_ops[12])(callback);
 	}
 	return 0;
 }
 
 int fbt_potential_set_boost_status(void *callback, int val)
 {
-	if (forecast_enable && potential_callbacks[13]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[13]) {
 		typedef int (*sbs_fn)(void *, int);
-		return ((sbs_fn)potential_callbacks[13])(callback, val);
+		return ((sbs_fn)fre_potential_ops[13])(callback, val);
 	}
 	return 0;
 }
 
 void sched_potential_running_task_tracking(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[10]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[10]) {
 		typedef void (*spt_fn)(void *, void *, void *, void *);
-		((spt_fn)potential_callbacks[10])(callback, arg1, arg2, arg3);
+		((spt_fn)fre_potential_ops[10])(callback, arg1, arg2, arg3);
 	}
 }
 
 void sched_potential_update_status(void *callback, void *arg1, void *arg2, void *arg3)
 {
-	if (forecast_enable && potential_callbacks[3]) {
+	if (atomic_read(&g_tran_pnp_forecast_resuce_en) && fre_potential_ops[3]) {
 		typedef void (*sup_fn)(void *, void *, void *, void *);
-		((sup_fn)potential_callbacks[3])(callback, arg1, arg2, arg3);
+		((sup_fn)fre_potential_ops[3])(callback, arg1, arg2, arg3);
 	}
 }
 
@@ -6393,9 +6396,8 @@ int __init fbt_cpu_init(void)
 
 	/* PnP / forecast / fbt_potential globals init */
 	fbt_enable = 1;
-	forecast_enable = 0;
-	potential_gate = 1;
-	memset(potential_callbacks, 0, sizeof(potential_callbacks));
+	atomic_set(&g_tran_pnp_forecast_resuce_en, 0);
+	memset(fre_potential_ops, 0, sizeof(fre_potential_ops));
 	potential_init_done = 0;
 	memset(forecast_main, 0, sizeof(forecast_main));
 	memset(forecast_shadow, 0, sizeof(forecast_shadow));
@@ -6519,3 +6521,14 @@ int __init fbt_cpu_init(void)
 
 	return 0;
 }
+
+EXPORT_SYMBOL(g_tran_pnp_forecast_resuce_en);
+EXPORT_SYMBOL(g_fre_ml_test_mask);
+EXPORT_SYMBOL(g_fre_init_ready);
+EXPORT_SYMBOL(fre_potential_ops);
+EXPORT_SYMBOL(fre_work_fn);
+EXPORT_SYMBOL(fre_irq_work_fn);
+EXPORT_SYMBOL(fbt_free_bhr);
+EXPORT_SYMBOL(fbt_potential_lock);
+EXPORT_SYMBOL(fbt_potential_unlock);
+EXPORT_SYMBOL(fbt_potential_add_freq_ceiling);

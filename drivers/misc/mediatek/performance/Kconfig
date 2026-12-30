@@ -78,6 +78,13 @@ config MTK_FRS
 	  If you are not sure about this, set n.
 
 
+config TRAN_FRE
+	bool "TRAN FRE framework support"
+	depends on MTK_FPSGO_V3 && MACH_MT6768
+	help
+	  TRAN FRE framework: kernel-side helpers exported for the
+	  Transsion FRE module. Built-in when enabled.
+
 config TRAN_PNPMGR
 	bool "TRAN PnP manager support"
 	depends on MTK_FPSGO_V3 && MACH_MT6768

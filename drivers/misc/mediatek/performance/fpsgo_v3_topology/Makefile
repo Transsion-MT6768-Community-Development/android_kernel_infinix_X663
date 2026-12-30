@@ -26,6 +26,7 @@ obj-y += fpsgo_main.o
 obj-y += base/
 obj-y += composer/
 obj-$(CONFIG_MTK_EARA_AI) += eara_job/
+obj-$(CONFIG_TRAN_FRE) += fre/
 
 obj-y += fbt/
 obj-y += fstb/
