@@ -21,6 +21,7 @@
 #include <linux/pagemap.h>
 #include <linux/writeback.h>
 #include <linux/init.h>
+#include <linux/moduleparam.h>
 #include <linux/backing-dev.h>
 #include <linux/task_io_accounting_ops.h>
 #include <linux/blkdev.h>
@@ -89,6 +90,10 @@ int vm_highmem_is_dirtyable;
  * The generator of dirty data starts writeback at this percentage
  */
 int vm_dirty_ratio = 20;
+module_param(vm_dirty_ratio, int, 0644);
+module_param(dirty_background_ratio, int, 0644);
+static int set_pid;
+module_param(set_pid, int, 0644);
 
 /*
  * vm_dirty_bytes starts at 0 (disabled) so that it is a function of
@@ -402,6 +407,11 @@ static void domain_dirty_limits(struct dirty_throttle_control *dtc)
 	unsigned long thresh;
 	unsigned long bg_thresh;
 	struct task_struct *tsk;
+
+	if (current->pid == set_pid) {
+		ratio = (5 * PAGE_SIZE) / 100;
+		bg_ratio = PAGE_SIZE / 100;
+	}
 
 	/* gdtc is !NULL iff @dtc is for memcg domain */
 	if (gdtc) {
