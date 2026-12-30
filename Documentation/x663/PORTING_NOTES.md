@@ -1238,3 +1238,27 @@ modified. No hardware values or drivers have been declared verified.
   `058f8870f40bc0c925c28cbc9d54d90e1852e7ed12804db07bba964aa0972f98`.
   All FRE/PnP behavior remains compile/structural only; hardware validation is
   still 0%.
+
+## X663 blocktag pipe/percent/klog restoration milestone (2026-12-30)
+
+- Restored the stock `struct mtk_blocktag` blocktag interface layout by adding
+  `dentry.dlog_pipe`, `dentry.dlog_percent` and `wl_count[100]`; the resulting
+  layout matches the stock offsets (`wl_count` at 4440, `list` at 5240, struct
+  size 5256).
+- Implemented the per-device `blockio_pipe` and `blockio_percent` proc entries
+  created by `mtk_btag_alloc`: `mtk_btag_pipe_open/read/poll/release` follow
+  the stock O_NONBLOCK, waitqueue, global pipe-count and copy-length/return
+  behavior, while `mtk_btag_percent_open/show` use `single_open` and print all
+  100 workload histogram buckets with the stock `percent %d, %lld\n` format.
+- Rewrote `mtk_btag_klog` to match the stock behavior: no `klog_enable` gate,
+  workload-percent histogram increment, `%s.q:%d.` prefix, `wl` fields before
+  `rt`/`wt`, plain `{%d:%d:%d:%d:%d}` pidlog entries, trailing `.\n`, pipe
+  count update and `wake_up_interruptible`. The pipe and percent helpers are
+  static, matching the local symbols in stock `vmlinux`.
+- All 51 stock `mtk_btag_*` symbols are now present in the candidate, along with
+  all `rs_index_init`/`rsi_*`/`perf_rsi_*` symbols. Full `Image.gz modules`
+  build passes (`logs/x663-blocktag-pipe-build.log`, exit 0, with only the
+  pre-existing modpost section-mismatch notice and accdet double-export
+  warnings). `Image.gz` SHA-256:
+  `02d457b0a7fa2279aa431aae1b932344a36dd11f25c9fc69f5ebcfac9742d929`.
+  Blocktag runtime behavior remains untested on hardware.
