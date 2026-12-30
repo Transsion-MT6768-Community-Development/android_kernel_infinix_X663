@@ -3,8 +3,8 @@
 Generated from the fresh stock modules and the clean `x663_defconfig` build.
 
 - Stock vermagic: `4.19.191-g20c2dd72f5fd-dirty SMP preempt mod_unload modversions aarch64`.
-- Candidate vermagic observed in the current `out/x663-net` build:
-  `4.19.325-cip133-st17-ga93d25e57e50-dirty SMP preempt mod_unload modversions aarch64`.
+- Candidate vermagic observed in the current `out/x663-net` build (2026-12-30
+  FRE batch): `4.19.325-cip133-st17-g72b9b7c4bb3f-dirty SMP preempt mod_unload modversions aarch64`.
 - `CONFIG_MODVERSIONS=y` in both configurations. Vermagic differs before symbol CRCs are considered.
 
 ## Module inventory
@@ -61,3 +61,69 @@ The totals below are unchanged (911 required, 529 exact, 382 different,
 ### `wmt_drv.ko`
 
 - Different CRC: `__alloc_skb`, `__class_create`, `__netlink_kernel_create`, `__nlmsg_put`, `__platform_driver_register`, `__pm_relax`, `__pm_runtime_disable`, `__pm_stay_awake`, `__trace_bprintk`, `alarm_cancel`, `alarm_init`, `alarm_start_relative`, `arm64_const_caps_ready`, `cdev_add`, `cdev_del`, `cdev_init`, `class_destroy`, `connectivity_export_mmc_io_rw_direct`, `connectivity_export_show_stack`, `cpu_hwcap_keys`, `crc32_le`, `device_create`, `device_destroy`, `devm_clk_get`, `devm_pinctrl_get`, `devm_pinctrl_put`, `devm_thermal_zone_of_sensor_register`, `genl_register_family`, `genl_unregister_family`, `genlmsg_put`, `gpio_to_desc`, `gpiod_direction_output_raw`, `gpiod_get_raw_value`, `gpiod_to_irq`, `init_net`, `irq_get_irq_data`, `irq_of_parse_and_map`, `kfree_skb`, `kmalloc_caches`, `kmem_cache_alloc_trace`, `kthread_create_on_node`, `kthread_stop`, `module_layout`, `mtk_btif_exp_rx_thread_get`, `n_tty_ioctl_helper`, `netlink_kernel_release`, `netlink_unicast`, `nla_put`, `of_find_compatible_node`, `of_find_device_by_node`, `of_get_child_by_name`, `of_get_named_gpio_flags`, `of_iomap`, `of_match_node`, `of_parse_phandle`, `of_property_read_variable_u32_array`, `of_reserved_mem_lookup`, `param_ops_uint`, `pinctrl_lookup_state`, `pinctrl_select_state`, `platform_driver_unregister`, `pm_runtime_enable`, `printk`, `proc_create`, `proc_remove`, `regmap_read`, `regmap_write`, `regulator_disable`, `regulator_enable`, `regulator_get`, `regulator_set_voltage`, `release_firmware`, `remap_pfn_range`, `remove_proc_entry`, `request_firmware`, `sdio_claim_host`, `sdio_claim_irq`, `sdio_disable_func`, `sdio_enable_func`, `sdio_f0_readb`, `sdio_f0_writeb`, `sdio_get_host_pm_caps`, `sdio_readb`, `sdio_readl`, `sdio_readsb`, `sdio_register_driver`, `sdio_release_host`, `sdio_release_irq`, `sdio_set_block_size`, `sdio_set_host_pm_flags`, `sdio_unregister_driver`, `sdio_writeb`, `sdio_writel`, `sdio_writesb`, `set_user_nice`, `snprintf`, `sprintf`, `tty_driver_flush_buffer`, `tty_register_ldisc`, `vsnprintf`, `wake_up_process`, `wakeup_source_register`, `wakeup_source_unregister`, `wmt_export_platform_bridge_register`.
+
+## `tran_fre.ko` FRE/PnP symbol comparison (2026-12-30)
+
+The stock `tran_fre.ko` imports 25 FRE/PnP symbols. All 25 are now exported
+from the candidate `vmlinux` with non-GPL `EXPORT_SYMBOL` (required because
+the stock module is Proprietary) and are present in `out/x663-net/Module.symvers`
+(`logs/x663-fre-abi-verify.log`). The comparison against the stock module
+`__versions` CRCs gives 11 exact matches, 14 different CRCs and 0 missing
+exports; the seven common stock modules above remain at 911 required / 529
+exact / 382 different / 0 missing.
+
+| Symbol | Stock CRC | Candidate CRC | Result |
+| --- | ---: | ---: | --- |
+| `fpsgo_systrace_mask` | `0d8ac7cf` | `0d8ac7cf` | exact |
+| `__fpsgo_systrace_c` | `c76c6ebd` | `c76c6ebd` | exact |
+| `fbt_free_bhr` | `58001e75` | `58001e75` | exact |
+| `fbt_potential_lock` | `7e2b4eeb` | `7e2b4eeb` | exact |
+| `fbt_potential_unlock` | `bc4eaf86` | `bc4eaf86` | exact |
+| `fre_idr_preload` | `8f0739d4` | `8f0739d4` | exact |
+| `fre_idr_preload_end` | `eb2cc923` | `eb2cc923` | exact |
+| `fre_get_time` | `cf7dbf76` | `cf7dbf76` | exact |
+| `g_tran_pnp_forecast_resuce_en` | `3b2fb97b` | `3b2fb97b` | exact |
+| `g_fre_ml_test_mask` | `0779cc19` | `0779cc19` | exact |
+| `g_fre_init_ready` | `702ba87e` | `702ba87e` | exact |
+| `fre_work_create` | `500960a0` | `3465089e` | different |
+| `fre_work_stop` | `6238bdbe` | `675e2212` | different |
+| `fre_irq_work_create` | `387c5234` | `87dd700a` | different |
+| `fre_irq_work_queue` | `3963627a` | `8fdbdf05` | different |
+| `fre_kthread_queue_work` | `cc435fd3` | `5503bf80` | different |
+| `fre_idr_alloc` | `1cf5ae3a` | `7e34400f` | different |
+| `fre_idr_remove` | `92fa8430` | `907c9920` | different |
+| `fre_idr_find` | `5758fa3b` | `bdf63c4f` | different |
+| `fre_put_task_struct` | `484bcf38` | `19902efe` | different |
+| `fre_get_task_struct` | `e56b8092` | `2dffeeb2` | different |
+| `fre_get_task_struct_by_vpid` | `d7f861ce` | `e9e11f51` | different |
+| `fre_get_task_uid` | `5f7a4c41` | `cfc9f0f5` | different |
+| `fre_potential_ops` | `c134d68c` | `b5aa2533` | different |
+| `fbt_potential_add_freq_ceiling` | `c5105ba0` | `d9b94e78` | different |
+
+Root causes of the 14 different CRCs:
+
+- The twelve `fre_*` task/kthread/irq/idr wrappers hash kernel struct types
+  (`struct task_struct`, `struct kthread_worker`, `struct kthread_work`,
+  `struct irq_work`, `struct idr`/`radix_tree_root`) that changed between
+  stock 4.19.191 and candidate 4.19.325. Candidate `include/linux/radix-tree.h`
+  maps `radix_tree_root` to `struct xarray`, `include/linux/irq_work.h` stores
+  `flags` as `atomic_t`, and `struct task_struct` (including nested lock state
+  and candidate `CONFIG_TASKS_TRACE_RCU=y`, absent from stock) differs from
+  the stock headers and configuration.
+- `fbt_potential_add_freq_ceiling` uses the stock render-record field offsets
+  `+0x40`, `+0x58`, `+0xd8` and `+0x1670`; the candidate `struct render_info`
+  is only `0x1580` bytes and has a different vendor header layout, so the
+  stock struct-typed declaration cannot be reconstructed from candidate
+  headers. The candidate prototype is `void (void *)`.
+- `fre_potential_ops` is the stock `0x90`-byte 18-slot table, declared in the
+  candidate as `unsigned long long fre_potential_ops[18]`. Probing arrays,
+  pointer arrays, function-pointer arrays, typedefs, qualifiers and variadic
+  forms did not reproduce the stock genksyms stream, and the stock header is
+  absent from repository history.
+
+No fake declarations or symbol overrides are used to force these CRCs.
+Separately, the candidate vermagic differs from stock, so direct loading of
+the stock module remains blocked even for exact-CRC symbols. The helper
+behavior was checked against the stock vmlinux disassembly, and the full
+`Image.gz modules` build passes (`logs/x663-fre-build.log`, `Image.gz` SHA-256
+`058f8870f40bc0c925c28cbc9d54d90e1852e7ed12804db07bba964aa0972f98`).

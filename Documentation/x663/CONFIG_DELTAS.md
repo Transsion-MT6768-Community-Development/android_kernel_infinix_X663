@@ -35,7 +35,10 @@ UClamp through the stock two-argument active-update API and root schedtune
 sysctl path described in `PORTING_NOTES.md`.
 
 The 2026-12-26 FPSGO potential/PnP recovery batch made no configuration
-changes; the counts below remain unchanged from this audit.
+changes; the counts below remain unchanged from this audit. The 2026-12-30
+FRE framework batch adds the real `CONFIG_TRAN_FRE` Kconfig bool (depends on
+`MTK_FPSGO_V3 && MACH_MT6768`), resolving the existing `CONFIG_TRAN_FRE=y`
+selection in `x663_defconfig`; the resolved config keeps `CONFIG_TRAN_FRE=y`.
 
 ## 1. Ported behavior; no alias required (15)
 
@@ -194,8 +197,10 @@ strings. `TRAN_PNPMGR` is now a real Kconfig bool (depends on
 `fpsgo_v3_topology/pnpmgr/`, with `TRAN_PNP_FPSGO_BOOST` and
 `TRAN_PNP_GAME_CTL` depending on it; the stock-only `pnp_fbt_cpu_*`,
 `fbt_potential_*` and related FPSGO/FBT symbols are implemented and emitted in
-the candidate image. The FRE/FSTB PnP interfaces and exact `tran_fre.ko`
-import/export evidence remain unresolved.
+the candidate image. The FRE kernel helper layer is now implemented under
+`fpsgo_v3_topology/fre/` with real `TRAN_FRE` Kconfig, and exact `tran_fre.ko`
+import/export evidence is recorded in `MODULE_ABI_REPORT.md`; the FSTB PnP
+interfaces and the documented CRC gaps remain unresolved.
 
 ## 6. Defined but not emitted (6)
 

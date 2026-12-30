@@ -1202,3 +1202,39 @@ modified. No hardware values or drivers have been declared verified.
   added; `pnpmgr.o` compiles cleanly with the candidate configuration.
 - All PnP behavior remains compile/structural only; hardware validation is
   still 0%.
+
+
+## X663 FRE framework implementation milestone (2026-12-30)
+
+- Implemented the stock kernel-side FRE helper layer in
+  `drivers/misc/mediatek/performance/fpsgo_v3_topology/fre/fre.c`, wired
+  through `fre/Makefile` and `fpsgo_v3_topology/Makefile`. It provides the 17
+  stock helpers `fre_work_create`, `fre_irq_work_create`, `fre_work_stop`,
+  `fre_irq_work_queue`, `fre_kthread_queue_work`, `fre_idr_preload`,
+  `fre_idr_preload_end`, `fre_idr_alloc`, `fre_idr_replace`, `fre_idr_remove`,
+  `fre_idr_find`, `fre_idr_match_ids`, `fre_get_time`,
+  `fre_put_task_struct`, `fre_get_task_struct`,
+  `fre_get_task_struct_by_vpid` and `fre_get_task_uid`, all exported with
+  non-GPL `EXPORT_SYMBOL`.
+- Added the real `CONFIG_TRAN_FRE` symbol (`bool`, depends on
+  `MTK_FPSGO_V3 && MACH_MT6768`), resolving the existing `CONFIG_TRAN_FRE=y`
+  selection in `x663_defconfig`.
+- Restored stock FBT/PnP globals and exports in `fbt/src/fbt_cpu.c`:
+  `atomic_t g_tran_pnp_forecast_resuce_en`, `g_fre_ml_test_mask` and
+  `g_fre_init_ready`; `fre_potential_ops[18]`, `fre_work_fn` and
+  `fre_irq_work_fn`; exported `fbt_free_bhr`, the PnP lock/unlock and
+  potential wrappers and `fbt_potential_add_freq_ceiling`. Removed the
+  premature `potential_gate = 1` initialization so `fre_init` controls
+  `g_fre_init_ready`. Exported `fpsgo_systrace_mask` and
+  `__fpsgo_systrace_c` from `base/src/fpsgo_base.c`.
+- All 25 FRE/PnP symbols imported by stock `tran_fre.ko` are exported from the
+  candidate `vmlinux` with non-GPL `EXPORT_SYMBOL` (the stock module is
+  Proprietary). The CRC comparison has 11 exact matches, 14 different CRCs
+  and 0 missing exports (`logs/x663-fre-abi-verify.log`); the mismatches and
+  their header/config/declaration causes are documented in
+  `MODULE_ABI_REPORT.md`.
+- Full `Image.gz modules` build passes (`logs/x663-fre-build.log`, exit 0,
+  only pre-existing modpost/accdet warnings). `Image.gz` SHA-256:
+  `058f8870f40bc0c925c28cbc9d54d90e1852e7ed12804db07bba964aa0972f98`.
+  All FRE/PnP behavior remains compile/structural only; hardware validation is
+  still 0%.
