@@ -1,0 +1,14 @@
+config TRAN_TRANLOG
+	bool "Transsion tranlog framework"
+	help
+	  Enable the Transsion tranlog and cloudengine provider interfaces.
+
+config TRAN_IOMANAGER_SUPPORT
+	bool "Transsion I/O manager procfs interface"
+	help
+	  Enable the Transsion /proc/iomanager activity interface.
+
+config TRAN_RM_SOLUTION
+	bool "Transsion resource monitor"
+	help
+	  Enable the Transsion resource monitor procfs root.

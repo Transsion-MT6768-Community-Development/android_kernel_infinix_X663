@@ -201,3 +201,4 @@ ifneq ($(wildcard $(srctree)/../vendor/mediatek/internal/selinux_warning_enable)
 obj-$(CONFIG_MTK_SELINUX_AEE_WARNING)	+= selinux_warning/
 endif
 obj-$(CONFIG_MTK_TASK_TURBO) += task_turbo/
+obj-y += trancare/

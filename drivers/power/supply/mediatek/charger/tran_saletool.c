@@ -4,34 +4,16 @@
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
-#include <linux/mutex.h>
 #include <linux/power_supply.h>
-#include <stdarg.h>
 #include <linux/string.h>
 
 #include <mt-plat/mtk_boot_common.h>
+#include <mt-plat/tranlog.h>
 
 #include "mtk_charger_intf.h"
 #include "tran_aging.h"
 #include "tran_saletool.h"
 
-struct tranlog_operations {
-	void *local;
-	void *local_log_nodel;
-	void *setnv_s32;
-	void *setnv_s64;
-	void *setnv_string;
-	void *getnv_s32;
-	void *getnv_s64;
-	void *reserved[10];
-	void *dump;
-	void *dump_trigger;
-};
-
-struct tranlog_operations g_tranlog_operation;
-EXPORT_SYMBOL(g_tranlog_operation);
-
-static DEFINE_MUTEX(tranlog_lock);
 static int saletool_previous_coulomb;
 static int saletool_accumulated_coulomb;
 static int saletool_charger_type_count;
@@ -46,38 +28,6 @@ int saletool_old_input_current;
 int saletool_old_charging_current;
 int saletool_new_input_current;
 int saletool_new_charging_current;
-
-static ssize_t tranlog_local(const char *name, const char *fmt, ...)
-{
-	char buf[1024];
-	va_list args;
-	ssize_t ret = -1;
-	ssize_t (*local)(const char *, const char *, size_t);
-
-	if (!g_tranlog_operation.local)
-		return ret;
-
-	va_start(args, fmt);
-	mutex_lock(&tranlog_lock);
-	memset(buf, 0, sizeof(buf));
-	vsnprintf(buf, sizeof(buf) - 1, fmt, args);
-	mutex_unlock(&tranlog_lock);
-	va_end(args);
-
-	local = g_tranlog_operation.local;
-	ret = local(name, buf, strlen(buf));
-	return ret;
-}
-
-static noinline void tranlog_setnv_s32(const char *key, int value, int index)
-{
-	void (*setnv)(const char *, int, int);
-
-	if (!g_tranlog_operation.setnv_s32)
-		return;
-	setnv = g_tranlog_operation.setnv_s32;
-	setnv(key, value, index);
-}
 
 void saletool_fg_accumulative(int coulomb)
 {

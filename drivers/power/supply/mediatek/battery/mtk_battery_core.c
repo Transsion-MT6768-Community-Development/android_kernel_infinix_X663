@@ -53,6 +53,7 @@
 #include <mt-plat/v1/mtk_charger.h>
 #include <mt-plat/v1/mtk_battery.h>
 #include <mt-plat/mtk_boot.h>
+#include <mt-plat/resmonitor.h>
 #include <mt-plat/upmu_common.h>
 #include <pmic_lbat_service.h>
 
@@ -683,6 +684,11 @@ void fgauge_get_profile_id(void)
 		get_ec()->debug_bat_id_value);
 }
 #endif
+
+int get_batteryId(void)
+{
+	return gm.battery_id;
+}
 
 void fg_custom_init_from_header(void)
 {
