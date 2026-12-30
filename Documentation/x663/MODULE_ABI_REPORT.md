@@ -4,7 +4,7 @@ Generated from the fresh stock modules and the clean `x663_defconfig` build.
 
 - Stock vermagic: `4.19.191-g20c2dd72f5fd-dirty SMP preempt mod_unload modversions aarch64`.
 - Candidate vermagic observed in the current `out/x663-net` build (2026-12-30
-  FRE batch): `4.19.325-cip133-st17-g72b9b7c4bb3f-dirty SMP preempt mod_unload modversions aarch64`.
+  tranlog/resmonitor batch): `4.19.325-cip133-st17-g72b9b7c4bb3f-dirty SMP preempt mod_unload modversions aarch64`.
 - `CONFIG_MODVERSIONS=y` in both configurations. Vermagic differs before symbol CRCs are considered.
 
 ## Module inventory
@@ -127,3 +127,77 @@ the stock module remains blocked even for exact-CRC symbols. The helper
 behavior was checked against the stock vmlinux disassembly, and the full
 `Image.gz modules` build passes (`logs/x663-fre-build.log`, `Image.gz` SHA-256
 `058f8870f40bc0c925c28cbc9d54d90e1852e7ed12804db07bba964aa0972f98`).
+
+
+## `trancare.ko` / `resmonitor.ko` / defrag provider comparison (2026-12-30)
+
+The tranlog/cloudengine, resource-monitor and IOManager provider restoration
+(`logs/x663-trancare-module-abi.log`) adds the stock-imported exports for
+`trancare.ko` and `resmonitor.ko`, and completes the tranlog message-wrapper
+imports for `app_defrag.ko` and `memfusion.ko` (both share `alloc_msg`,
+`free_msg`, `submit_msg` and `msg_put_string`; `memfusion.ko` also imports
+`msg_put_int`).
+
+| Module | Required | Exact CRC | Different CRC | Missing export |
+| --- | ---: | ---: | ---: | ---: |
+| `trancare.ko` | 64 | 42 | 22 | 0 |
+| `resmonitor.ko` | 61 | 37 | 24 | 0 |
+| `app_defrag.ko` | 39 | 16 | 20 | 3 |
+| `memfusion.ko` | 97 | 34 | 24 | 39 |
+| `tran_fre.ko` | 51 | 30 | 21 | 0 |
+| `tran_gc_ko.ko` | 68 | 36 | 23 | 9 |
+| `mm_defrag_ko.ko` | 16 | 6 | 2 | 8 |
+| `f2fs_compress_ko.ko` | 23 | 13 | 8 | 2 |
+| `fpsgo.ko` | 57 | 54 | 3 | 0 |
+| `met.ko` | 2 | 0 | 2 | 0 |
+| `trace_mmstat.ko` | 52 | 29 | 23 | 0 |
+| `udc_lib.ko` | 6 | 4 | 2 | 0 |
+
+All 19 stock modules now total 1447 required symbols, 830 exact CRCs, 556
+different CRCs and 61 missing exports; the seven common modules above remain at
+911/529/382/0. Fourteen stock modules have zero missing exports. Remaining
+missing imports are: `app_defrag.ko` (`g_fs_defrag_operation`,
+`f2fs_defragment_range`, `g_app_defrag_operation`), `memfusion.ko` (39 swap and
+compaction hooks plus state variables), `tran_gc_ko.ko`
+(`tran_get_charger_type`, `tran_charge_nf`, `tran_app_wakelock_status`,
+`g_tran_gc_operation`, `g_tran_gc_flag`, `fb_on_atomic`, `f2fs_gc`,
+`f2fs_balance_fs_bg`, `__iget`), `mm_defrag_ko.ko` (8 `tran_*` compaction/page
+hooks) and `f2fs_compress_ko.ko` (`g_f2fs_compress_operation`,
+`f2fs_commit_super`).
+
+New provider export CRCs:
+
+| Module | Symbol | Stock CRC | Candidate CRC | Result |
+| --- | --- | ---: | ---: | --- |
+| `trancare.ko` | `g_tranlog_operation` | `f3209b61` | `4c4536b1` | different |
+| `trancare.ko` | `g_cloudengine_operation` | `2597d6b6` | `ff3b2132` | different |
+| `trancare.ko` | `notify_load_ko` | `698d36f8` | `698d36f8` | exact |
+| `trancare.ko` | `cloudengine_getConfig` | `627bfb33` | `627bfb33` | exact |
+| `trancare.ko` | `cloudengine_getStringByContent` | `8a3663a5` | `d632f605` | different |
+| `trancare.ko` | `cloudengine_getIntByContent` | `2a8c672a` | `67e30556` | different |
+| `resmonitor.ko` | `rlk_monitor_parent` | `9a31b278` | `9a31b278` | exact |
+| `resmonitor.ko` | `res_get_batteryId` | `a4cfe2fb` | `a4cfe2fb` | exact |
+| `resmonitor.ko` | `res_nsec_to_clock_t` | `b9bfb5e2` | `b9bfb5e2` | exact |
+| `resmonitor.ko` | `res_find_lock_task_mm` | `4fe174b1` | `ec8e4d15` | different |
+| `resmonitor.ko` | `res_find_task_by_vpid` | `6a84ece4` | `0ce10c29` | different |
+| `resmonitor.ko` | `res_thread_group_cputime_adjusted` | `4035b9e5` | `2b969f89` | different |
+| `resmonitor.ko` | `res_lock_task_sighand` | `a4886bd7` | `4cf1d91f` | different |
+| `resmonitor.ko` | `res_unlock_task_sighand` | `3578237f` | `77d6c287` | different |
+| `app_defrag.ko` / `memfusion.ko` | `alloc_msg` | `ff47e6f5` | `19d2829f` | different |
+| `app_defrag.ko` / `memfusion.ko` | `free_msg` | `596b31a2` | `e4494de4` | different |
+| `app_defrag.ko` / `memfusion.ko` | `submit_msg` | `c496ebe3` | `67e6dd13` | different |
+| `app_defrag.ko` / `memfusion.ko` | `msg_put_string` | `4b54fa37` | `949fd052` | different |
+| `memfusion.ko` | `msg_put_int` | `c564fb35` | `280055aa` | different |
+| `app_defrag.ko` | `is_tid_enable` | `1b5ffc64` | `ed224ce7` | different |
+
+The five new exact matches (`notify_load_ko`, `cloudengine_getConfig`,
+`rlk_monitor_parent`, `res_get_batteryId`, `res_nsec_to_clock_t`) are symbols
+whose declarations do not depend on drifted kernel struct layouts. The
+resmonitor task wrappers hash `struct task_struct`/`sighand_struct` layouts that
+differ between stock 4.19.191 and candidate 4.19.325 (the same root cause as the
+FRE task wrappers). The operation-table globals and `cloudengine_*ByContent`
+functions hash the exported table/parameter declarations, and the shared
+`alloc_msg`/`free_msg`/`submit_msg`/`msg_put_*`/`is_tid_enable` wrappers differ
+at the prototype level; none of these mismatches were forced with fake
+declarations or CRC overrides. Stock modules remain blocked by the vermagic
+difference even where CRCs match.

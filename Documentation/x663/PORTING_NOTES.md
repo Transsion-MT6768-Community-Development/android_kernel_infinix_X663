@@ -1262,3 +1262,50 @@ modified. No hardware values or drivers have been declared verified.
   warnings). `Image.gz` SHA-256:
   `02d457b0a7fa2279aa431aae1b932344a36dd11f25c9fc69f5ebcfac9742d929`.
   Blocktag runtime behavior remains untested on hardware.
+
+
+## X663 tranlog/cloudengine and resource-monitor provider restoration milestone (2026-12-30)
+
+- Restored the stock 19-slot `g_tranlog_operation` and 8-slot
+  `g_cloudengine_operation` global operation tables and all matching kernel
+  wrappers under `drivers/misc/mediatek/trancare/` using the shared
+  `mt-plat/tranlog.h` header. The wrapper null-default returns, format-buffer
+  sizes, mutex behavior, load-state tracking (`notify_load_ko` /
+  `get_load_ko_state`), `trancare_init` global clear behavior and the literal
+  `"&g_mutex"` lock name match the decoded stock vmlinux.
+- Restored the stock resource-monitor provider in `resmonitor.c`: exported
+  `rlk_monitor_parent` created by `proc_mkdir("resource_monitor", NULL)`, the
+  seven `res_*` wrappers, and exported `get_batteryId()` returning cached
+  `gm.battery_id` from `mtk_battery_core.c`. Restored the stock I/O-manager
+  procfs provider in `iomanager.c` (`/proc/iomanager/activity` with the exact
+  128-byte buffer, write/show/open semantics and error format).
+- Refactored `tran_saletool.c` to use the shared `g_tranlog_operation`
+  wrappers instead of its duplicate local struct/global/wrappers. Added the
+  stock `page_writeback` module parameters (`vm_dirty_ratio`,
+  `dirty_background_ratio`, `set_pid`, mode 0644) and the stock
+  `current->pid == set_pid` override in `domain_dirty_limits` (ratios 204 and
+  40).
+- Added real Kconfig symbols `TRAN_TRANLOG`, `TRAN_IOMANAGER_SUPPORT` and
+  `TRAN_RM_SOLUTION` under `drivers/misc/mediatek/trancare/Kconfig` and wired
+  them in the MTK Misc menu/Makefile. Regenerating `x663_defconfig` with the
+  Android Clang environment changes only those three symbols to `=y`.
+- Full `Image.gz modules` build passes (`logs/x663-trancare-build.log`, exit 0,
+  only pre-existing modpost section-mismatch notice and accdet double-export
+  warnings). `Image.gz` SHA-256:
+  `e7eda3c05e39f7d3ee133770f6966be5104382c370f222a22481c84ee6788f39`.
+- ABI verification (`logs/x663-trancare-module-abi.log`): `trancare.ko` has 64
+  required imports with 42 exact CRCs, 22 different and 0 missing;
+  `resmonitor.ko` has 61 required, 37 exact, 24 different and 0 missing;
+  `tran_fre.ko` remains 51/30/21/0. Across all 19 stock modules the totals are
+  1447 required, 830 exact, 556 different and 61 missing; 14 modules now have
+  zero missing imports. Remaining missing imports are `app_defrag.ko` (3),
+  `memfusion.ko` (39), `tran_gc_ko.ko` (9), `mm_defrag_ko.ko` (8) and
+  `f2fs_compress_ko.ko` (2); see `MODULE_ABI_REPORT.md`.
+- New provider exports have 5 exact CRCs (`notify_load_ko`,
+  `cloudengine_getConfig`, `rlk_monitor_parent`, `res_get_batteryId`,
+  `res_nsec_to_clock_t`) and 11 documented mismatches from struct/prototype
+  drift (tranlog/cloudengine tables and content getters, resmonitor
+  task-struct wrappers, and the shared `msg_*`/`is_tid_enable` wrappers). No
+  fake declarations or CRC overrides were used. Direct loading of stock modules
+  remains blocked by the 4.19.191 vs 4.19.325 vermagic difference, and hardware
+  runtime validation remains 0%.

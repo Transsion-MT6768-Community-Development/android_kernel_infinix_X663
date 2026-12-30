@@ -39,6 +39,12 @@ changes; the counts below remain unchanged from this audit. The 2026-12-30
 FRE framework batch adds the real `CONFIG_TRAN_FRE` Kconfig bool (depends on
 `MTK_FPSGO_V3 && MACH_MT6768`), resolving the existing `CONFIG_TRAN_FRE=y`
 selection in `x663_defconfig`; the resolved config keeps `CONFIG_TRAN_FRE=y`.
+The 2026-12-30 tranlog/resource-monitor provider batch adds the real
+`CONFIG_TRAN_TRANLOG`, `CONFIG_TRAN_IOMANAGER_SUPPORT` and
+`CONFIG_TRAN_RM_SOLUTION` Kconfig bools under `drivers/misc/mediatek/trancare/`,
+resolving their existing defconfig selections; the regenerated config differs
+from the pre-batch config only by those three symbols becoming `=y`
+(`logs/x663-net-config.pre-trancare`).
 
 ## 1. Ported behavior; no alias required (15)
 
@@ -117,7 +123,7 @@ are no longer listed here.
 | --- | --- |
 | `MTK_JEITA_STANDARD_SUPPORT` | Legacy guards exist only in unbuilt gauge-20/legacy charging files; the active gauge-30 charger uses the separately ported Transsion JEITA plus the restored unconditional `sw_jeita_state_machine_init()` path, so no empty alias is added |
 
-## 5. No candidate consumer (50)
+## 5. No candidate consumer (45)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
@@ -158,7 +164,7 @@ CONFIG_MTK_SYSTRACKER_V2
 CONFIG_PANIC_FLUSH_ENABLE
 ```
 
-### Transsion frameworks and optional behavior (25)
+### Transsion frameworks and optional behavior (20)
 
 ```text
 CONFIG_TRAN_ANDROID_BINDER_BLOCK_MONITOR
@@ -171,21 +177,16 @@ CONFIG_TRAN_CHARGER_SW_OTG_SUPPORT
 CONFIG_TRAN_CUSTOM_LPR
 CONFIG_TRAN_DOUBLE_KEY_TRIGGER
 CONFIG_TRAN_EXTENSION_WHITELIST_SUPPORT
-CONFIG_TRAN_FRE
-CONFIG_TRAN_IOMANAGER_SUPPORT
 CONFIG_TRAN_MODEM_DUMP
 CONFIG_TRAN_OOM_KILLER_OPT
 CONFIG_TRAN_OPEN_HEADSET_MIC_TEST
 CONFIG_TRAN_PERFLOG
-CONFIG_TRAN_PNPMGR
 CONFIG_TRAN_PNP_FPSGO_BOOST
 CONFIG_TRAN_PNP_GAME_CTL
 CONFIG_TRAN_RHI
-CONFIG_TRAN_RM_SOLUTION
 CONFIG_TRAN_SD_TRAY_SUPPORTED
 CONFIG_TRAN_SPDK_SUPPORT
 CONFIG_TRAN_TNEK_SUPPORT
-CONFIG_TRAN_TRANLOG
 ```
 
 Stock symbols already establish some implementation leads, including
@@ -200,7 +201,12 @@ strings. `TRAN_PNPMGR` is now a real Kconfig bool (depends on
 the candidate image. The FRE kernel helper layer is now implemented under
 `fpsgo_v3_topology/fre/` with real `TRAN_FRE` Kconfig, and exact `tran_fre.ko`
 import/export evidence is recorded in `MODULE_ABI_REPORT.md`; the FSTB PnP
-interfaces and the documented CRC gaps remain unresolved.
+interfaces and the documented CRC gaps remain unresolved. The stock
+tranlog/cloudengine and resource-monitor providers are implemented under
+`drivers/misc/mediatek/trancare/` with real `TRAN_TRANLOG`,
+`TRAN_IOMANAGER_SUPPORT` and `TRAN_RM_SOLUTION` Kconfig symbols; the remaining
+Transsion entries in this list, including `TRAN_TNEK_SUPPORT` and
+`TRAN_PERFLOG`, still have no candidate consumer.
 
 ## 6. Defined but not emitted (6)
 
