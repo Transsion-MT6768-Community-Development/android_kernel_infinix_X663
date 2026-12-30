@@ -3165,6 +3165,8 @@ long f2fs_ioctl(struct file *filp, unsigned int cmd, unsigned long arg);
 long f2fs_compat_ioctl(struct file *file, unsigned int cmd, unsigned long arg);
 int f2fs_transfer_project_quota(struct inode *inode, kprojid_t kprojid);
 int f2fs_pin_file_control(struct inode *inode, bool inc);
+int f2fs_defragment_range(struct f2fs_sb_info *sbi, struct file *filp,
+			  struct f2fs_defragment *range);
 
 /*
  * inode.c

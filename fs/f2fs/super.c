@@ -6,6 +6,7 @@
  *             http://www.samsung.com/
  */
 #include <linux/module.h>
+#include <linux/export.h>
 #include <linux/init.h>
 #include <linux/fs.h>
 #include <linux/statfs.h>
@@ -3261,6 +3262,7 @@ int f2fs_commit_super(struct f2fs_sb_info *sbi, bool recover)
 	brelse(bh);
 	return err;
 }
+EXPORT_SYMBOL(f2fs_commit_super);
 
 static int f2fs_scan_devices(struct f2fs_sb_info *sbi)
 {

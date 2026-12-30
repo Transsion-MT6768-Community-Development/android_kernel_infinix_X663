@@ -20,6 +20,7 @@
 #include <linux/uio.h>
 #include <linux/uuid.h>
 #include <linux/file.h>
+#include <linux/export.h>
 #include <linux/nls.h>
 
 #include "f2fs.h"
@@ -2605,9 +2606,9 @@ static int f2fs_ioc_write_checkpoint(struct file *filp, unsigned long arg)
 	return ret;
 }
 
-static int f2fs_defragment_range(struct f2fs_sb_info *sbi,
-					struct file *filp,
-					struct f2fs_defragment *range)
+int f2fs_defragment_range(struct f2fs_sb_info *sbi,
+			   struct file *filp,
+			   struct f2fs_defragment *range)
 {
 	struct inode *inode = file_inode(filp);
 	struct f2fs_map_blocks map = { .m_next_extent = NULL,
@@ -2752,6 +2753,7 @@ out:
 		range->len = (u64)total << PAGE_SHIFT;
 	return err;
 }
+EXPORT_SYMBOL(f2fs_defragment_range);
 
 static int f2fs_ioc_defragment(struct file *filp, unsigned long arg)
 {
