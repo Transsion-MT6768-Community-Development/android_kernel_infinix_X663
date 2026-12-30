@@ -44,7 +44,9 @@ The 2026-12-30 tranlog/resource-monitor provider batch adds the real
 `CONFIG_TRAN_RM_SOLUTION` Kconfig bools under `drivers/misc/mediatek/trancare/`,
 resolving their existing defconfig selections; the regenerated config differs
 from the pre-batch config only by those three symbols becoming `=y`
-(`logs/x663-net-config.pre-trancare`).
+(`logs/x663-net-config.pre-trancare`). The 2026-12-30 f2fs defrag/compress
+provider batch makes no configuration changes: `f2fs_tran.o` is built under the
+existing `CONFIG_F2FS_FS=y`, so the resolved config is unchanged.
 
 ## 1. Ported behavior; no alias required (15)
 

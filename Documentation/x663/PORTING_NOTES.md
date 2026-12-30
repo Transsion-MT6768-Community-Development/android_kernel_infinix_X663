@@ -1309,3 +1309,42 @@ modified. No hardware values or drivers have been declared verified.
   fake declarations or CRC overrides were used. Direct loading of stock modules
   remains blocked by the 4.19.191 vs 4.19.325 vermagic difference, and hardware
   runtime validation remains 0%.
+
+
+## X663 f2fs defrag/compress provider restoration milestone (2026-12-30)
+
+- Added the shared `drivers/misc/mediatek/include/mt-plat/f2fs_tran.h` header
+  and `drivers/misc/mediatek/trancare/f2fs_tran.c` provider, wired into
+  `trancare/Makefile` under the existing `CONFIG_F2FS_FS=y` (`obj-$(CONFIG_F2FS_FS)
+  += f2fs_tran.o`) with no Kconfig delta.
+- Restored the stock operation tables and wrappers: the 7-slot
+  `struct f2fs_compress_operation` (`0x38` bytes), the 3-slot
+  `struct app_defrag_operation` (`0x18` bytes) and the 9-slot
+  `struct fs_defrag_operation` (`0x48` bytes, six active callbacks plus three
+  reserved pointers). All 16 provider exports use `EXPORT_SYMBOL`: the three
+  global tables, all seven `f2fs_compress_operation_*` wrappers, all three
+  `app_defrag_*` wrappers, `fs_defrag_handle`, and the newly exported
+  `f2fs_defragment_range` and `f2fs_commit_super` helpers. The other
+  `fs_defrag_*` wrappers are internal and unexported, matching the stock
+  `ksymtab` set.
+- Preserved the stock null callbacks and argument masking: status/ioctl
+  wrappers return `-1`, bool/count wrappers return `0`/`false`, void wrappers
+  are no-ops, `is_compress_whitelist` returns `int`, and bool arguments are
+  masked to bit 0.
+- Full `Image.gz modules` build passes (`logs/x663-f2fs-tran-build.log`, exit 0,
+  only the pre-existing modpost section-mismatch notice and accdet double-export
+  warnings). `Image.gz` SHA-256:
+  `69fcfb391989451310c78577ed2a516574b14207cbe9d766464d78f79983b89e`.
+- ABI verification (`logs/x663-f2fs-tran-module-abi.log`): `app_defrag.ko` has
+  39 required imports with 16 exact CRCs, 23 different and 0 missing (was
+  39/16/20/3); `f2fs_compress_ko.ko` has 23 required with 13 exact, 10 different
+  and 0 missing (was 23/13/8/2). All 19 stock modules total 1447 required, 830
+  exact, 561 different and 56 missing exports; 16 modules now have zero missing
+  imports. Remaining missing imports are `memfusion.ko` (39), `tran_gc_ko.ko`
+  (9) and `mm_defrag_ko.ko` (8).
+- The five newly satisfied stock imports (`f2fs_defragment_range`,
+  `f2fs_commit_super`, `g_app_defrag_operation`, `g_fs_defrag_operation`,
+  `g_f2fs_compress_operation`) all have different CRCs from struct/prototype
+  drift between stock 4.19.191 and candidate 4.19.325; no fake declarations or
+  CRC overrides were used. Direct loading of stock modules remains blocked by
+  the vermagic difference, and hardware runtime validation remains 0%.

@@ -142,28 +142,25 @@ imports for `app_defrag.ko` and `memfusion.ko` (both share `alloc_msg`,
 | --- | ---: | ---: | ---: | ---: |
 | `trancare.ko` | 64 | 42 | 22 | 0 |
 | `resmonitor.ko` | 61 | 37 | 24 | 0 |
-| `app_defrag.ko` | 39 | 16 | 20 | 3 |
+| `app_defrag.ko` | 39 | 16 | 23 | 0 |
 | `memfusion.ko` | 97 | 34 | 24 | 39 |
 | `tran_fre.ko` | 51 | 30 | 21 | 0 |
 | `tran_gc_ko.ko` | 68 | 36 | 23 | 9 |
 | `mm_defrag_ko.ko` | 16 | 6 | 2 | 8 |
-| `f2fs_compress_ko.ko` | 23 | 13 | 8 | 2 |
+| `f2fs_compress_ko.ko` | 23 | 13 | 10 | 0 |
 | `fpsgo.ko` | 57 | 54 | 3 | 0 |
 | `met.ko` | 2 | 0 | 2 | 0 |
 | `trace_mmstat.ko` | 52 | 29 | 23 | 0 |
 | `udc_lib.ko` | 6 | 4 | 2 | 0 |
 
-All 19 stock modules now total 1447 required symbols, 830 exact CRCs, 556
-different CRCs and 61 missing exports; the seven common modules above remain at
-911/529/382/0. Fourteen stock modules have zero missing exports. Remaining
-missing imports are: `app_defrag.ko` (`g_fs_defrag_operation`,
-`f2fs_defragment_range`, `g_app_defrag_operation`), `memfusion.ko` (39 swap and
-compaction hooks plus state variables), `tran_gc_ko.ko`
-(`tran_get_charger_type`, `tran_charge_nf`, `tran_app_wakelock_status`,
-`g_tran_gc_operation`, `g_tran_gc_flag`, `fb_on_atomic`, `f2fs_gc`,
-`f2fs_balance_fs_bg`, `__iget`), `mm_defrag_ko.ko` (8 `tran_*` compaction/page
-hooks) and `f2fs_compress_ko.ko` (`g_f2fs_compress_operation`,
-`f2fs_commit_super`).
+All 19 stock modules now total 1447 required symbols, 830 exact CRCs, 561
+different CRCs and 56 missing exports; the seven common modules above remain at
+911/529/382/0. Sixteen stock modules have zero missing exports. Remaining
+missing imports are: `memfusion.ko` (39 swap and compaction hooks plus state
+variables), `tran_gc_ko.ko` (`tran_get_charger_type`, `tran_charge_nf`,
+`tran_app_wakelock_status`, `g_tran_gc_operation`, `g_tran_gc_flag`,
+`fb_on_atomic`, `f2fs_gc`, `f2fs_balance_fs_bg`, `__iget`) and
+`mm_defrag_ko.ko` (8 `tran_*` compaction/page hooks).
 
 New provider export CRCs:
 
@@ -201,3 +198,36 @@ functions hash the exported table/parameter declarations, and the shared
 at the prototype level; none of these mismatches were forced with fake
 declarations or CRC overrides. Stock modules remain blocked by the vermagic
 difference even where CRCs match.
+
+## f2fs defrag/compress provider comparison (2026-12-30)
+
+The f2fs defrag/compress provider restoration (`logs/x663-f2fs-tran-abi.log`,
+`logs/x663-f2fs-tran-module-abi.log`) added
+`drivers/misc/mediatek/trancare/f2fs_tran.c` and
+`drivers/misc/mediatek/include/mt-plat/f2fs_tran.h`, wired under the existing
+`CONFIG_F2FS_FS=y`. `app_defrag.ko` moves to 39 required / 16 exact / 23
+different / 0 missing and `f2fs_compress_ko.ko` moves to 23 required / 13 exact
+/ 10 different / 0 missing. All 19 stock modules now total 1447 required,
+830 exact, 561 different and 56 missing exports; 16 modules have zero missing
+imports, leaving only `memfusion.ko` (39), `tran_gc_ko.ko` (9) and
+`mm_defrag_ko.ko` (8).
+
+New provider export CRCs:
+
+| Module | Symbol | Stock CRC | Candidate CRC | Result |
+| --- | --- | ---: | ---: | --- |
+| `app_defrag.ko` | `g_app_defrag_operation` | `3c5ebb04` | `ddf2d14c` | different |
+| `app_defrag.ko` | `g_fs_defrag_operation` | `8cd7f75e` | `fdace5f4` | different |
+| `app_defrag.ko` | `f2fs_defragment_range` | `8b591ecd` | `b594fbeb` | different |
+| `f2fs_compress_ko.ko` | `g_f2fs_compress_operation` | `1de5595b` | `670c918e` | different |
+| `f2fs_compress_ko.ko` | `f2fs_commit_super` | `7b388df9` | `1468ad42` | different |
+
+The five newly satisfied imports all differ because the candidate 4.19.325
+`struct f2fs_sb_info`/`struct f2fs_inode_info` layouts and the f2fs helper
+prototypes drifted from stock 4.19.191, and the operation-table globals hash
+their struct declarations; the remaining 11 provider exports (seven compress
+wrappers, three app-defrag wrappers and `fs_defrag_handle`) are exported with
+`EXPORT_SYMBOL` and match the stock `ksymtab` visibility. None of the
+mismatches were forced with fake declarations
+or CRC overrides. Direct loading of stock modules remains blocked by the
+vermagic difference even where CRCs match.
