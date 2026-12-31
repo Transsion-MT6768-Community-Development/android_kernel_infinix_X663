@@ -135,3 +135,15 @@ config F2FS_FS_ZSTD
 	default y
 	help
 	  Support ZSTD compress algorithm, if unsure, say Y.
+
+config F2FS_TRAN_GC
+	bool "F2FS trans GC support"
+	default n
+
+config TRAN_F2FS_DEFRAGMENT
+	bool "F2FS defragmentation support"
+	default n
+
+config DEFRAG_GC
+	bool "F2FS defrag GC support"
+	default n

@@ -148,6 +148,10 @@ config NO_BOOTMEM
 config MEMORY_ISOLATION
 	bool
 
+config REVERSE_BUDDY
+	bool "Reverse buddy allocator"
+	default n
+
 #
 # Only be set on architectures that have completely implemented memory hotplug
 # feature. If you are not sure, don't touch it.

@@ -204,6 +204,12 @@ static inline void set_pcppage_migratetype(struct page *page, int migratetype)
 	page->index = migratetype;
 }
 
+void tran_set_pcppage_migratetype(struct page *page, int migratetype)
+{
+	page->index = migratetype;
+}
+EXPORT_SYMBOL(tran_set_pcppage_migratetype);
+
 #ifdef CONFIG_PM_SLEEP
 /*
  * The following functions are used by the suspend/hibernate code to temporarily
@@ -798,6 +804,62 @@ static inline void rmv_page_order(struct page *page)
 	set_page_private(page, 0);
 }
 
+void tran_rmv_page_order(struct page *page)
+{
+	page->page_type |= PG_buddy;
+	set_page_private(page, 0);
+}
+EXPORT_SYMBOL(tran_rmv_page_order);
+
+int tran_page_is_buddy(struct page *page, struct page *buddy,
+			unsigned int order)
+{
+	if (!PageBuddy(buddy) || page_order(buddy) != order)
+		return 0;
+	return page_zone_id(page) == page_zone_id(buddy);
+}
+EXPORT_SYMBOL(tran_page_is_buddy);
+
+struct tran_mm_defrag_operation tran_mm_defrag_operation;
+EXPORT_SYMBOL(tran_mm_defrag_operation);
+
+bool tran_merge_reverse_page_order(struct zone *zone, struct page *page,
+					unsigned int order, int migratetype)
+{
+	int ret = 0;
+
+	if (tran_mm_defrag_operation.merge_reverse_page_order)
+		ret = tran_mm_defrag_operation.merge_reverse_page_order(zone, page,
+							order, migratetype);
+	return ret & 1;
+}
+
+void tran_rmv_reverse_page_order(struct zone *zone, struct page *page,
+					unsigned int order, int migratetype)
+{
+	if (tran_mm_defrag_operation.rmv_reverse_page_order)
+		tran_mm_defrag_operation.rmv_reverse_page_order(zone, page,
+								order, migratetype);
+}
+
+struct page *tran_rmqueue_smallest_reverse(struct zone *zone,
+					unsigned int order, int migratetype)
+{
+	if (tran_mm_defrag_operation.rmqueue_smallest_reverse)
+		return tran_mm_defrag_operation.rmqueue_smallest_reverse(zone,
+								order, migratetype);
+	return NULL;
+}
+
+struct page *tran_rmqueue_fallback_reverse(struct zone *zone,
+					unsigned int order, int migratetype)
+{
+	if (tran_mm_defrag_operation.rmqueue_fallback_reverse)
+		return tran_mm_defrag_operation.rmqueue_fallback_reverse(zone,
+								order, migratetype);
+	return NULL;
+}
+
 /*
  * This function checks whether a page is free && is the buddy
  * we can coalesce a page and its buddy if
@@ -872,6 +934,8 @@ static inline void __free_one_page(struct page *page,
 	unsigned long uninitialized_var(buddy_pfn);
 	struct page *buddy;
 	unsigned int max_order;
+	bool reverse;
+	struct list_head *list;
 
 	max_order = min_t(unsigned int, MAX_ORDER - 1, pageblock_order);
 
@@ -904,6 +968,8 @@ continue_merging:
 			list_del(&buddy->lru);
 			zone->free_area[order].nr_free--;
 			rmv_page_order(buddy);
+			tran_rmv_reverse_page_order(zone, buddy, order,
+						    migratetype);
 		}
 		combined_pfn = buddy_pfn & pfn;
 		page = page + (combined_pfn - pfn);
@@ -937,6 +1003,13 @@ continue_merging:
 
 done_merging:
 	set_page_order(page, order);
+	reverse = tran_merge_reverse_page_order(zone, page, order, migratetype);
+#ifdef CONFIG_REVERSE_BUDDY
+	list = reverse ? &zone->free_area[order].reverse_free_list[migratetype] :
+			 &zone->free_area[order].free_list[migratetype];
+#else
+	list = &zone->free_area[order].free_list[migratetype];
+#endif
 
 	/*
 	 * If this is not the largest possible page, check if the buddy
@@ -954,13 +1027,12 @@ done_merging:
 		higher_buddy = higher_page + (buddy_pfn - combined_pfn);
 		if (pfn_valid_within(buddy_pfn) &&
 		    page_is_buddy(higher_page, higher_buddy, order + 1)) {
-			list_add_tail(&page->lru,
-				&zone->free_area[order].free_list[migratetype]);
+			list_add_tail(&page->lru, list);
 			goto out;
 		}
 	}
 
-	list_add(&page->lru, &zone->free_area[order].free_list[migratetype]);
+	list_add(&page->lru, list);
 out:
 	zone->free_area[order].nr_free++;
 }
@@ -2058,10 +2130,18 @@ struct page *__rmqueue_smallest(struct zone *zone, unsigned int order,
 		area = &(zone->free_area[current_order]);
 		page = list_first_entry_or_null(&area->free_list[migratetype],
 							struct page, lru);
+#ifdef CONFIG_REVERSE_BUDDY
+		if (!page)
+			page = list_first_entry_or_null(
+					&area->reverse_free_list[migratetype],
+					struct page, lru);
+#endif
 		if (!page)
 			continue;
 		list_del(&page->lru);
 		rmv_page_order(page);
+		tran_rmv_reverse_page_order(zone, page, current_order,
+					    migratetype);
 		area->nr_free--;
 		expand(zone, page, order, current_order, area, migratetype);
 		set_pcppage_migratetype(page, migratetype);
@@ -2154,6 +2234,7 @@ static int move_freepages(struct zone *zone,
 		order = page_order(page);
 		list_move(&page->lru,
 			  &zone->free_area[order].free_list[migratetype]);
+		tran_rmv_reverse_page_order(zone, page, order, migratetype);
 		page += 1 << order;
 		pages_moved += 1 << order;
 	}
@@ -2303,6 +2384,7 @@ static void steal_suitable_fallback(struct zone *zone, struct page *page,
 single_page:
 	area = &zone->free_area[current_order];
 	list_move(&page->lru, &area->free_list[start_type]);
+	tran_rmv_reverse_page_order(zone, page, current_order, start_type);
 }
 
 /*
@@ -2321,12 +2403,24 @@ int find_suitable_fallback(struct free_area *area, unsigned int order,
 		return -1;
 
 	*can_steal = false;
+#ifdef CONFIG_CMA
+	if (migratetype == MIGRATE_CMA)
+		return -1;
+#endif
+#ifdef CONFIG_MEMORY_ISOLATION
+	if (migratetype == MIGRATE_ISOLATE)
+		return -1;
+#endif
 	for (i = 0;; i++) {
 		fallback_mt = fallbacks[migratetype][i];
 		if (fallback_mt == MIGRATE_TYPES)
 			break;
 
-		if (list_empty(&area->free_list[fallback_mt]))
+		if (list_empty(&area->free_list[fallback_mt])
+#ifdef CONFIG_REVERSE_BUDDY
+		    && list_empty(&area->reverse_free_list[fallback_mt])
+#endif
+		   )
 			continue;
 
 		if (can_steal_fallback(order, migratetype))
@@ -2341,6 +2435,14 @@ int find_suitable_fallback(struct free_area *area, unsigned int order,
 
 	return -1;
 }
+
+int tran_find_suitable_fallback(struct free_area *area, unsigned int order,
+			int migratetype, bool only_stealable, bool *can_steal)
+{
+	return find_suitable_fallback(area, order, migratetype,
+				      only_stealable, can_steal);
+}
+EXPORT_SYMBOL(tran_find_suitable_fallback);
 
 /*
  * Reserve a pageblock for exclusive use of high-order atomic allocations if
@@ -2528,7 +2630,13 @@ find_smallest:
 	VM_BUG_ON(current_order == MAX_ORDER);
 
 do_steal:
-	page = list_first_entry(&area->free_list[fallback_mt],
+#ifdef CONFIG_REVERSE_BUDDY
+	if (list_empty(&area->free_list[fallback_mt]))
+		page = list_first_entry(&area->reverse_free_list[fallback_mt],
+							struct page, lru);
+	else
+#endif
+		page = list_first_entry(&area->free_list[fallback_mt],
 							struct page, lru);
 
 	steal_suitable_fallback(zone, page, start_migratetype, can_steal);
@@ -3030,6 +3138,7 @@ int __isolate_free_page(struct page *page, unsigned int order)
 	list_del(&page->lru);
 	zone->free_area[order].nr_free--;
 	rmv_page_order(page);
+	tran_rmv_reverse_page_order(zone, page, order, mt);
 
 	/*
 	 * Set the pageblock if the isolated page is at least half of a
@@ -3168,12 +3277,20 @@ struct page *rmqueue(struct zone *preferred_zone,
 				trace_mm_page_alloc_zone_locked(page, order, migratetype);
 		}
 
+		if (!page && (alloc_flags & ALLOC_REVERSE))
+			page = tran_rmqueue_smallest_reverse(zone, order,
+							     migratetype);
+
 		if (!page && migratetype == MIGRATE_MOVABLE &&
 				gfp_flags & __GFP_CMA)
 			page = __rmqueue_cma(zone, order);
 
 		if (!page)
 			page = __rmqueue(zone, order, migratetype);
+
+		if (!page && (alloc_flags & ALLOC_REVERSE))
+			page = tran_rmqueue_fallback_reverse(zone, order,
+							     migratetype);
 	} while (page && check_new_pages(page, order));
 
 	spin_unlock(&zone->lock);
@@ -3349,20 +3466,53 @@ bool __zone_watermark_ok(struct zone *z, unsigned int order, unsigned long mark,
 			if (mt == MIGRATE_CMA)
 				continue;
 #endif
-			if (!list_empty(&area->free_list[mt]))
+			if (!list_empty(&area->free_list[mt])
+#ifdef CONFIG_REVERSE_BUDDY
+			    || !list_empty(&area->reverse_free_list[mt])
+#endif
+			   )
 				return true;
 		}
 
 #ifdef CONFIG_CMA
 		if ((alloc_flags & ALLOC_CMA) &&
-		    !list_empty(&area->free_list[MIGRATE_CMA])) {
+		    (!list_empty(&area->free_list[MIGRATE_CMA])
+#ifdef CONFIG_REVERSE_BUDDY
+		     || !list_empty(&area->reverse_free_list[MIGRATE_CMA])
+#endif
+		    )) {
 			return true;
 		}
 #endif
 		if (alloc_harder &&
-			!list_empty(&area->free_list[MIGRATE_HIGHATOMIC]))
+		    (!list_empty(&area->free_list[MIGRATE_HIGHATOMIC])
+#ifdef CONFIG_REVERSE_BUDDY
+		     || !list_empty(&area->reverse_free_list[MIGRATE_HIGHATOMIC])
+#endif
+		    ))
 			return true;
 	}
+#ifdef CONFIG_REVERSE_BUDDY
+	if (alloc_flags & ALLOC_REVERSE) {
+		struct free_area *area = &z->free_area[order - 1];
+		int mt;
+
+		if (!area->nr_free_reverse)
+			return false;
+		for (mt = 0; mt < MIGRATE_PCPTYPES; mt++) {
+#ifdef CONFIG_CMA
+			if (mt == MIGRATE_CMA)
+				continue;
+#endif
+			if (!list_empty(&area->reverse_free_list[mt]))
+				return true;
+		}
+#ifdef CONFIG_CMA
+		if (!list_empty(&area->reverse_free_list[MIGRATE_CMA]))
+			return true;
+#endif
+	}
+#endif
 	return false;
 }
 
@@ -4055,6 +4205,7 @@ gfp_to_alloc_flags(gfp_t gfp_mask)
 	 * set both ALLOC_HARDER (__GFP_ATOMIC) and ALLOC_HIGH (__GFP_HIGH).
 	 */
 	alloc_flags |= (__force int) (gfp_mask & __GFP_HIGH);
+	alloc_flags |= ALLOC_REVERSE & ~(gfp_mask >> 17);
 
 	if (gfp_mask & __GFP_ATOMIC) {
 		/*
@@ -4567,6 +4718,9 @@ static inline bool prepare_alloc_pages(gfp_t gfp_mask, unsigned int order,
 
 	if (IS_ENABLED(CONFIG_CMA) && ac->migratetype == MIGRATE_MOVABLE)
 		*alloc_flags |= ALLOC_CMA;
+
+	if (!(gfp_mask & __GFP_NO_REVERSE))
+		*alloc_flags |= ALLOC_REVERSE;
 
 	return true;
 }
@@ -5832,6 +5986,10 @@ static void __meminit zone_init_free_lists(struct zone *zone)
 	for_each_migratetype_order(order, t) {
 		INIT_LIST_HEAD(&zone->free_area[order].free_list[t]);
 		zone->free_area[order].nr_free = 0;
+#ifdef CONFIG_REVERSE_BUDDY
+		INIT_LIST_HEAD(&zone->free_area[order].reverse_free_list[t]);
+		zone->free_area[order].nr_free_reverse = 0;
+#endif
 	}
 }
 

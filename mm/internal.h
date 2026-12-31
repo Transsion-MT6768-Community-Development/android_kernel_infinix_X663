@@ -15,6 +15,7 @@
 #include <linux/file.h>
 #include <linux/mm.h>
 #include <linux/pagemap.h>
+#include <linux/compaction.h>
 #include <linux/tracepoint-defs.h>
 
 /*
@@ -217,6 +218,46 @@ int find_suitable_fallback(struct free_area *area, unsigned int order,
 			int migratetype, bool only_stealable, bool *can_steal);
 
 #endif
+
+struct compact_control;
+
+int tran_find_suitable_fallback(struct free_area *area, unsigned int order,
+			int migratetype, bool only_stealable, bool *can_steal);
+
+struct tran_mm_defrag_operation {
+	bool (*merge_reverse_page_order)(struct zone *zone, struct page *page,
+					unsigned int order, int migratetype);
+	void (*rmv_reverse_page_order)(struct zone *zone, struct page *page,
+					unsigned int order, int migratetype);
+	struct page *(*rmqueue_smallest_reverse)(struct zone *zone,
+					unsigned int order, int migratetype);
+	struct page *(*rmqueue_fallback_reverse)(struct zone *zone,
+					unsigned int order, int migratetype);
+	enum compact_result (*compact_finished)(struct zone *zone,
+					struct compact_control *cc);
+};
+
+extern struct tran_mm_defrag_operation tran_mm_defrag_operation;
+
+bool tran_merge_reverse_page_order(struct zone *zone, struct page *page,
+					unsigned int order, int migratetype);
+void tran_rmv_reverse_page_order(struct zone *zone, struct page *page,
+					unsigned int order, int migratetype);
+struct page *tran_rmqueue_smallest_reverse(struct zone *zone,
+					unsigned int order, int migratetype);
+struct page *tran_rmqueue_fallback_reverse(struct zone *zone,
+					unsigned int order, int migratetype);
+enum compact_result tran_compact_finished(struct zone *zone,
+					struct compact_control *cc);
+void tran_set_pcppage_migratetype(struct page *page, int migratetype);
+void tran_rmv_page_order(struct page *page);
+int tran_page_is_buddy(struct page *page, struct page *buddy,
+					unsigned int order);
+void tran_reset_cached_positions(struct zone *zone);
+bool tran_compact_scanners_met(struct compact_control *cc);
+bool tran_is_via_compact_memory(int order);
+enum compact_result __memdefrag_compact_finished(struct zone *zone,
+					struct compact_control *cc);
 
 /*
  * This function returns the order of a free page in the buddy system. In
@@ -541,6 +582,7 @@ unsigned long reclaim_clean_pages_from_list(struct zone *zone,
 #define ALLOC_HIGH		0x20 /* __GFP_HIGH set */
 #define ALLOC_CPUSET		0x40 /* check for correct cpuset */
 #define ALLOC_CMA		0x80 /* allow allocations from CMA areas */
+#define ALLOC_REVERSE		0x100
 
 enum ttu_flags;
 struct tlbflush_unmap_batch;

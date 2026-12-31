@@ -23,6 +23,7 @@
 #include <linux/freezer.h>
 #include <linux/page_owner.h>
 #include <linux/psi.h>
+#include <linux/export.h>
 #include "internal.h"
 
 #ifdef CONFIG_COMPACTION
@@ -211,13 +212,14 @@ static inline bool isolation_suitable(struct compact_control *cc,
 	return !get_pageblock_skip(page);
 }
 
-static void reset_cached_positions(struct zone *zone)
+void tran_reset_cached_positions(struct zone *zone)
 {
 	zone->compact_cached_migrate_pfn[0] = zone->zone_start_pfn;
 	zone->compact_cached_migrate_pfn[1] = zone->zone_start_pfn;
 	zone->compact_cached_free_pfn =
 				pageblock_start_pfn(zone_end_pfn(zone) - 1);
 }
+EXPORT_SYMBOL(tran_reset_cached_positions);
 
 /*
  * Compound pages of >= pageblock_order should consistenly be skipped until
@@ -267,7 +269,7 @@ static void __reset_isolation_suitable(struct zone *zone)
 		clear_pageblock_skip(page);
 	}
 
-	reset_cached_positions(zone);
+	tran_reset_cached_positions(zone);
 }
 
 void reset_isolation_suitable(pg_data_t *pgdat)
@@ -1054,11 +1056,12 @@ static bool suitable_migration_target(struct compact_control *cc,
  * Test whether the free scanner has reached the same or lower pageblock than
  * the migration scanner, and compaction should thus terminate.
  */
-static inline bool compact_scanners_met(struct compact_control *cc)
+bool tran_compact_scanners_met(struct compact_control *cc)
 {
 	return (cc->free_pfn >> pageblock_order)
 		<= (cc->migrate_pfn >> pageblock_order);
 }
+EXPORT_SYMBOL(tran_compact_scanners_met);
 
 /*
  * Based on information in the current compact_control, find blocks
@@ -1305,12 +1308,13 @@ static isolate_migrate_t isolate_migratepages(struct zone *zone,
  * order == -1 is expected when compacting via
  * /proc/sys/vm/compact_memory
  */
-static inline bool is_via_compact_memory(int order)
+bool tran_is_via_compact_memory(int order)
 {
 	return order == -1;
 }
+EXPORT_SYMBOL(tran_is_via_compact_memory);
 
-static enum compact_result __compact_finished(struct zone *zone,
+enum compact_result __memdefrag_compact_finished(struct zone *zone,
 						struct compact_control *cc)
 {
 	unsigned int order;
@@ -1320,9 +1324,9 @@ static enum compact_result __compact_finished(struct zone *zone,
 		return COMPACT_CONTENDED;
 
 	/* Compaction run completes if the migrate and free scanner meet */
-	if (compact_scanners_met(cc)) {
+	if (tran_compact_scanners_met(cc)) {
 		/* Let the next compaction start anew. */
-		reset_cached_positions(zone);
+		tran_reset_cached_positions(zone);
 
 		/*
 		 * Mark that the PG_migrate_skip information should be cleared
@@ -1339,7 +1343,7 @@ static enum compact_result __compact_finished(struct zone *zone,
 			return COMPACT_PARTIAL_SKIPPED;
 	}
 
-	if (is_via_compact_memory(cc->order))
+	if (tran_is_via_compact_memory(cc->order))
 		return COMPACT_CONTINUE;
 
 	if (cc->finishing_block) {
@@ -1401,17 +1405,12 @@ static enum compact_result __compact_finished(struct zone *zone,
 	return COMPACT_NO_SUITABLE_PAGE;
 }
 
-static enum compact_result compact_finished(struct zone *zone,
-			struct compact_control *cc)
+enum compact_result tran_compact_finished(struct zone *zone,
+						struct compact_control *cc)
 {
-	int ret;
-
-	ret = __compact_finished(zone, cc);
-	trace_mm_compaction_finished(zone, cc->order, ret);
-	if (ret == COMPACT_NO_SUITABLE_PAGE)
-		ret = COMPACT_CONTINUE;
-
-	return ret;
+	if (tran_mm_defrag_operation.compact_finished)
+		return tran_mm_defrag_operation.compact_finished(zone, cc);
+	return __memdefrag_compact_finished(zone, cc);
 }
 
 /*
@@ -1428,7 +1427,7 @@ static enum compact_result __compaction_suitable(struct zone *zone, int order,
 {
 	unsigned long watermark;
 
-	if (is_via_compact_memory(order))
+	if (tran_is_via_compact_memory(order))
 		return COMPACT_CONTINUE;
 
 	watermark = zone->watermark[alloc_flags & ALLOC_WMARK_MASK];
@@ -1602,8 +1601,15 @@ static enum compact_result compact_zone(struct zone *zone, struct compact_contro
 
 	migrate_prep_local();
 
-	while ((ret = compact_finished(zone, cc)) == COMPACT_CONTINUE) {
+	while (1) {
 		int err;
+
+		ret = tran_compact_finished(zone, cc);
+		trace_mm_compaction_finished(zone, cc->order, ret);
+		if (ret == COMPACT_NO_SUITABLE_PAGE)
+			ret = COMPACT_CONTINUE;
+		if (ret != COMPACT_CONTINUE)
+			break;
 
 		switch (isolate_migratepages(zone, cc)) {
 		case ISOLATE_ABORT:
@@ -1637,7 +1643,7 @@ static enum compact_result compact_zone(struct zone *zone, struct compact_contro
 			 * migrate_pages() may return -ENOMEM when scanners meet
 			 * and we want compact_finished() to detect it
 			 */
-			if (err == -ENOMEM && !compact_scanners_met(cc)) {
+			if (err == -ENOMEM && !tran_compact_scanners_met(cc)) {
 				ret = COMPACT_CONTENDED;
 				goto out;
 			}
