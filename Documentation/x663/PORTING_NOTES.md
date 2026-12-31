@@ -1407,7 +1407,9 @@ modified. No hardware values or drivers have been declared verified.
   is set while `gfp_to_alloc_flags` preserves the `0x100 & ~(gfp_mask >> 17)`
   slowpath rule. `__zone_watermark_ok` checks reverse lists alongside normal
   lists and, under `ALLOC_REVERSE`, checks order-1 `nr_free_reverse` plus the
-  reverse PCP-type/CMA lists.
+  reverse PCP-type/CMA lists. The slowpath reserve-flag path re-applies
+  `ALLOC_REVERSE & ~(gfp_mask >> 17)` after `reserve_flags`, matching the stock
+  `__alloc_pages_nodemask` disassembly.
 - Restored the allocation, free, fallback, migration, isolation and
   `done_merging` hooks, the five-slot `tran_mm_defrag_operation` global, and
   the exported helper/wrapper set (`tran_set_pcppage_migratetype`,
@@ -1425,13 +1427,13 @@ modified. No hardware values or drivers have been declared verified.
   each with a prompt so the existing `x663_defconfig` selections resolve to
   `y`. The regenerated config verifies all four plus `CONFIG_COMPACTION=y`,
   `CONFIG_CMA=y`, `CONFIG_MEMORY_ISOLATION=y` and `CONFIG_F2FS_FS=y`.
-- Full `Image.gz modules` build passes (`logs/x663-mm-defrag-build.log`, exit
-  0, only the pre-existing modpost section-mismatch notice and accdet
+- Full `Image.gz modules` build passes (`logs/x663-mm-defrag-reserve-build.log`,
+  exit 0, only the pre-existing modpost section-mismatch notice and accdet
   double-export warnings; the new `compaction.h` `struct node` warning was
   removed by a forward declaration). `Image.gz` SHA-256:
-  `4600bfa2911591225811451dfda77c1af439adc856980d44bf5d76305733512a`;
+  `10afcd3dc9b44499b1d3a092e98b5a19856b6fa54ff3db7bd70b714e65a2d7ec`;
   `vmlinux` SHA-256:
-  `c379777118936a388af4399c96145987ba2f2e8a1c7ae49cb159a649173c0e1b`.
+  `acf16b9200e1aeb9e0907b93059d13aa67b93b99570c7ba4f62944613b811ae3`.
 - ABI verification (`logs/x663-mm-defrag-module-abi.log`): `mm_defrag_ko.ko`
   has 16 required imports with 6 exact CRCs, 10 different and 0 missing (was
   16/6/2/8). All 19 stock modules total 1447 required, 832 exact, 576

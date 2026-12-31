@@ -280,8 +280,8 @@ CRCs match.
 The reverse-buddy provider restoration (`logs/x663-mm-defrag-module-abi.log`)
 adds `CONFIG_REVERSE_BUDDY`, `CONFIG_F2FS_TRAN_GC`, `CONFIG_TRAN_F2FS_DEFRAGMENT`
 and `CONFIG_DEFRAG_GC`, restores the stock 208-byte `free_area` reverse fields,
-`___GFP_NO_REVERSE`/`__GFP_BITS_SHIFT` 26, `ALLOC_REVERSE` allocation and
-watermark paths, compaction helpers/wrappers, and the five-slot
+`___GFP_NO_REVERSE`/`__GFP_BITS_SHIFT` 26, `ALLOC_REVERSE` allocation,
+reserve-flag and watermark paths, compaction helpers/wrappers, and the five-slot
 `tran_mm_defrag_operation` table. `mm_defrag_ko.ko` moves to 16 required /
 6 exact / 10 different / 0 missing (was 16/6/2/8). All 19 stock modules now
 total 1447 required symbols, 832 exact CRCs, 576 different CRCs and 39 missing
@@ -314,6 +314,6 @@ the stock 4.19.191 versus candidate 4.19.325 declaration and struct-layout
 drift in the reverse-buddy/compaction interfaces (`free_area`, `zone`,
 `compact_control` and the operation-table function-pointer types); they were
 not forced with fake declarations or CRC overrides. The full `Image.gz modules`
-build passes (`logs/x663-mm-defrag-build.log`, `Image.gz` SHA-256
-`4600bfa2911591225811451dfda77c1af439adc856980d44bf5d76305733512a`), and
+build passes (`logs/x663-mm-defrag-reserve-build.log`, `Image.gz` SHA-256
+`10afcd3dc9b44499b1d3a092e98b5a19856b6fa54ff3db7bd70b714e65a2d7ec`), and
 direct loading of stock modules remains blocked by the vermagic difference.
