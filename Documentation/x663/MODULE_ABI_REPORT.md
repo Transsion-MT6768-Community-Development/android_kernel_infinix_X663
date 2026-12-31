@@ -273,3 +273,47 @@ existing candidate functions newly exported rather than redefinitions. None of
 the mismatches were forced with fake declarations or CRC overrides. Direct
 loading of stock modules remains blocked by the vermagic difference even where
 CRCs match.
+
+
+## reverse-buddy / `mm_defrag_ko.ko` provider comparison (2026-12-31)
+
+The reverse-buddy provider restoration (`logs/x663-mm-defrag-module-abi.log`)
+adds `CONFIG_REVERSE_BUDDY`, `CONFIG_F2FS_TRAN_GC`, `CONFIG_TRAN_F2FS_DEFRAGMENT`
+and `CONFIG_DEFRAG_GC`, restores the stock 208-byte `free_area` reverse fields,
+`___GFP_NO_REVERSE`/`__GFP_BITS_SHIFT` 26, `ALLOC_REVERSE` allocation and
+watermark paths, compaction helpers/wrappers, and the five-slot
+`tran_mm_defrag_operation` table. `mm_defrag_ko.ko` moves to 16 required /
+6 exact / 10 different / 0 missing (was 16/6/2/8). All 19 stock modules now
+total 1447 required symbols, 832 exact CRCs, 576 different CRCs and 39 missing
+exports; 18 modules have zero missing exports, leaving only `memfusion.ko`
+(39 swap and compaction hooks plus state variables).
+
+| Module | Required | Exact CRC | Different CRC | Missing export |
+| --- | ---: | ---: | ---: | ---: |
+| `mm_defrag_ko.ko` | 16 | 6 | 10 | 0 |
+| **All 19 stock modules** | **1447** | **832** | **576** | **39** |
+
+The six exact `mm_defrag_ko.ko` imports are `pfn_valid`, `memstart_addr`,
+`__stack_chk_guard`, `__stack_chk_fail`, `__list_del_entry_valid` and
+`__list_add_valid`. `module_layout` and `printk` differ as for every other
+stock module. The eight restored provider exports all differ in CRC:
+
+| Module | Symbol | Stock CRC | Candidate CRC | Result |
+| --- | --- | ---: | ---: | --- |
+| `mm_defrag_ko.ko` | `tran_set_pcppage_migratetype` | `d947c65d` | `a49f8eed` | different |
+| `mm_defrag_ko.ko` | `tran_rmv_page_order` | `54bc3db6` | `06b002bf` | different |
+| `mm_defrag_ko.ko` | `tran_reset_cached_positions` | `fea2f8b5` | `72396c5b` | different |
+| `mm_defrag_ko.ko` | `tran_page_is_buddy` | `ad30d866` | `8f87ae13` | different |
+| `mm_defrag_ko.ko` | `tran_mm_defrag_operation` | `eafcca8c` | `00365118` | different |
+| `mm_defrag_ko.ko` | `tran_is_via_compact_memory` | `a09335b6` | `0abdb6f5` | different |
+| `mm_defrag_ko.ko` | `tran_find_suitable_fallback` | `a971db8b` | `a284af65` | different |
+| `mm_defrag_ko.ko` | `tran_compact_scanners_met` | `79588d43` | `667ccb36` | different |
+
+All eight restored exports use `EXPORT_SYMBOL`. Their different CRCs come from
+the stock 4.19.191 versus candidate 4.19.325 declaration and struct-layout
+drift in the reverse-buddy/compaction interfaces (`free_area`, `zone`,
+`compact_control` and the operation-table function-pointer types); they were
+not forced with fake declarations or CRC overrides. The full `Image.gz modules`
+build passes (`logs/x663-mm-defrag-build.log`, `Image.gz` SHA-256
+`4600bfa2911591225811451dfda77c1af439adc856980d44bf5d76305733512a`), and
+direct loading of stock modules remains blocked by the vermagic difference.

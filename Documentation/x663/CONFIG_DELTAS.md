@@ -50,7 +50,16 @@ existing `CONFIG_F2FS_FS=y`, so the resolved config is unchanged. The 2026-12-30
 tran_gc provider batch also makes no configuration changes: `tran_gc.o` is
 built unconditionally under `drivers/misc/mediatek/trancare/`, and the stock
 `CONFIG_F2FS_TRAN_GC` behavior is active without adding an empty alias or
-changing the resolved config.
+changing the resolved config. The 2026-12-31 reverse-buddy provider
+batch adds real Kconfig bools for `CONFIG_REVERSE_BUDDY` (under `mm/Kconfig`)
+and `CONFIG_F2FS_TRAN_GC`, `CONFIG_TRAN_F2FS_DEFRAGMENT` and
+`CONFIG_DEFRAG_GC` (under `fs/f2fs/Kconfig`) with prompts so the existing
+`x663_defconfig` selections resolve to `y` instead of being dropped as unknown
+symbols. The regenerated config has `CONFIG_REVERSE_BUDDY=y`,
+`CONFIG_F2FS_TRAN_GC=y`, `CONFIG_TRAN_F2FS_DEFRAGMENT=y`,
+`CONFIG_DEFRAG_GC=y`, `CONFIG_COMPACTION=y`, `CONFIG_CMA=y`,
+`CONFIG_MEMORY_ISOLATION=y` and `CONFIG_F2FS_FS=y`; those four symbols move
+out of the no-candidate-consumer list below.
 
 ## 1. Ported behavior; no alias required (15)
 
@@ -129,30 +138,26 @@ are no longer listed here.
 | --- | --- |
 | `MTK_JEITA_STANDARD_SUPPORT` | Legacy guards exist only in unbuilt gauge-20/legacy charging files; the active gauge-30 charger uses the separately ported Transsion JEITA plus the restored unconditional `sw_jeita_state_machine_init()` path, so no empty alias is added |
 
-## 5. No candidate consumer (45)
+## 5. No candidate consumer (41)
 
 For these symbols, an empty Kconfig alias would be a no-op. They remain audit
 leads, not enabled features. A source or stock-binary implementation must be
 identified before each is marked ported.
 
-### Memory, filesystem and block (17)
+### Memory, filesystem and block (13)
 
 ```text
 CONFIG_ARCH_SUPPORTS_SPECULATIVE_PAGE_FAULT
-CONFIG_DEFRAG_GC
 CONFIG_EXFAT_DEFAULT_CODEPAGE
 CONFIG_EXFAT_DISCARD
 CONFIG_EXFAT_DONT_MOUNT_VFAT
 CONFIG_F2FS_FS_EP01
 CONFIG_F2FS_FS_LZ4HC
-CONFIG_F2FS_TRAN_GC
 CONFIG_MMC_FFU
 CONFIG_MMSTAT_TRACER
 CONFIG_PROCESS_RECLAIM
-CONFIG_REVERSE_BUDDY
 CONFIG_SDCARD_FS
 CONFIG_SPECULATIVE_PAGE_FAULT
-CONFIG_TRAN_F2FS_DEFRAGMENT
 CONFIG_TRAN_MEMORY_FUSION2_SUPPORT
 CONFIG_ZRAMINFO_CATCH_STATUS
 ```

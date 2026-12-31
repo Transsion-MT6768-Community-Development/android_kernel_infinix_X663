@@ -1389,3 +1389,58 @@ modified. No hardware values or drivers have been declared verified.
   No fake declarations or CRC overrides were used; stock module loading remains
   blocked by the vermagic difference, and hardware runtime validation remains
   0%.
+
+
+## X663 reverse-buddy / mm_defrag provider restoration milestone (2026-12-31)
+
+- Restored the stock reverse-buddy allocator and compaction provider surface
+  used by `mm_defrag_ko.ko`: `include/linux/gfp.h` adds `___GFP_NO_REVERSE`
+  bit 25, `__GFP_NO_REVERSE` and raises `__GFP_BITS_SHIFT` from 25 to 26;
+  `include/linux/mmzone.h` adds `reverse_free_list[MIGRATE_TYPES]` and
+  `nr_free_reverse` to `struct free_area` (candidate layout 208 bytes, stock
+  208 bytes); `mm/internal.h` adds `ALLOC_REVERSE` (`0x100`), the five-slot
+  `struct tran_mm_defrag_operation` and helper/wrapper declarations.
+- Restored stock reverse-buddy marker and free-list behavior: the marker is
+  stored in `page->index` as constant `6`, buddy order uses `page->private`,
+  `PageBuddy` uses `page->page_type` with mask `0xf0000080 == 0xf0000000`,
+  and the allocator fastpath selects `ALLOC_REVERSE` unless `__GFP_NO_REVERSE`
+  is set while `gfp_to_alloc_flags` preserves the `0x100 & ~(gfp_mask >> 17)`
+  slowpath rule. `__zone_watermark_ok` checks reverse lists alongside normal
+  lists and, under `ALLOC_REVERSE`, checks order-1 `nr_free_reverse` plus the
+  reverse PCP-type/CMA lists.
+- Restored the allocation, free, fallback, migration, isolation and
+  `done_merging` hooks, the five-slot `tran_mm_defrag_operation` global, and
+  the exported helper/wrapper set (`tran_set_pcppage_migratetype`,
+  `tran_rmv_page_order`, `tran_page_is_buddy`, `tran_find_suitable_fallback`,
+  `tran_reset_cached_positions`, `tran_compact_scanners_met`,
+  `tran_is_via_compact_memory` and `tran_mm_defrag_operation`), all with
+  `EXPORT_SYMBOL`. The `compact_control` offsets match stock (free_pfn 72,
+  migrate_pfn 80, order 100, mode 116, direct_compaction 123, whole_zone 124,
+  contended 125, finishing_block 126) and the `compact_zone` loop maps
+  `COMPACT_NO_SUITABLE_PAGE` to `COMPACT_CONTINUE` after tracing the original
+  callback result.
+- Added the four real Kconfig symbols used by the stock configuration:
+  `CONFIG_REVERSE_BUDDY` (`mm/Kconfig`) plus `CONFIG_F2FS_TRAN_GC`,
+  `CONFIG_TRAN_F2FS_DEFRAGMENT` and `CONFIG_DEFRAG_GC` (`fs/f2fs/Kconfig`),
+  each with a prompt so the existing `x663_defconfig` selections resolve to
+  `y`. The regenerated config verifies all four plus `CONFIG_COMPACTION=y`,
+  `CONFIG_CMA=y`, `CONFIG_MEMORY_ISOLATION=y` and `CONFIG_F2FS_FS=y`.
+- Full `Image.gz modules` build passes (`logs/x663-mm-defrag-build.log`, exit
+  0, only the pre-existing modpost section-mismatch notice and accdet
+  double-export warnings; the new `compaction.h` `struct node` warning was
+  removed by a forward declaration). `Image.gz` SHA-256:
+  `4600bfa2911591225811451dfda77c1af439adc856980d44bf5d76305733512a`;
+  `vmlinux` SHA-256:
+  `c379777118936a388af4399c96145987ba2f2e8a1c7ae49cb159a649173c0e1b`.
+- ABI verification (`logs/x663-mm-defrag-module-abi.log`): `mm_defrag_ko.ko`
+  has 16 required imports with 6 exact CRCs, 10 different and 0 missing (was
+  16/6/2/8). All 19 stock modules total 1447 required, 832 exact, 576
+  different and 39 missing exports; 18 modules have zero missing imports,
+  leaving only `memfusion.ko` (39). The eight restored exports all differ in
+  CRC because their struct/prototype hashes (the operation table, `free_area`
+  and compaction helpers) drift between stock 4.19.191 and candidate 4.19.325;
+  `module_layout` and `printk` also differ, while the six exact symbols are
+  `pfn_valid`, `memstart_addr`, `__stack_chk_guard`, `__stack_chk_fail`,
+  `__list_del_entry_valid` and `__list_add_valid`. No fake declarations or
+  CRC overrides were used; direct loading remains blocked by the vermagic
+  difference and hardware runtime validation remains 0%.
