@@ -465,6 +465,8 @@ extern int scan_swap_map_slots_tran(struct swap_info_struct *si,
 				    swp_entry_t swp_entries[]);
 extern void put_swap_page_tran(struct page *page, swp_entry_t entry);
 extern void swapcache_free_entries_tran(swp_entry_t *entries, int n);
+extern void (*count_swpout_vm_event_tran)(struct swap_info_struct *sis,
+					  struct page *page);
 
 /* Swap 50% full? Release swapcache more aggressively.. */
 static inline bool vm_swap_full(void)

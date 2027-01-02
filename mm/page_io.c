@@ -27,6 +27,10 @@
 #include <linux/sched/task.h>
 #include <linux/pgtable.h>
 
+void (*count_swpout_vm_event_tran)(struct swap_info_struct *sis,
+				   struct page *page);
+EXPORT_SYMBOL(count_swpout_vm_event_tran);
+
 static struct bio *get_swap_bio(gfp_t gfp_flags,
 				struct page *page, bio_end_io_t end_io)
 {
@@ -72,6 +76,29 @@ void end_swap_bio_write(struct bio *bio)
 	bio_put(bio);
 }
 
+static void swap_slot_free_notify(struct page *page)
+{
+	struct swap_info_struct *sis;
+	struct gendisk *disk;
+	swp_entry_t entry;
+	void (*swap_slot_free_notify)(struct block_device *, unsigned long);
+
+	if (!PageSwapCache(page))
+		return;
+	sis = page_swap_info(page);
+	if (!(sis->flags & SWP_BLKDEV))
+		return;
+	disk = sis->bdev->bd_disk;
+	if (!disk->fops->swap_slot_free_notify)
+		return;
+	entry.val = page_private(page);
+	if (__swap_count(sis, entry) != 1)
+		return;
+	SetPageDirty(page);
+	swap_slot_free_notify = disk->fops->swap_slot_free_notify;
+	swap_slot_free_notify(sis->bdev, swp_offset(entry));
+}
+
 static void end_swap_bio_read(struct bio *bio)
 {
 	struct page *page = bio_first_page_all(bio);
@@ -87,6 +114,7 @@ static void end_swap_bio_read(struct bio *bio)
 	}
 
 	SetPageUptodate(page);
+	swap_slot_free_notify(page);
 out:
 	unlock_page(page);
 	WRITE_ONCE(bio->bi_private, NULL);
@@ -248,6 +276,9 @@ int __swap_writepage(struct page *page, struct writeback_control *wbc,
 		unlock_page(page);
 		ret = mapping->a_ops->direct_IO(&kiocb, &from);
 		if (ret == PAGE_SIZE) {
+			spin_lock(&sis->lock);
+			sis->swapout_pages++;
+			spin_unlock(&sis->lock);
 			count_vm_event(PSWPOUT);
 			ret = 0;
 		} else {
@@ -273,7 +304,10 @@ int __swap_writepage(struct page *page, struct writeback_control *wbc,
 	ret = bdev_write_page(sis->bdev, map_swap_page(page, &sis->bdev),
 			      page, wbc);
 	if (!ret) {
-		count_swpout_vm_event(page);
+		if (count_swpout_vm_event_tran)
+			count_swpout_vm_event_tran(sis, page);
+		else
+			count_swpout_vm_event(page);
 		return 0;
 	}
 
@@ -287,7 +321,10 @@ int __swap_writepage(struct page *page, struct writeback_control *wbc,
 	}
 	bio->bi_opf = REQ_OP_WRITE | REQ_SWAP | wbc_to_write_flags(wbc);
 	bio_associate_blkcg_from_page(bio, page);
-	count_swpout_vm_event(page);
+	if (count_swpout_vm_event_tran)
+		count_swpout_vm_event_tran(sis, page);
+	else
+		count_swpout_vm_event(page);
 	set_page_writeback(page);
 	unlock_page(page);
 	submit_bio(bio);
@@ -326,13 +363,24 @@ int swap_readpage(struct page *page, bool synchronous)
 		struct address_space *mapping = swap_file->f_mapping;
 
 		ret = mapping->a_ops->readpage(swap_file, page);
-		if (!ret)
+		if (!ret) {
+			spin_lock(&sis->lock);
+			sis->swapin_pages++;
+			spin_unlock(&sis->lock);
 			count_vm_event(PSWPIN);
+		}
 		goto out;
 	}
 
 	ret = bdev_read_page(sis->bdev, map_swap_page(page, &sis->bdev), page);
 	if (!ret) {
+		if (trylock_page(page)) {
+			swap_slot_free_notify(page);
+			unlock_page(page);
+		}
+		spin_lock(&sis->lock);
+		sis->swapin_pages++;
+		spin_unlock(&sis->lock);
 		count_vm_event(PSWPIN);
 		goto out;
 	}
@@ -355,6 +403,9 @@ int swap_readpage(struct page *page, bool synchronous)
 	count_vm_event(PSWPIN);
 	bio_get(bio);
 	qc = submit_bio(bio);
+	spin_lock(&sis->lock);
+	sis->swapin_pages++;
+	spin_unlock(&sis->lock);
 	while (synchronous) {
 		set_current_state(TASK_UNINTERRUPTIBLE);
 		if (!READ_ONCE(bio->bi_private))
