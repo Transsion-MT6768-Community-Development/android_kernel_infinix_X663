@@ -158,6 +158,9 @@ int __add_to_swap_cache(struct page *page, swp_entry_t entry)
 }
 
 
+int (*add_to_swap_tran)(struct page *page, bool class);
+EXPORT_SYMBOL(add_to_swap_tran);
+
 int add_to_swap_cache(struct page *page, swp_entry_t entry, gfp_t gfp_mask)
 {
 	int error;
@@ -169,6 +172,20 @@ int add_to_swap_cache(struct page *page, swp_entry_t entry, gfp_t gfp_mask)
 	}
 	return error;
 }
+
+int add_to_swap_cache_tran(struct page *page, swp_entry_t entry,
+			   gfp_t gfp_mask)
+{
+	int error;
+
+	error = radix_tree_maybe_preload_order(gfp_mask, compound_order(page));
+	if (!error) {
+		error = __add_to_swap_cache(page, entry);
+		radix_tree_preload_end();
+	}
+	return error;
+}
+EXPORT_SYMBOL(add_to_swap_cache_tran);
 
 /*
  * This must be called only on pages that have
@@ -205,15 +222,18 @@ void __delete_from_swap_cache(struct page *page)
  * Allocate swap space for the page and add the page to the
  * swap cache.  Caller needs to hold the page lock. 
  */
-int add_to_swap(struct page *page)
+int add_to_swap(struct page *page, bool class)
 {
 	swp_entry_t entry;
 	int err;
 
+	if (add_to_swap_tran)
+		return add_to_swap_tran(page, class & 1);
+
 	VM_BUG_ON_PAGE(!PageLocked(page), page);
 	VM_BUG_ON_PAGE(!PageUptodate(page), page);
 
-	entry = get_swap_page(page);
+	entry = get_swap_page(page, class & 1);
 	if (!entry.val)
 		return 0;
 

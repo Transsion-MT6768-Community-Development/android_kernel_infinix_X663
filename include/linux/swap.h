@@ -412,8 +412,10 @@ extern struct address_space *swapper_spaces[];
 		>> SWAP_ADDRESS_SPACE_SHIFT])
 extern unsigned long total_swapcache_pages(void);
 extern void show_swap_cache_info(void);
-extern int add_to_swap(struct page *page);
+extern int add_to_swap(struct page *page, bool class);
+extern int (*add_to_swap_tran)(struct page *page, bool class);
 extern int add_to_swap_cache(struct page *, swp_entry_t, gfp_t);
+extern int add_to_swap_cache_tran(struct page *, swp_entry_t, gfp_t);
 extern int __add_to_swap_cache(struct page *page, swp_entry_t entry);
 extern void __delete_from_swap_cache(struct page *);
 extern void delete_from_swap_cache(struct page *);
@@ -446,6 +448,23 @@ extern atomic_long_t nr_swap_pages;
 extern long total_swap_pages;
 extern atomic_t nr_rotate_swap;
 extern bool has_usable_swap(void);
+struct plist_head;
+extern struct plist_head *swap_avail_heads;
+extern spinlock_t swap_avail_lock;
+extern struct swap_info_struct *swap_info[];
+extern unsigned long swap_size;
+extern void (*swap_size_lookup)(void);
+extern int (*get_swap_pages_tran)(int n, swp_entry_t swp_entries[],
+				  int entry_size, bool class);
+extern int get_nr_swapfiles_tran(void);
+extern int get_swapfile_nr_swapfiles(void);
+extern void __del_from_avail_list_tran(struct swap_info_struct *si);
+extern int swap_alloc_cluster_tran(void);
+extern int scan_swap_map_slots_tran(struct swap_info_struct *si,
+				    unsigned char usage, int n_goal,
+				    swp_entry_t swp_entries[]);
+extern void put_swap_page_tran(struct page *page, swp_entry_t entry);
+extern void swapcache_free_entries_tran(swp_entry_t *entries, int n);
 
 /* Swap 50% full? Release swapcache more aggressively.. */
 static inline bool vm_swap_full(void)
@@ -459,10 +478,11 @@ static inline long get_nr_swap_pages(void)
 }
 
 extern void si_swapinfo(struct sysinfo *);
-extern swp_entry_t get_swap_page(struct page *page);
+extern swp_entry_t get_swap_page(struct page *page, bool class);
 extern void put_swap_page(struct page *page, swp_entry_t entry);
 extern swp_entry_t get_swap_page_of_type(int);
-extern int get_swap_pages(int n, swp_entry_t swp_entries[], int entry_size);
+extern int get_swap_pages(int n, swp_entry_t swp_entries[], int entry_size,
+			  bool class);
 extern int add_swap_count_continuation(swp_entry_t, gfp_t);
 extern void swap_shmem_alloc(swp_entry_t);
 extern int swap_duplicate(swp_entry_t);
@@ -566,7 +586,7 @@ static inline struct page *lookup_swap_cache(swp_entry_t swp,
 	return NULL;
 }
 
-static inline int add_to_swap(struct page *page)
+static inline int add_to_swap(struct page *page, bool class)
 {
 	return 0;
 }
@@ -613,7 +633,7 @@ static inline int try_to_free_swap(struct page *page)
 	return 0;
 }
 
-static inline swp_entry_t get_swap_page(struct page *page)
+static inline swp_entry_t get_swap_page(struct page *page, bool class)
 {
 	swp_entry_t entry;
 	entry.val = 0;
@@ -664,6 +684,8 @@ static inline void mem_cgroup_throttle_swaprate(struct mem_cgroup *memcg,
 #ifdef CONFIG_MEMCG_SWAP
 extern void mem_cgroup_swapout(struct page *page, swp_entry_t entry);
 extern int mem_cgroup_try_charge_swap(struct page *page, swp_entry_t entry);
+extern int mem_cgroup_try_charge_swap_tran(struct page *page,
+					   swp_entry_t entry);
 extern void mem_cgroup_uncharge_swap(swp_entry_t entry, unsigned int nr_pages);
 extern long mem_cgroup_get_nr_swap_pages(struct mem_cgroup *memcg);
 extern bool mem_cgroup_swap_full(struct page *page);

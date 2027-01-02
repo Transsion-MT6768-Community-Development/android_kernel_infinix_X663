@@ -6662,6 +6662,12 @@ int mem_cgroup_try_charge_swap(struct page *page, swp_entry_t entry)
 	return 0;
 }
 
+int mem_cgroup_try_charge_swap_tran(struct page *page, swp_entry_t entry)
+{
+	return mem_cgroup_try_charge_swap(page, entry);
+}
+EXPORT_SYMBOL(mem_cgroup_try_charge_swap_tran);
+
 /**
  * mem_cgroup_uncharge_swap - uncharge swap space
  * @entry: swap entry to uncharge

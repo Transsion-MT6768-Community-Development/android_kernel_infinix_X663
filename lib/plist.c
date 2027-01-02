@@ -175,6 +175,12 @@ void plist_requeue(struct plist_node *node, struct plist_head *head)
 	plist_check_head(head);
 }
 
+void plist_requeue_tran(struct plist_node *node, struct plist_head *head)
+{
+	plist_requeue(node, head);
+}
+EXPORT_SYMBOL(plist_requeue_tran);
+
 #ifdef CONFIG_DEBUG_PI_LIST
 #include <linux/sched.h>
 #include <linux/sched/clock.h>

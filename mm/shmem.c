@@ -1362,7 +1362,7 @@ static int shmem_writepage(struct page *page, struct writeback_control *wbc)
 		SetPageUptodate(page);
 	}
 
-	swap = get_swap_page(page);
+	swap = get_swap_page(page, 1);
 	if (!swap.val)
 		goto redirty;
 

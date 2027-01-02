@@ -48,6 +48,9 @@ static bool swap_count_continued(struct swap_info_struct *, pgoff_t,
 				 unsigned char);
 static void free_swap_count_continuations(struct swap_info_struct *);
 static sector_t map_swap_entry(swp_entry_t, struct block_device**);
+static int scan_swap_map_slots(struct swap_info_struct *si,
+			       unsigned char usage, int nr,
+			       swp_entry_t slots[]);
 
 DEFINE_SPINLOCK(swap_lock);
 static unsigned int nr_swapfiles;
@@ -85,10 +88,21 @@ PLIST_HEAD(swap_active_head);
  * is held and the locking order requires swap_lock to be taken
  * before any swap_info_struct->lock.
  */
-static struct plist_head *swap_avail_heads;
-static DEFINE_SPINLOCK(swap_avail_lock);
+struct plist_head *swap_avail_heads;
+EXPORT_SYMBOL(swap_avail_heads);
+DEFINE_SPINLOCK(swap_avail_lock);
+EXPORT_SYMBOL(swap_avail_lock);
 
 struct swap_info_struct *swap_info[MAX_SWAPFILES];
+EXPORT_SYMBOL(swap_info);
+
+unsigned long swap_size;
+EXPORT_SYMBOL(swap_size);
+void (*swap_size_lookup)(void);
+EXPORT_SYMBOL(swap_size_lookup);
+int (*get_swap_pages_tran)(int n_goal, swp_entry_t swp_entries[],
+			   int entry_size, bool class);
+EXPORT_SYMBOL(get_swap_pages_tran);
 
 struct memfusion_reclaim_time
 		memfusion_reclaim_times[MEMFUSION_RECLAIM_TIMES_MAX];
@@ -623,6 +637,18 @@ new_cluster:
 	return found_free;
 }
 
+int get_nr_swapfiles_tran(void)
+{
+	return nr_swapfiles;
+}
+EXPORT_SYMBOL(get_nr_swapfiles_tran);
+
+void __del_from_avail_list_tran(struct swap_info_struct *p)
+{
+	plist_del(&p->avail_lists[0], &swap_avail_heads[0]);
+}
+EXPORT_SYMBOL(__del_from_avail_list_tran);
+
 static void __del_from_avail_list(struct swap_info_struct *p)
 {
 	int nid;
@@ -697,6 +723,14 @@ static void swap_range_free(struct swap_info_struct *si, unsigned long offset,
 		offset++;
 	}
 }
+
+int scan_swap_map_slots_tran(struct swap_info_struct *si,
+			     unsigned char usage, int n_goal,
+			     swp_entry_t swp_entries[])
+{
+	return scan_swap_map_slots(si, usage, n_goal, swp_entries);
+}
+EXPORT_SYMBOL(scan_swap_map_slots_tran);
 
 static int scan_swap_map_slots(struct swap_info_struct *si,
 			       unsigned char usage, int nr,
@@ -930,6 +964,12 @@ static int swap_alloc_cluster(struct swap_info_struct *si, swp_entry_t *slot)
 	return 1;
 }
 
+int swap_alloc_cluster_tran(void)
+{
+	return 0;
+}
+EXPORT_SYMBOL(swap_alloc_cluster_tran);
+
 static void swap_free_cluster(struct swap_info_struct *si, unsigned long idx)
 {
 	unsigned long offset = idx * SWAPFILE_CLUSTER;
@@ -957,13 +997,18 @@ static unsigned long scan_swap_map(struct swap_info_struct *si,
 
 }
 
-int get_swap_pages(int n_goal, swp_entry_t swp_entries[], int entry_size)
+int get_swap_pages(int n_goal, swp_entry_t swp_entries[], int entry_size,
+		   bool class)
 {
 	unsigned long size = swap_entry_size(entry_size);
 	struct swap_info_struct *si, *next;
 	long avail_pgs;
 	int n_ret = 0;
 	int node;
+
+	if (get_swap_pages_tran)
+		return get_swap_pages_tran(n_goal, swp_entries, entry_size,
+					   class & 1);
 
 	/* Only single cluster request supported */
 	WARN_ON_ONCE(n_goal > 1 && size == SWAPFILE_CLUSTER);
@@ -1222,7 +1267,7 @@ void swap_free(swp_entry_t entry)
 	p = _swap_info_get(entry);
 	if (p) {
 		if (!__swap_entry_free(p, entry, 1))
-			free_swap_slot(entry);
+			free_swap_slot(entry, !!(p->flags & SWP_SWAP_CLASS));
 	}
 }
 
@@ -1270,7 +1315,8 @@ void put_swap_page(struct page *page, swp_entry_t entry)
 	for (i = 0; i < size; i++, entry.val++) {
 		if (!__swap_entry_free_locked(si, offset + i, SWAP_HAS_CACHE)) {
 			unlock_cluster_or_swap_info(si, ci);
-			free_swap_slot(entry);
+			free_swap_slot(entry,
+				       !!(si->flags & SWP_SWAP_CLASS));
 			if (i == size - 1)
 				return;
 			lock_cluster_or_swap_info(si, offset);
@@ -1278,6 +1324,12 @@ void put_swap_page(struct page *page, swp_entry_t entry)
 	}
 	unlock_cluster_or_swap_info(si, ci);
 }
+
+void put_swap_page_tran(struct page *page, swp_entry_t entry)
+{
+	put_swap_page(page, entry);
+}
+EXPORT_SYMBOL(put_swap_page_tran);
 
 #ifdef CONFIG_THP_SWAP
 int split_swap_cluster(swp_entry_t entry)
@@ -1330,6 +1382,12 @@ void swapcache_free_entries(swp_entry_t *entries, int n)
 	if (p)
 		spin_unlock(&p->lock);
 }
+
+void swapcache_free_entries_tran(swp_entry_t *entries, int n)
+{
+	swapcache_free_entries(entries, n);
+}
+EXPORT_SYMBOL(swapcache_free_entries_tran);
 
 /*
  * How many references to page are currently swapped out?
@@ -1651,7 +1709,8 @@ int free_swap_and_cache(swp_entry_t entry)
 				page = NULL;
 			}
 		} else if (!count)
-			free_swap_slot(entry);
+			free_swap_slot(entry,
+				       !!(p->flags & SWP_SWAP_CLASS));
 	}
 	if (page) {
 		/*
@@ -2483,8 +2542,10 @@ static void _enable_swap_info(struct swap_info_struct *p, int prio,
 	p->swap_map = swap_map;
 	p->cluster_info = cluster_info;
 	p->flags |= SWP_WRITEOK;
-	atomic_long_add(p->pages, &nr_swap_pages);
-	total_swap_pages += p->pages;
+	if (p->flags & SWP_SWAP_CLASS) {
+		atomic_long_add(p->pages, &nr_swap_pages);
+		total_swap_pages += p->pages;
+	}
 
 	assert_spin_locked(&swap_lock);
 	/*
@@ -2600,8 +2661,10 @@ SYSCALL_DEFINE1(swapoff, const char __user *, specialfile)
 		least_priority++;
 	}
 	plist_del(&p->list, &swap_active_head);
-	atomic_long_sub(p->pages, &nr_swap_pages);
-	total_swap_pages -= p->pages;
+	if (p->flags & SWP_SWAP_CLASS) {
+		atomic_long_sub(p->pages, &nr_swap_pages);
+		total_swap_pages -= p->pages;
+	}
 	p->flags &= ~SWP_WRITEOK;
 	spin_unlock(&p->lock);
 	spin_unlock(&swap_lock);
@@ -2910,6 +2973,12 @@ static int claim_swapfile(struct swap_info_struct *p, struct inode *inode)
 }
 
 
+int get_swapfile_nr_swapfiles(void)
+{
+	return nr_swapfiles;
+}
+EXPORT_SYMBOL(get_swapfile_nr_swapfiles);
+
 /*
  * Find out how many pages are allowed for a single swap device. There
  * are two limiting factors:
@@ -3061,6 +3130,15 @@ static int setup_swap_map_and_extents(struct swap_info_struct *p,
 		inc_cluster_info_page(p, cluster_info, 0);
 		p->max = maxpages;
 		p->pages = nr_good_pages;
+		p->swapin_pages = 0;
+		p->swapout_pages = 0;
+		p->swap_write_count_framework = 0;
+		p->swap_write_count_kernel = 0;
+		p->writen_count_per_day_framework = 0;
+		p->writen_count_per_day_kernel = 0;
+		memset(memfusion_reclaim_times, 0,
+		       sizeof(memfusion_reclaim_times));
+		memfusion_nums = 0;
 		nr_extents = setup_swap_extents(p, span);
 		if (nr_extents < 0)
 			return nr_extents;
@@ -3199,6 +3277,9 @@ SYSCALL_DEFINE2(swapon, const char __user *, specialfile, int, swap_flags)
 	if (bdi_cap_stable_pages_required(inode_to_bdi(inode)))
 		p->flags |= SWP_STABLE_WRITES;
 
+	if (p->flags & SWP_BLKDEV)
+		p->flags |= SWP_SWAP_CLASS;
+
 	if (bdi_cap_synchronous_io(inode_to_bdi(inode)))
 		p->flags |= SWP_SYNCHRONOUS_IO;
 
@@ -3307,14 +3388,21 @@ SYSCALL_DEFINE2(swapon, const char __user *, specialfile, int, swap_flags)
 		  (swap_flags & SWAP_FLAG_PRIO_MASK) >> SWAP_FLAG_PRIO_SHIFT;
 	enable_swap_info(p, prio, swap_map, cluster_info, frontswap_map);
 
-	pr_info("Adding %uk swap on %s.  Priority:%d extents:%d across:%lluk %s%s%s%s%s\n",
+	if (swap_size_lookup && !(p->flags & SWP_BLKDEV)) {
+		swap_size = (unsigned long)p->pages << 2;
+		swap_size_lookup();
+	}
+
+	pr_info("Adding %uk swap on %s.  Priority:%d extents:%d across:%lluk %s%s%s%s%s%s%s\n",
 		p->pages<<(PAGE_SHIFT-10), name->name, p->prio,
 		nr_extents, (unsigned long long)span<<(PAGE_SHIFT-10),
 		(p->flags & SWP_SOLIDSTATE) ? "SS" : "",
 		(p->flags & SWP_DISCARDABLE) ? "D" : "",
 		(p->flags & SWP_AREA_DISCARD) ? "s" : "",
 		(p->flags & SWP_PAGE_DISCARD) ? "c" : "",
-		(frontswap_map) ? "FS" : "");
+		(p->flags & SWP_BLKDEV) ? "B" : "",
+		(frontswap_map) ? "FS" : "",
+		(p->flags & SWP_SWAP_CLASS) ? "H" : "C");
 
 	mutex_unlock(&swapon_mutex);
 	atomic_inc(&proc_poll_event);
