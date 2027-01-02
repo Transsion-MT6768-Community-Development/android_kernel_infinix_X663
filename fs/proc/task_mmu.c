@@ -19,6 +19,10 @@
 #include <linux/shmem_fs.h>
 #include <linux/uaccess.h>
 #include <linux/pkeys.h>
+#include <linux/ktime.h>
+#include <linux/string.h>
+#include <linux/export.h>
+#include <linux/printk.h>
 
 #include <asm/elf.h>
 #include <asm/tlb.h>
@@ -1720,6 +1724,239 @@ const struct file_operations proc_pagemap_operations = {
 	.release	= pagemap_release,
 };
 #endif /* CONFIG_PROC_PAGE_MONITOR */
+
+#ifdef CONFIG_PROCESS_RECLAIM
+int (*reclaim_pte_range_tran)(pmd_t *pmd, unsigned long addr,
+			      unsigned long end, struct mm_walk *walk);
+EXPORT_SYMBOL(reclaim_pte_range_tran);
+
+void (*record_reclaim_times_tran)(char *comm);
+EXPORT_SYMBOL(record_reclaim_times_tran);
+
+static int deactivate_pte_range(pmd_t *pmd, unsigned long addr,
+				unsigned long end, struct mm_walk *walk)
+{
+	struct vm_area_struct *vma = walk->private;
+	pte_t *pte, ptent;
+	spinlock_t *ptl;
+	struct page *page;
+
+	pte = pte_offset_map_lock(vma->vm_mm, pmd, addr, &ptl);
+	for (; addr < end; pte++, addr += PAGE_SIZE) {
+		ptent = *pte;
+
+		if (pte_none(ptent))
+			continue;
+
+		if (!pte_present(ptent))
+			continue;
+
+		page = __vm_normal_page(vma, addr, ptent, false, vma->vm_flags);
+		if (!page)
+			continue;
+
+		if (PageCompound(page)) {
+			unsigned int order = compound_order(page);
+			unsigned int nr_pages = (1 << order) - 1;
+
+			addr += (nr_pages * PAGE_SIZE);
+			pte += nr_pages;
+			continue;
+		}
+
+		if (page_mapcount(page) > 1)
+			continue;
+
+		ptep_test_and_clear_young(vma, addr, pte);
+		test_and_clear_page_young(page);
+		if (PageReferenced(page))
+			ClearPageReferenced(page);
+		if (PageActive(page))
+			deactivate_file_page(page);
+	}
+	pte_unmap_unlock(pte - 1, ptl);
+
+	return 0;
+}
+
+static int reclaim_pte_range(pmd_t *pmd, unsigned long addr,
+				unsigned long end, struct mm_walk *walk)
+{
+	struct vm_area_struct *vma = walk->private;
+	pte_t *pte, ptent;
+	spinlock_t *ptl;
+	struct page *page;
+	LIST_HEAD(page_list);
+	int isolated;
+
+cont:
+	isolated = 0;
+	pte = pte_offset_map_lock(vma->vm_mm, pmd, addr, &ptl);
+	for (; addr != end; pte++, addr += PAGE_SIZE) {
+		ptent = *pte;
+		if (!pte_present(ptent))
+			continue;
+
+		page = __vm_normal_page(vma, addr, ptent, false, vma->vm_flags);
+		if (!page)
+			continue;
+
+		if (isolate_lru_page(page))
+			continue;
+
+		list_add(&page->lru, &page_list);
+		isolated++;
+		if (isolated >= SWAP_CLUSTER_MAX)
+			break;
+	}
+	pte_unmap_unlock(pte - 1, ptl);
+	reclaim_pages_from_list(&page_list, vma);
+	if (addr != end)
+		goto cont;
+
+	return 0;
+}
+
+enum reclaim_type {
+	RECLAIM_FILE,
+	RECLAIM_ANON,
+	RECLAIM_ALL,
+	RECLAIM_MEMFUSION,
+	RECLAIM_MARK,
+	RECLAIM_UNMARK,
+};
+
+static ssize_t reclaim_write(struct file *file, const char __user *buf,
+				size_t count, loff_t *ppos)
+{
+	struct task_struct *task;
+	char buffer[PROC_NUMBUF];
+	char commbuf[128];
+	struct mm_struct *mm;
+	struct vm_area_struct *vma;
+	enum reclaim_type type;
+	char *type_buf;
+	ktime_t start_time;
+	size_t not_copied;
+
+	start_time = ktime_get_boottime();
+
+	if (count > sizeof(buffer) - 1)
+		count = sizeof(buffer) - 1;
+
+	memset(buffer, 0, sizeof(buffer));
+	memset(commbuf, 0, sizeof(commbuf));
+
+	not_copied = copy_from_user(buffer, buf, count);
+	if (not_copied) {
+		memset(buffer + (count - not_copied), 0, not_copied);
+		return -EFAULT;
+	}
+
+	type_buf = strim(buffer);
+	if (!strcmp(type_buf, "file"))
+		type = RECLAIM_FILE;
+	else if (!strcmp(type_buf, "anon"))
+		type = RECLAIM_ANON;
+	else if (!strcmp(type_buf, "all"))
+		type = RECLAIM_ALL;
+	else if (!strcmp(type_buf, "memfusion"))
+		type = RECLAIM_MEMFUSION;
+	else if (!strcmp(type_buf, "mark"))
+		type = RECLAIM_MARK;
+	else if (!strcmp(type_buf, "unmark"))
+		type = RECLAIM_UNMARK;
+	else
+		return -EINVAL;
+
+	task = get_proc_task(file->f_path.dentry->d_inode);
+	if (!task)
+		return -ESRCH;
+
+	mm = get_task_mm(task);
+	if (!mm)
+		goto out_task;
+
+	if (type == RECLAIM_MARK) {
+		atomic64_or(0x10000000, (atomic64_t *)&mm->flags);
+		goto out_mm;
+	}
+
+	if (type == RECLAIM_UNMARK) {
+		atomic64_andnot(0x10000000, (atomic64_t *)&mm->flags);
+		goto out_mm;
+	}
+
+	if (type == RECLAIM_MEMFUSION)
+		atomic64_or(0x10000000, (atomic64_t *)&mm->flags);
+
+	{
+		struct mm_walk reclaim_walk = {
+			.pmd_entry = reclaim_pte_range,
+			.mm = mm,
+		};
+
+		mmap_read_lock(mm);
+		for (vma = mm->mmap; vma; vma = vma->vm_next) {
+			reclaim_walk.private = vma;
+
+			if (vma->vm_flags & VM_LOCKED)
+				continue;
+
+			if ((type == RECLAIM_ANON || type == RECLAIM_MEMFUSION) &&
+			    vma->vm_file)
+				continue;
+			if (type == RECLAIM_FILE && !vma->vm_file)
+				continue;
+
+			if (vma->vm_file) {
+				reclaim_walk.pmd_entry = deactivate_pte_range;
+			} else if (reclaim_pte_range_tran &&
+				   type == RECLAIM_MEMFUSION) {
+				reclaim_walk.pmd_entry = reclaim_pte_range_tran;
+			} else {
+				reclaim_walk.pmd_entry = reclaim_pte_range;
+			}
+
+			walk_page_range(vma->vm_start, vma->vm_end,
+					&reclaim_walk);
+		}
+		flush_tlb_mm(mm);
+		mmap_read_unlock(mm);
+
+		if (record_reclaim_times_tran) {
+			ktime_t end_time = ktime_get_boottime();
+
+			if (type == RECLAIM_ANON ||
+			    type == RECLAIM_MEMFUSION) {
+				int elapsed_ms =
+					(int)ktime_ms_delta(end_time,
+							    start_time);
+
+				printk("gaga111:all  task:%s,s=%d,priv=%d pages, time=%dms, recalim=%d \n",
+				       task->comm,
+				       (int)reclaim_walk.skipped_pages,
+				       (int)reclaim_walk.priv_pages,
+				       elapsed_ms,
+				       (int)reclaim_walk.reclaimed);
+			}
+			strncpy(commbuf, task->comm, 127);
+			record_reclaim_times_tran(commbuf);
+		}
+	}
+
+out_mm:
+	mmput(mm);
+out_task:
+	put_task_struct(task);
+	return count;
+}
+
+const struct file_operations proc_reclaim_operations = {
+	.write		= reclaim_write,
+	.llseek		= noop_llseek,
+};
+#endif
 
 #ifdef CONFIG_NUMA
 

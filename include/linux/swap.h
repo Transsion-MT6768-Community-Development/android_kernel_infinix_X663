@@ -434,6 +434,14 @@ extern struct page *swapin_readahead(swp_entry_t entry, gfp_t flag,
 				struct vm_fault *vmf);
 
 /* linux/mm/swapfile.c */
+#define MEMFUSION_RECLAIM_TIMES_MAX	60
+struct memfusion_reclaim_time {
+	char comm[128];
+	unsigned long count;
+};
+extern struct memfusion_reclaim_time
+		memfusion_reclaim_times[MEMFUSION_RECLAIM_TIMES_MAX];
+extern int memfusion_nums;
 extern atomic_long_t nr_swap_pages;
 extern long total_swap_pages;
 extern atomic_t nr_rotate_swap;

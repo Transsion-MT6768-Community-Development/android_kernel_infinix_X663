@@ -90,6 +90,13 @@ static DEFINE_SPINLOCK(swap_avail_lock);
 
 struct swap_info_struct *swap_info[MAX_SWAPFILES];
 
+struct memfusion_reclaim_time
+		memfusion_reclaim_times[MEMFUSION_RECLAIM_TIMES_MAX];
+EXPORT_SYMBOL(memfusion_reclaim_times);
+
+int memfusion_nums;
+EXPORT_SYMBOL(memfusion_nums);
+
 static DEFINE_MUTEX(swapon_mutex);
 
 static DECLARE_WAIT_QUEUE_HEAD(proc_poll_wait);

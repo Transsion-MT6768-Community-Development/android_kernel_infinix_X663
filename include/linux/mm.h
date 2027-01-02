@@ -1481,6 +1481,12 @@ struct mm_walk {
 	void *private;
 };
 
+#ifdef CONFIG_PROCESS_RECLAIM
+extern int (*reclaim_pte_range_tran)(pmd_t *pmd, unsigned long addr,
+				     unsigned long end, struct mm_walk *walk);
+extern void (*record_reclaim_times_tran)(char *comm);
+#endif
+
 struct mmu_notifier_range;
 
 int walk_page_range(unsigned long addr, unsigned long end,
