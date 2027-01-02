@@ -867,6 +867,12 @@ static int show_smap(struct seq_file *m, void *v)
 
 	__show_smap(m, &mss);
 
+	if (get_vma_counter) {
+		seq_printf(m, "Faults:    %ld\n", (long)get_vma_counter(vma, 0));
+		seq_printf(m, "MajFaults:    %ld\n",
+			   (long)get_vma_counter(vma, 1));
+	}
+
 	seq_printf(m, "THPeligible:    %d\n", transparent_hugepage_enabled(vma));
 
 	if (arch_pkeys_enabled())

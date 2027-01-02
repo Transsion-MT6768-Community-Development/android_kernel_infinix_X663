@@ -1412,6 +1412,9 @@ struct page *__vm_normal_page_tran(struct vm_area_struct *vma,
 				   unsigned long vma_flags);
 struct page *vm_normal_page_tran(struct vm_area_struct *vma,
 				 unsigned long addr, pte_t pte);
+extern void (*count_vma_counter)(struct vm_area_struct *vma, int idx);
+extern unsigned long (*get_vma_counter)(struct vm_area_struct *vma, int idx);
+extern int (*do_access_page)(struct vm_fault *vmf);
 static inline struct page *_vm_normal_page(struct vm_area_struct *vma,
 					    unsigned long addr, pte_t pte,
 					    bool with_public_device)

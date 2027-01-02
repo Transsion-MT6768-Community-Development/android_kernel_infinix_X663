@@ -1752,6 +1752,8 @@ unsigned long mmap_region(struct file *file, unsigned long addr,
 	vma->vm_flags = vm_flags;
 	vma->vm_page_prot = vm_get_page_prot(vm_flags);
 	vma->vm_pgoff = pgoff;
+	atomic_long_set(&vma->vm_counter[0], 0);
+	atomic_long_set(&vma->vm_counter[1], 0);
 
 	if (file) {
 		if (vm_flags & VM_DENYWRITE) {
@@ -3027,6 +3029,8 @@ static int do_brk_flags(unsigned long addr, unsigned long len, unsigned long fla
 	vma->vm_pgoff = pgoff;
 	vma->vm_flags = flags;
 	vma->vm_page_prot = vm_get_page_prot(flags);
+	atomic_long_set(&vma->vm_counter[0], 0);
+	atomic_long_set(&vma->vm_counter[1], 0);
 	vma_link(mm, vma, prev, rb_link, rb_parent);
 out:
 	perf_event_mmap(vma);
@@ -3389,6 +3393,8 @@ static struct vm_area_struct *__install_special_mapping(
 
 	vma->vm_ops = ops;
 	vma->vm_private_data = priv;
+	atomic_long_set(&vma->vm_counter[0], 0);
+	atomic_long_set(&vma->vm_counter[1], 0);
 
 	ret = insert_vm_struct(mm, vma);
 	if (ret)

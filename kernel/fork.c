@@ -354,6 +354,8 @@ struct vm_area_struct *vm_area_dup(struct vm_area_struct *orig)
 	if (new) {
 		*new = *orig;
 		INIT_LIST_HEAD(&new->anon_vma_chain);
+		atomic_long_set(&new->vm_counter[0], 0);
+		atomic_long_set(&new->vm_counter[1], 0);
 	}
 	return new;
 }

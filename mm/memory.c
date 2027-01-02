@@ -680,6 +680,13 @@ out:
 	return pfn_to_page(pfn);
 }
 
+void (*count_vma_counter)(struct vm_area_struct *vma, int idx);
+EXPORT_SYMBOL(count_vma_counter);
+unsigned long (*get_vma_counter)(struct vm_area_struct *vma, int idx);
+EXPORT_SYMBOL(get_vma_counter);
+int (*do_access_page)(struct vm_fault *vmf);
+EXPORT_SYMBOL(do_access_page);
+
 struct page *__vm_normal_page_tran(struct vm_area_struct *vma,
 				   unsigned long addr, pte_t pte,
 				   bool with_public_device,
@@ -2952,6 +2959,9 @@ vm_fault_t do_swap_page(struct vm_fault *vmf)
 			goto unlock;
 		}
 
+		if (count_vma_counter)
+			count_vma_counter(vma, 1);
+
 		/* Had to read the page from swap area: Major fault */
 		ret = VM_FAULT_MAJOR;
 		count_vm_event(PGMAJFAULT);
@@ -4058,6 +4068,8 @@ static vm_fault_t handle_pte_fault(struct vm_fault *vmf)
 		if (vmf->flags & FAULT_FLAG_WRITE)
 			flush_tlb_fix_spurious_fault(vmf->vma, vmf->address);
 	}
+	if (do_access_page)
+		do_access_page(vmf);
 unlock:
 	pte_unmap_unlock(vmf->pte, vmf->ptl);
 	return 0;
@@ -4166,6 +4178,9 @@ vm_fault_t handle_mm_fault(struct vm_area_struct *vma, unsigned long address,
 	vm_fault_t ret;
 
 	__set_current_state(TASK_RUNNING);
+
+	if (count_vma_counter)
+		count_vma_counter(vma, 0);
 
 	count_vm_event(PGFAULT);
 	count_memcg_event_mm(vma->vm_mm, PGFAULT);
